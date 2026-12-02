@@ -4,6 +4,10 @@ name: Staging - aplicar migraciones
 
 on:
   workflow_dispatch:
+  # También se ejecuta al cambiar el archivo disparador en esta rama (dispatch solo funciona desde la rama principal).
+  push:
+    branches: [sprints-1b-a-12]
+    paths: ['.github/staging-trigger.txt']
 
 permissions:
   contents: read
