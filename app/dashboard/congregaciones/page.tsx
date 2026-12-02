@@ -1,5 +1,6 @@
 "use client";
 
+import { filterCongregations, hasActiveFilters } from "@/lib/academic/congregation-filter.mjs";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -70,6 +71,8 @@ export default function CongregationsPage() {
   const [districts, setDistricts] = useState<District[]>([]);
   const [congregations, setCongregations] = useState<Congregation[]>([]);
   const [selectedDistrict, setSelectedDistrict] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [searchText, setSearchText] = useState("");
 
   const [form, setForm] = useState<FormData>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -347,9 +350,9 @@ export default function CongregationsPage() {
     }
   };
 
-  const filteredCongregations = congregations.filter((congregation) => {
-    return selectedDistrict === "all" || congregation.district_id === selectedDistrict;
-  });
+  const activeFilters = { district: selectedDistrict, status: statusFilter, query: searchText };
+  const filteredCongregations = filterCongregations(congregations, activeFilters);
+  const filtering = hasActiveFilters(activeFilters, isNationalAdmin);
 
   const getDistrictName = (districtId: string) => {
     const district = districts.find((item) => item.id === districtId);
@@ -590,32 +593,86 @@ export default function CongregationsPage() {
               </p>
             </div>
 
-            <div className="w-full sm:w-64">
-              <label
-                htmlFor="filter_district"
-                className="mb-1 block text-xs font-medium text-muted-fg"
-              >
-                Filtrar por distrito
-              </label>
+            <div className="flex w-full flex-wrap gap-3 sm:w-auto">
+              <div className="w-full sm:w-56">
+                <label
+                  htmlFor="filter_search"
+                  className="mb-1 block text-xs font-medium text-muted-fg"
+                >
+                  Buscar
+                </label>
+                <input
+                  id="filter_search"
+                  type="search"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Nombre o ciudad"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-foreground"
+                />
+              </div>
+              <div className="w-full sm:w-40">
+                <label
+                  htmlFor="filter_status"
+                  className="mb-1 block text-xs font-medium text-muted-fg"
+                >
+                  Estado
+                </label>
+                <select
+                  id="filter_status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-foreground"
+                >
+                  <option value="all">Todas</option>
+                  <option value="active">Activas</option>
+                  <option value="inactive">Inactivas</option>
+                </select>
+              </div>
+              <div className="w-full sm:w-64">
+                <label
+                  htmlFor="filter_district"
+                  className="mb-1 block text-xs font-medium text-muted-fg"
+                >
+                  Filtrar por distrito
+                </label>
 
-              <select
-                id="filter_district"
-                value={selectedDistrict}
-                onChange={(e) => setSelectedDistrict(e.target.value)}
-                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-foreground "
-              >
-                {isNationalAdmin && <option value="all">Todos los distritos</option>}
+                <select
+                  id="filter_district"
+                  value={selectedDistrict}
+                  onChange={(e) => setSelectedDistrict(e.target.value)}
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-foreground "
+                >
+                  {isNationalAdmin && <option value="all">Todos los distritos</option>}
 
-                {districts.map((district) => (
-                  <option key={district.id} value={district.id}>
-                    {district.name} ({district.code})
-                  </option>
-                ))}
-              </select>
+                  {districts.map((district) => (
+                    <option key={district.id} value={district.id}>
+                      {district.name} ({district.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
-          {filteredCongregations.length === 0 ? (
+          {filteredCongregations.length === 0 && filtering ? (
+            <div className="px-6 py-16 text-center">
+              <h3 className="font-medium text-foreground">Ninguna congregación coincide</h3>
+              <p className="mt-2 text-sm text-muted-fg">
+                Prueba con otra búsqueda o quita algún filtro.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchText("");
+                  setStatusFilter("all");
+                  if (isNationalAdmin) setSelectedDistrict("all");
+                }}
+                className="mt-5 rounded-lg border border-line px-4 py-2.5 text-sm font-semibold"
+              >
+                Quitar filtros
+              </button>
+            </div>
+          ) : filteredCongregations.length === 0 ? (
             <div className="px-6 py-16 text-center">
               <h3 className="font-medium text-foreground">No hay congregaciones registradas</h3>
 
