@@ -27,6 +27,7 @@ export default function ReportsPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [access, setAccess] = useState<Access>("checking");
+  const [accessWeeks, setAccessWeeks] = useState<Array<{ week_start: string; people: number }>>([]);
   const [congregations, setCongregations] = useState<Congregation[]>([]);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
@@ -95,6 +96,24 @@ export default function ReportsPage() {
       setSubmissions(s.rows);
       setTruncated(c.cut || m.cut || e.cut || s.cut);
       setNow(new Date().toISOString());
+      // Entradas por semana (T34). La función es nueva (migración pendiente): si no existe, se omite sin romper el reporte.
+      try {
+        const loose = supabase as unknown as {
+          rpc: (
+            fn: string,
+            args: object,
+          ) => PromiseLike<{
+            data: Array<{ week_start: string; people: number }> | null;
+            error: unknown;
+          }>;
+        };
+        const { data: accessRows, error: accessError } = await loose.rpc("weekly_access_counts", {
+          p_weeks: 8,
+        });
+        setAccessWeeks(accessError || !accessRows ? [] : [...accessRows].reverse());
+      } catch {
+        setAccessWeeks([]);
+      }
       setAccess("allowed");
     } catch (err) {
       setError(friendlyError(err, "No fue posible calcular los reportes."));
@@ -282,7 +301,7 @@ export default function ReportsPage() {
           <h2 className="text-lg font-extrabold">Actividad semanal</h2>
           <p className="mt-1 text-xs text-muted-fg">
             Personas distintas que enviaron al menos una entrega esa semana (semana de lunes a
-            domingo). Todavía no mide quién entró a la plataforma.
+            domingo).
           </p>
           <ul className="mt-4 space-y-2">
             {weeks.map((w) => (
@@ -300,6 +319,36 @@ export default function ReportsPage() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="rounded-3xl border border-line bg-surface p-5">
+          <h2 className="text-lg font-extrabold">Entradas a la plataforma</h2>
+          <p className="mt-1 text-xs text-muted-fg">
+            Personas distintas que entraron al menos un día esa semana (lunes a domingo, hora de
+            Colombia). Solo cuenta a partir de que se activó la medición y solo de tu alcance.
+          </p>
+          {accessWeeks.length === 0 ? (
+            <p className="mt-4 text-xs text-muted-fg">
+              Todavía no hay datos de entradas para mostrar.
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-2">
+              {accessWeeks.map((w) => (
+                <li key={w.week_start} className="flex items-center gap-3 text-xs">
+                  <span className="w-28 shrink-0 text-muted-fg">Desde {w.week_start}</span>
+                  <span
+                    aria-hidden="true"
+                    className="h-3 rounded bg-decom-blue"
+                    style={{
+                      width: `${Math.max(2, (w.people / Math.max(1, ...accessWeeks.map((x) => x.people))) * 100)}%`,
+                      maxWidth: "60%",
+                    }}
+                  />
+                  <span className="font-bold">{w.people}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </main>

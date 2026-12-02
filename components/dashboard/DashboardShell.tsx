@@ -188,6 +188,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         } = await supabase.auth.getUser();
         if (!active || !user) return;
 
+        // T34: registra la entrada del día (una vez por sesión del navegador; si la base aún no tiene la función, se ignora).
+        try {
+          if (sessionStorage.getItem("decom-access-logged") !== user.id) {
+            const loose = supabase as unknown as {
+              rpc: (fn: string) => PromiseLike<{ error: unknown }>;
+            };
+            const { error: accessError } = await loose.rpc("record_my_access");
+            if (!accessError) sessionStorage.setItem("decom-access-logged", user.id);
+          }
+        } catch {
+          // Es una medición opcional: nunca debe afectar al panel.
+        }
+
         const { data: profile } = await supabase
           .from("profiles")
           .select("full_name, avatar_path")

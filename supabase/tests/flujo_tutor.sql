@@ -162,6 +162,15 @@ begin
   insert into _t values ('T31 emision y revocacion quedan en el registro', (select count(*)::text from public.critical_action_log where action in ('certificate_issued','certificate_revoked') and district_id = d), '2');
   insert into _t values ('T31 visitante sin sesion no emite', (select case when has_function_privilege('anon','public.issue_certificate(uuid)','execute') then 'PERMITIDO' else 'bloqueado' end), 'bloqueado');
 
+  -- T34: registro de entradas por día y conteo semanal por alcance.
+  perform pg_temp.como(u_est, 'select public.record_my_access()::text');
+  perform pg_temp.como(u_est, 'select public.record_my_access()::text');
+  insert into _t values ('T34 una persona cuenta una vez por dia', (select count(*)::text from public.user_access_days where user_id = u_est::uuid), '1');
+  insert into _t values ('T34 la coordinacion ve cuantas personas entraron esta semana', pg_temp.como(u_coord, 'select people::text from public.weekly_access_counts(1)'), '1');
+  insert into _t values ('T34 un tutor no ve conteos de otros', pg_temp.como(u_tut, 'select people::text from public.weekly_access_counts(1)'), '0');
+  insert into _t values ('T34 nadie lee la tabla de entradas', case when pg_temp.como(u_est, 'select count(*)::text from public.user_access_days') like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('T34 visitante sin sesion no registra entradas', (select case when has_function_privilege('anon','public.record_my_access()','execute') then 'PERMITIDO' else 'bloqueado' end), 'bloqueado');
+
   for r in select * from _t loop
     total := total + 1;
     if r.actual is distinct from r.esperado then
