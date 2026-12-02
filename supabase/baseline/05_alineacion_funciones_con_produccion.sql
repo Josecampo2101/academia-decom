@@ -555,3 +555,17 @@ BEGIN
     );
 END;
 $function$;
+
+-- Permisos de ejecución de funciones auxiliares (igual que producción: sin acceso para anon/public)
+revoke all on function public.can_manage_area(uuid, uuid) from public, anon;
+revoke all on function public.can_manage_congregation(uuid) from public, anon;
+revoke all on function public.can_manage_district(uuid) from public, anon;
+revoke all on function public.can_view_district(uuid) from public, anon;
+revoke all on function public.has_role(text, uuid) from public, anon;
+revoke all on function public.is_area_coordinator(uuid) from public, anon;
+revoke all on function public.is_congregation_coordinator(uuid) from public, anon;
+revoke all on function public.is_district_committee_member(uuid) from public, anon;
+revoke all on function public.is_district_coordinator(uuid) from public, anon;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
+revoke all on function public.validate_invitation_scope() from public, anon, authenticated;
+revoke all on function public.validate_user_role_assignment_scope() from public, anon, authenticated;
