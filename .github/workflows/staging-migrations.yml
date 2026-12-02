@@ -50,6 +50,6 @@ jobs:
           ok=0
           for host in aws-0-us-west-1.pooler.supabase.com aws-1-us-west-1.pooler.supabase.com; do
             echo "Probando $host"
-            if supabase db push --include-all --db-url "postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres"; then ok=1; break; fi
+            if supabase db push --yes --include-all --db-url "postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres"; then ok=1; break; fi
           done
           [ "$ok" = "1" ] || { echo "No se pudo aplicar en ningún host"; exit 1; }
