@@ -39,6 +39,7 @@ jobs:
           cp supabase/baseline/02b_rpc_legado_y_roles.sql supabase/migrations/20261101000003_baseline_rpc_legado_y_roles.sql
           if [ -f supabase/baseline/03_funciones_ingreso_traslados.sql ]; then cp supabase/baseline/03_funciones_ingreso_traslados.sql supabase/migrations/20261231000001_baseline_funciones_ingreso_traslados.sql; fi
           if [ -f supabase/baseline/04_politicas_y_permisos_base.sql ]; then cp supabase/baseline/04_politicas_y_permisos_base.sql supabase/migrations/20261231000002_baseline_politicas_y_permisos_base.sql; fi
+          if [ -f supabase/baseline/05_alineacion_funciones_con_produccion.sql ]; then cp supabase/baseline/05_alineacion_funciones_con_produccion.sql supabase/migrations/20261231000003_baseline_alineacion_funciones.sql; fi
           ls supabase/migrations | wc -l
 
       - name: Aplicar migraciones directo a la base de Staging (sin token de cuenta)
