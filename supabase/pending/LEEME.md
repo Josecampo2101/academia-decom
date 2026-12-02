@@ -8,3 +8,4 @@ El flujo de Staging las copia a `supabase/migrations/` al reconstruir. Al aproba
 - 20270101000003 T45: responsable local lee membresías y matrículas de su congregación
 - 20270101000004 T46: visitantes sin sesión pierden acceso a `roles` y `academic_course_tutor_assignments`
 - 20270101000005 T07: registro de acciones críticas (solo se agrega; no se edita ni se borra)
+- 20270101000006 T29: insignias guardadas con fecha de obtención (reglas provisionales hasta T28)

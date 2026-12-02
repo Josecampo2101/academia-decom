@@ -102,6 +102,19 @@ begin
   insert into _t values ('estudiante no reabre una entrega calificada',
     case when pg_temp.como(u_est, format('select public.reopen_academic_activity_submission(%L)::text', sid)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
 
+  -- T29: insignias guardadas con fecha; el servidor verifica el progreso real (no se confía en el navegador).
+  insert into _t values ('T29 sincronizar otorga la insignia de primera entrega', pg_temp.como(u_est,'select public.sync_my_badges()::text'), '1');
+  insert into _t values ('T29 sincronizar de nuevo no duplica', pg_temp.como(u_est,'select public.sync_my_badges()::text'), '0');
+  insert into _t values ('T29 el estudiante ve su insignia', pg_temp.como(u_est,'select count(*)::text from public.student_badges'), '1');
+  insert into _t values ('T29 otra persona no ve insignias ajenas', pg_temp.como(u_tut,'select count(*)::text from public.student_badges'), '0');
+  insert into _t values ('T29 no se pueden crear insignias a mano',
+    case when pg_temp.como(u_est,'insert into public.student_badges(user_id,badge_id,metric_value) values (auth.uid(),''streak-21'',21) returning ''x''') like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  v := 'PERMITIDO';
+  begin update public.student_badges set metric_value = 99; exception when others then v := 'bloqueado'; end;
+  insert into _t values ('T29 una insignia obtenida no se modifica', v, 'bloqueado');
+
+  insert into _t values ('T29 visitante sin sesion no sincroniza', (select case when has_function_privilege('anon','public.sync_my_badges()','execute') then 'PERMITIDO' else 'bloqueado' end), 'bloqueado');
+
   for r in select * from _t loop
     total := total + 1;
     if r.actual is distinct from r.esperado then
