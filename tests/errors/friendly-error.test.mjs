@@ -198,3 +198,25 @@ test("reglas de actividades académicas, en español", () => {
     assert.doesNotMatch(out, /rubric|activity|published/i, msg);
   }
 });
+
+test("reglas de evaluaciones tipo examen, en español", () => {
+  const e = (m) => ({ message: m, code: "P0001" });
+  const cases = [
+    ["Maximum attempts reached", /intentos permitidos/],
+    [
+      "Complete all published lessons before taking the final assessment",
+      /completa todas las lecciones/,
+    ],
+    ["An active course enrollment is required", /matrícula activa/],
+    ["Assessment time limit has expired", /Se acabó el tiempo/],
+    ["This assessment attempt is no longer active", /ya no está activo/],
+    ["Answers must contain exactly one entry for every question", /respuestas que no son válidas/],
+    ["Invalid answer option for question abc", /respuestas que no son válidas/],
+    ["Published assessment not found", /ya no está disponible/],
+  ];
+  for (const [msg, re] of cases) {
+    const out = friendlyError(e(msg), "Falló");
+    assert.match(out, re, msg);
+    assert.doesNotMatch(out, /assessment|attempt|question/i, msg);
+  }
+});
