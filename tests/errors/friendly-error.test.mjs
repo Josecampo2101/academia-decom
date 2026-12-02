@@ -35,6 +35,8 @@ test("traduce los mensajes de la base", () => {
   const cases = {
     "Authentication required": /sesión/,
     "Submission deadline has passed": /plazo.*venció/,
+    "Submission is not available for revision": /ya no se puede corregir/,
+    "Assignment is no longer available": /ya no está disponible/,
     "Maximum attempts reached": /intentos/,
     "Draft unavailable": /borrador ya no está disponible/,
     "Enrollment not found": /matrícula/,
