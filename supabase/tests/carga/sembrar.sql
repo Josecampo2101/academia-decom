@@ -5,7 +5,7 @@ do $$
 declare
   d uuid; prog uuid; crs uuid; modl uuid; lsn uuid; coord uuid := gen_random_uuid();
   cg uuid[] := '{}'; c uuid; i int; uid uuid; enr uuid;
-  role_member uuid; role_tutor uuid; role_coord uuid;
+  role_member uuid; role_tutor uuid; role_coord uuid; first_lsn uuid;
 begin
   select id into role_member from public.roles where role_key = 'member';
   select id into role_tutor from public.roles where role_key = 'tutor';
@@ -32,11 +32,12 @@ begin
   insert into public.courses(district_id,program_id,code,title,status,published_at) values (d,prog,'CARGA1','Curso de carga','published',now()) returning id into crs;
   insert into public.course_modules(district_id,course_id,title,status,published_at) values (d,crs,'Modulo de carga','published',now()) returning id into modl;
   for i in 1..12 loop
-    insert into public.lessons(district_id,module_id,title,status,published_at) values (d,modl,'Leccion de carga ' || i,'published',now());
+    insert into public.lessons(district_id,module_id,title,status,published_at) values (d,modl,'Leccion de carga ' || i,'published',now()) returning id into lsn;
+    if i = 1 then first_lsn := lsn; end if;
   end loop;
   for i in 1..6 loop
-    insert into public.academic_activities(district_id,course_id,module_id,title,instructions,response_type,total_points,max_attempts,due_at,status,published_at,created_by)
-    values (d,crs,modl,'Actividad de carga ' || i,'Instrucciones de prueba para la carga: escribe una respuesta breve sobre la leccion.','text',100,3,now()+interval '10 days','published',now(),coord);
+    insert into public.academic_activities(district_id,course_id,module_id,lesson_id,title,instructions,response_type,total_points,max_attempts,due_at,status,published_at,created_by)
+    values (d,crs,modl,first_lsn,'Actividad de carga ' || i,'Instrucciones de prueba para la carga: escribe una respuesta breve sobre la leccion.','text',100,3,now()+interval '10 days','published',now(),coord);
   end loop;
 
   for i in 1..3 loop
