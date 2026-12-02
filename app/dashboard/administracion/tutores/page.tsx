@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { friendlyError } from "@/lib/errors/friendly-error.mjs";
+import {
+  activeTutorCounts,
+  courseOptionLabel,
+  coursesWithoutTutor,
+} from "@/lib/academic/tutor-coverage.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -127,6 +132,8 @@ export default function CourseTutorAssignmentsPage() {
   const selectedCourse = courses.find((x) => x.id === courseId);
   const candidates = selectedCourse ? (tutors[selectedCourse.district_id] ?? []) : [];
   const activeAssignments = assignments.filter((x) => x.status === "active");
+  const tutorCounts = activeTutorCounts(assignments);
+  const uncovered = coursesWithoutTutor(courses, assignments);
   const assignedForCourse = assignments.filter((x) => x.course_id === courseId);
   const assignedTutorIds = new Set(
     assignedForCourse.filter((x) => x.status === "active").map((x) => x.tutor_user_id),
@@ -241,108 +248,150 @@ export default function CourseTutorAssignmentsPage() {
             Cargando cursos y tutores…
           </div>
         ) : (
-          <div className="mt-7 grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
-            <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-              <h2 className="text-lg font-bold">Nueva asignación</h2>
-              <label className="mt-5 block text-xs font-bold text-muted-fg">Curso</label>
-              <select
-                aria-label="Curso"
-                value={courseId}
-                onChange={(e) => {
-                  setCourseId(e.target.value);
-                  setTutorId("");
-                }}
-                className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-3 text-sm"
+          <>
+            {uncovered.length > 0 ? (
+              <div
+                role="status"
+                className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
               >
-                {courses.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.title}
-                  </option>
-                ))}
-              </select>
-              <label className="mt-4 block text-xs font-bold text-muted-fg">
-                Tutor disponible en el distrito
-              </label>
-              <select
-                aria-label="Tutor disponible en el distrito"
-                value={tutorId}
-                onChange={(e) => setTutorId(e.target.value)}
-                className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-3 text-sm"
-              >
-                <option value="">Seleccionar tutor</option>
-                {availableCandidates.map((x) => (
-                  <option key={x.user_id} value={x.user_id}>
-                    {x.full_name}
-                    {x.phone ? " · " + x.phone : ""}
-                  </option>
-                ))}
-              </select>
-              <label className="mt-4 block text-xs font-bold text-muted-fg">
-                Observaciones (opcional)
-              </label>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                maxLength={1000}
-                rows={3}
-                className="mt-2 w-full rounded-xl border border-line px-3 py-2 text-sm"
-                placeholder="Responsabilidades o alcance de la tutoría"
-              />
-              <button
-                disabled={!courseId || !tutorId || saving}
-                onClick={() => void assignTutor()}
-                className="mt-5 w-full rounded-xl bg-decom-blue px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
-              >
-                {saving ? "Guardando…" : "Asignar tutor al curso"}
-              </button>
-              {!availableCandidates.length && (
-                <p className="mt-3 text-xs text-amber-700">
-                  {candidates.length
-                    ? "Todos los tutores activos ya están asignados a este curso."
-                    : "No hay tutores activos disponibles en el distrito seleccionado."}
+                <p className="font-semibold">
+                  {uncovered.length === 1
+                    ? "1 curso publicado no tiene tutor:"
+                    : `${uncovered.length} cursos publicados no tienen tutor:`}
                 </p>
-              )}
-            </section>
-            <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-bold">Asignaciones del curso</h2>
-                <span className="text-xs text-muted-fg">
-                  {activeAssignments.length} activas en total
-                </span>
-              </div>
-              {!assignedForCourse.length ? (
-                <p className="mt-5 rounded-xl bg-surface-muted p-5 text-sm text-muted-fg">
-                  Este curso aún no tiene asignaciones registradas.
-                </p>
-              ) : (
-                <div className="mt-4 space-y-3">
-                  {assignedForCourse.map((item) => (
-                    <article key={item.id} className="rounded-xl border border-line p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="font-semibold">{tutorName(item)}</p>
-                          <p className="mt-1 text-xs text-muted-fg">
-                            {item.status === "active" ? "Activa" : "Revocada"} ·{" "}
-                            {new Date(item.assigned_at).toLocaleDateString("es-CO")}
-                          </p>
-                          {item.notes && <p className="mt-2 text-xs text-muted-fg">{item.notes}</p>}
-                        </div>
-                        {item.status === "active" && (
-                          <button
-                            disabled={saving}
-                            onClick={() => void revoke(item)}
-                            className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50"
-                          >
-                            Revocar
-                          </button>
-                        )}
-                      </div>
-                    </article>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {uncovered.map((c) => (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCourseId(c.id);
+                          setTutorId("");
+                        }}
+                        className="rounded-full border border-amber-300 bg-surface px-3 py-1 text-xs font-semibold text-amber-900"
+                      >
+                        {c.title}
+                      </button>
+                    </li>
                   ))}
+                </ul>
+                <p className="mt-2 text-xs">
+                  Sin tutor, las entregas de ese curso no tienen quién las revise.
+                </p>
+              </div>
+            ) : courses.some((c) => c.status === "published") ? (
+              <p
+                role="status"
+                className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+              >
+                Todos los cursos publicados tienen al menos un tutor.
+              </p>
+            ) : null}
+            <div className="mt-7 grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
+              <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+                <h2 className="text-lg font-bold">Nueva asignación</h2>
+                <label className="mt-5 block text-xs font-bold text-muted-fg">Curso</label>
+                <select
+                  aria-label="Curso"
+                  value={courseId}
+                  onChange={(e) => {
+                    setCourseId(e.target.value);
+                    setTutorId("");
+                  }}
+                  className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-3 text-sm"
+                >
+                  {courses.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {courseOptionLabel(x, tutorCounts)}
+                    </option>
+                  ))}
+                </select>
+                <label className="mt-4 block text-xs font-bold text-muted-fg">
+                  Tutor disponible en el distrito
+                </label>
+                <select
+                  aria-label="Tutor disponible en el distrito"
+                  value={tutorId}
+                  onChange={(e) => setTutorId(e.target.value)}
+                  className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-3 text-sm"
+                >
+                  <option value="">Seleccionar tutor</option>
+                  {availableCandidates.map((x) => (
+                    <option key={x.user_id} value={x.user_id}>
+                      {x.full_name}
+                      {x.phone ? " · " + x.phone : ""}
+                    </option>
+                  ))}
+                </select>
+                <label className="mt-4 block text-xs font-bold text-muted-fg">
+                  Observaciones (opcional)
+                </label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={1000}
+                  rows={3}
+                  className="mt-2 w-full rounded-xl border border-line px-3 py-2 text-sm"
+                  placeholder="Responsabilidades o alcance de la tutoría"
+                />
+                <button
+                  disabled={!courseId || !tutorId || saving}
+                  onClick={() => void assignTutor()}
+                  className="mt-5 w-full rounded-xl bg-decom-blue px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  {saving ? "Guardando…" : "Asignar tutor al curso"}
+                </button>
+                {!availableCandidates.length && (
+                  <p className="mt-3 text-xs text-amber-700">
+                    {candidates.length
+                      ? "Todos los tutores activos ya están asignados a este curso."
+                      : "No hay tutores activos disponibles en el distrito seleccionado."}
+                  </p>
+                )}
+              </section>
+              <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold">Asignaciones del curso</h2>
+                  <span className="text-xs text-muted-fg">
+                    {activeAssignments.length} activas en total
+                  </span>
                 </div>
-              )}
-            </section>
-          </div>
+                {!assignedForCourse.length ? (
+                  <p className="mt-5 rounded-xl bg-surface-muted p-5 text-sm text-muted-fg">
+                    Este curso aún no tiene asignaciones registradas.
+                  </p>
+                ) : (
+                  <div className="mt-4 space-y-3">
+                    {assignedForCourse.map((item) => (
+                      <article key={item.id} className="rounded-xl border border-line p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <p className="font-semibold">{tutorName(item)}</p>
+                            <p className="mt-1 text-xs text-muted-fg">
+                              {item.status === "active" ? "Activa" : "Revocada"} ·{" "}
+                              {new Date(item.assigned_at).toLocaleDateString("es-CO")}
+                            </p>
+                            {item.notes && (
+                              <p className="mt-2 text-xs text-muted-fg">{item.notes}</p>
+                            )}
+                          </div>
+                          {item.status === "active" && (
+                            <button
+                              disabled={saving}
+                              onClick={() => void revoke(item)}
+                              className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50"
+                            >
+                              Revocar
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          </>
         )}
       </div>
     </main>
