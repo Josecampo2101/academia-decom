@@ -61,11 +61,6 @@ begin
   end loop;
   update public.profiles set phone = '+57 300 000 0000' where id in (select id from auth.users where email like '%@carga.test');
 
-  alter table public.academic_programs enable trigger user;
-  alter table public.courses enable trigger user;
-  alter table public.course_modules enable trigger user;
-  alter table public.lessons enable trigger user;
-  alter table public.academic_activities enable trigger user;
 
   raise notice 'Sembrado: % estudiantes, % asignaciones de actividad, % lecciones completadas',
     (select count(*) from public.course_enrollments where district_id = d),
@@ -73,3 +68,9 @@ begin
     (select count(*) from public.lesson_progress p join public.course_enrollments e on e.id = p.enrollment_id where e.district_id = d);
 end $$;
 commit;
+-- Los disparadores se reactivan fuera de la transacción (hay eventos diferidos pendientes hasta el commit).
+alter table public.academic_programs enable trigger user;
+alter table public.courses enable trigger user;
+alter table public.course_modules enable trigger user;
+alter table public.lessons enable trigger user;
+alter table public.academic_activities enable trigger user;

@@ -37,11 +37,12 @@ begin
     delete from public.districts where id = d;
   end if;
 
-  alter table public.academic_programs enable trigger user;
-  alter table public.courses enable trigger user;
-  alter table public.course_modules enable trigger user;
-  alter table public.lessons enable trigger user;
-  alter table public.academic_activities enable trigger user;
-  alter table public.course_enrollments enable trigger user;
 end $$;
 commit;
+-- Los disparadores se reactivan fuera de la transacción (hay eventos diferidos pendientes hasta el commit).
+alter table public.academic_programs enable trigger user;
+alter table public.courses enable trigger user;
+alter table public.course_modules enable trigger user;
+alter table public.lessons enable trigger user;
+alter table public.academic_activities enable trigger user;
+alter table public.course_enrollments enable trigger user;
