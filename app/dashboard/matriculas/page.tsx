@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { friendlyError } from "@/lib/errors/friendly-error.mjs";
+import { chunk, describeBulkPlan, planBulkEnrollment } from "@/lib/academic/bulk-enrollment.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -40,6 +41,7 @@ export default function EnrollmentManagementPage() {
   const [memberId, setMemberId] = useState("");
   const [courseId, setCourseId] = useState("");
   const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const loadDistrictData = useCallback(
     async (id: string) => {
@@ -234,6 +236,57 @@ export default function EnrollmentManagementPage() {
     }
   }
 
+  // Matrícula por lote: solo crea las nuevas y reactiva las retiradas (nunca toca las completadas).
+  const bulkPlan = planBulkEnrollment({
+    memberIds: members.filter((m) => selected.has(m.user_id)).map((m) => m.user_id),
+    courseId,
+    enrollments,
+  });
+  const bulkRows = [...bulkPlan.toCreate, ...bulkPlan.toReactivate];
+  function toggleSelected(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  async function assignBulk() {
+    if (!districtId || !courseId || !bulkRows.length) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    let saved = 0;
+    try {
+      for (const part of chunk(bulkRows, 100)) {
+        const { error: bulkError } = await supabase.from("course_enrollments").upsert(
+          part.map((userId) => ({
+            district_id: districtId,
+            course_id: courseId,
+            user_id: userId,
+            status: "active",
+          })),
+          { onConflict: "course_id,user_id" },
+        );
+        if (bulkError) throw bulkError;
+        saved += part.length;
+      }
+      await loadDistrictData(districtId);
+      setSelected(new Set());
+      setNotice(describeBulkPlan(bulkPlan, { done: true }));
+    } catch (e) {
+      await loadDistrictData(districtId).catch(() => undefined);
+      setError(
+        friendlyError(e, "No fue posible completar la matrícula por lote.") +
+          (saved
+            ? ` Alcanzaron a matricularse ${saved}; revisa la tabla y repite con el resto.`
+            : ""),
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function changeStatus(enrollment: Enrollment, status: "active" | "withdrawn") {
     setSaving(true);
     setError("");
@@ -412,6 +465,89 @@ export default function EnrollmentManagementPage() {
               distrito.
             </p>
           )}
+        </section>
+        <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7">
+          <h2 className="text-lg font-bold">Matricular a varios a la vez</h2>
+          <p className="mt-1 text-sm text-muted-fg">
+            Marca a los estudiantes (puedes filtrar con el buscador de arriba) y matricúlalos en el
+            curso elegido
+            {selectedCourse ? `: ${selectedCourse.title}` : ""}. A quien ya está activo o ya
+            completó el curso no se le modifica nada.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={saving || !visibleMembers.length}
+              onClick={() => setSelected(new Set(visibleMembers.map((m) => m.user_id)))}
+              className="rounded-xl border border-line px-3 py-2 text-xs font-semibold text-muted-fg disabled:opacity-50"
+            >
+              Seleccionar todos los visibles ({visibleMembers.length})
+            </button>
+            <button
+              type="button"
+              disabled={saving || !selected.size}
+              onClick={() => setSelected(new Set())}
+              className="rounded-xl border border-line px-3 py-2 text-xs font-semibold text-muted-fg disabled:opacity-50"
+            >
+              Limpiar selección
+            </button>
+            <span className="text-xs text-muted-fg">{selected.size} seleccionados</span>
+          </div>
+          <ul
+            aria-label="Integrantes para matricular"
+            className="mt-3 max-h-72 divide-y divide-line-soft overflow-y-auto rounded-xl border border-line"
+          >
+            {visibleMembers.map((m) => {
+              const current = enrollments.find(
+                (e) => e.course_id === courseId && e.user_id === m.user_id,
+              );
+              return (
+                <li key={m.user_id}>
+                  <label className="flex cursor-pointer items-center gap-3 px-4 py-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(m.user_id)}
+                      disabled={saving}
+                      onChange={() => toggleSelected(m.user_id)}
+                    />
+                    <span className="min-w-0 flex-1 truncate font-semibold">
+                      {m.full_name}{" "}
+                      <span className="font-normal text-muted-fg">· {m.congregation_name}</span>
+                    </span>
+                    {current && (
+                      <span className="rounded-full bg-surface-muted px-2 py-1 text-[10px] font-semibold text-muted-fg">
+                        {current.status === "active"
+                          ? "Ya activo"
+                          : current.status === "completed"
+                            ? "Completado"
+                            : "Retirado"}
+                      </span>
+                    )}
+                  </label>
+                </li>
+              );
+            })}
+            {!visibleMembers.length && (
+              <li className="p-6 text-center text-xs text-muted-fg">
+                No hay integrantes que coincidan con la búsqueda.
+              </li>
+            )}
+          </ul>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-muted p-4">
+            <p className="text-sm text-muted-fg" aria-live="polite">
+              {describeBulkPlan(bulkPlan)}
+            </p>
+            <button
+              type="button"
+              disabled={saving || !courseId || !bulkRows.length}
+              onClick={() => void assignBulk()}
+              className="rounded-xl bg-decom-blue px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {saving
+                ? "Guardando..."
+                : `Matricular ${bulkRows.length} ${bulkRows.length === 1 ? "estudiante" : "estudiantes"}`}
+            </button>
+          </div>
         </section>
         <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-3">
