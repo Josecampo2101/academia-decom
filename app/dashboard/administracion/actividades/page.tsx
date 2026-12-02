@@ -345,6 +345,11 @@ export default function AcademicActivitiesAdminPage() {
         updated_at: new Date().toISOString(),
       };
       let id = editing;
+      // Copia de la rúbrica anterior: si al guardar la nueva algo falla, se restaura.
+      const previousCriteria = editing
+        ? (activities.find((a) => a.id === editing)?.criteria ?? [])
+        : [];
+      let replacedCriteria = false;
       if (editing) {
         const { error } = await supabase
           .from("academic_activities")
@@ -357,6 +362,7 @@ export default function AcademicActivitiesAdminPage() {
           .delete()
           .eq("activity_id", editing);
         if (de) throw de;
+        replacedCriteria = true;
       } else {
         const { data, error } = await supabase
           .from("academic_activities")
@@ -378,7 +384,21 @@ export default function AcademicActivitiesAdminPage() {
           sort_order: x.sort_order,
         })),
       );
-      if (re) throw re;
+      if (re) {
+        if (replacedCriteria && previousCriteria.length) {
+          await supabase.from("academic_activity_rubric_criteria").insert(
+            previousCriteria.map((x, i) => ({
+              activity_id: activityId,
+              district_id: l.district_id,
+              title: x.title,
+              description: x.description || null,
+              max_points: Number(x.max_points),
+              sort_order: i,
+            })),
+          );
+        }
+        throw re;
+      }
       setOpen(false);
       setNotice(
         editing
@@ -423,9 +443,9 @@ export default function AcademicActivitiesAdminPage() {
       });
       if (pe) throw pe;
       setNotice(
-        "Actividad publicada de forma transaccional. Asignaciones nuevas: " +
+        "Actividad publicada y asignada a " +
           (count ?? 0) +
-          ". Si la operación fallaba, la publicación y las asignaciones se revertían juntas.",
+          " matrícula(s) activa(s) de este momento. Quienes se matriculen después no la reciben automáticamente.",
       );
       await load();
     } catch (e) {

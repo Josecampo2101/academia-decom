@@ -167,3 +167,34 @@ test("un Error propio con texto de la base también se traduce", () => {
     /publica al menos un módulo/,
   );
 });
+
+test("reglas de actividades académicas, en español", () => {
+  const e = (m) => ({ message: m, code: "P0001" });
+  const cases = [
+    ["Only draft activities can be published", /borrador/],
+    [
+      "Only an authorized academic editor or national administrator can publish activities in this district",
+      /editor académico/,
+    ],
+    [
+      "Only academic editors or national administrators can publish or archive activities",
+      /archivar recursos y actividades/,
+    ],
+    [
+      "The activity rubric must contain criteria whose points equal the activity total",
+      /sumen exactamente/,
+    ],
+    [
+      "The lesson, module, course and program must all be published first",
+      /deben estar publicados/,
+    ],
+    ["The rubric cannot be changed after students have started submitting", /entregas iniciadas/],
+    ["Rubric maximum points cannot exceed the activity total", /no pueden superar/],
+    ["Activity structure and grading settings are immutable after assignment", /ya fue asignada/],
+  ];
+  for (const [msg, re] of cases) {
+    const out = friendlyError(e(msg), "Falló");
+    assert.match(out, re, msg);
+    assert.doesNotMatch(out, /rubric|activity|published/i, msg);
+  }
+});
