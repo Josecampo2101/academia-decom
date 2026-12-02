@@ -50,6 +50,7 @@ jobs:
 
       - name: Simular estudiantes concurrentes
         run: |
+          set -eo pipefail
           mkdir -p resultados && cd resultados
           for clientes in 20 50 100; do
             echo "=== $clientes estudiantes a la vez, 30 s ==="
