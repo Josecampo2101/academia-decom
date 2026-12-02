@@ -43,7 +43,6 @@ Marcar cuando la pantalla se vea bien en ambos modos y sin desbordes horizontale
 | Estudiante: panel y formación | `/dashboard/estudiante`, `/formacion` | [ ] | [ ] |
 | Estudiante: actividades | `/dashboard/estudiante/actividades` | [ ] | [ ] |
 | Estudiante: evaluaciones | `/dashboard/estudiante/evaluaciones` | [ ] | [ ] |
-| Estudiante: lección | `/dashboard/estudiante/leccion/<id>` | [ ] | [ ] |
 | Tutor: panel y calificaciones | `/dashboard/tutor`, `/calificaciones` | [ ] | [ ] |
 | Tutor: evaluaciones y crear | `/dashboard/tutor/evaluaciones`, `/crear` | [ ] | [ ] |
 | Administración: catálogo, tutores, actividades, biblioteca | `/dashboard/administracion/*` | [ ] | [ ] |

@@ -160,12 +160,7 @@ test("pageTitleFor elige la coincidencia más específica y tolera rutas dinámi
   assert.equal(pageTitleFor("/dashboard"), "Panel principal");
   assert.equal(pageTitleFor("/dashboard/"), "Panel principal");
   assert.equal(pageTitleFor("/dashboard/estudiante/seguimiento"), "Mi seguimiento");
-  assert.equal(
-    pageTitleFor("/dashboard/estudiante/evaluaciones/practica"),
-    "Práctica de evaluación",
-  );
   assert.equal(pageTitleFor("/dashboard/estudiante/evaluaciones/abc-123"), "Evaluaciones");
-  assert.equal(pageTitleFor("/dashboard/estudiante/leccion/xyz"), "Aula virtual");
   assert.equal(pageTitleFor("/dashboard/tutor/estudiantes/uuid"), "Seguimiento individual");
   assert.equal(pageTitleFor("/dashboard/ruta-nueva"), "Panel principal"); // cae al prefijo /dashboard
   assert.equal(pageTitleFor("/otra"), "Panel");
@@ -182,7 +177,7 @@ test("isActivePath: los centros solo coinciden exactos y el resto también por s
     true,
   );
   assert.equal(
-    isActivePath("/dashboard/estudiante/leccion/abc", "/dashboard/estudiante/leccion"),
+    isActivePath("/dashboard/estudiante/actividades/abc", "/dashboard/estudiante/actividades"),
     true,
   );
   assert.equal(isActivePath("/dashboard/invitaciones/", "/dashboard/invitaciones"), true);

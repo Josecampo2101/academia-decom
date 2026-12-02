@@ -68,7 +68,6 @@ app/
       biblioteca/
       evaluaciones/
       formacion/
-      leccion/
       reconocimientos/
       seguimiento/
     formacion/
