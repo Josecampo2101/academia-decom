@@ -1,0 +1,117 @@
+-- Flujo de punta a punta del tutor (T15-T19): entrega -> bandeja -> pedir cambios -> reenvío -> nota.
+-- Autocontenido: crea datos de prueba dentro de una transacción y la revierte. SOLO Staging.
+-- Uso: psql "$STAGING_URL" -v ON_ERROR_STOP=1 -f supabase/tests/flujo_tutor.sql
+begin;
+
+-- Ejecuta una consulta (que devuelve un solo valor) como un usuario concreto; devuelve el valor como texto.
+-- Si falla, devuelve 'ERROR: <mensaje>'.
+create or replace function pg_temp.como(uid text, consulta text) returns text language plpgsql as $f$
+declare r text;
+begin
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub',uid,'role','authenticated')::text, true);
+  begin
+    execute consulta into r;
+  exception when others then
+    execute 'reset role';
+    return 'ERROR: ' || sqlerrm;
+  end;
+  execute 'reset role';
+  return r;
+end $f$;
+
+do $$
+declare
+  fails text[] := '{}'; total int := 0;
+  d uuid; cg uuid; prog uuid; crs uuid; modl uuid; lsn uuid; act uuid; enr uuid; asg uuid; sid uuid;
+  u_coord text := gen_random_uuid()::text; u_tut text := gen_random_uuid()::text;
+  u_tut2 text := gen_random_uuid()::text; u_est text := gen_random_uuid()::text;
+  r record; v text;
+begin
+  -- ===== Datos de prueba =====
+  insert into public.districts(name,code) values ('F-D','F34') returning id into d;
+  insert into public.congregations(district_id,name,code) values (d,'F-C','F34A') returning id into cg;
+  for r in select * from (values (u_coord,'district_coordinator',null::uuid),(u_tut,'tutor',null),(u_tut2,'tutor',null),(u_est,'member',cg)) t(uid,rk,cid) loop
+    insert into auth.users(instance_id,id,aud,role,email,raw_user_meta_data,created_at,updated_at)
+    values('00000000-0000-0000-0000-000000000000',r.uid::uuid,'authenticated','authenticated',r.uid||'@prueba.test',jsonb_build_object('full_name','Flujo '||r.rk),now(),now());
+    insert into public.user_role_assignments(user_id,role_id,district_id,congregation_id)
+      select r.uid::uuid, id, d, r.cid from public.roles where role_key=r.rk;
+    if r.rk = 'member' then insert into public.memberships(user_id,congregation_id,member_status) values (r.uid::uuid,cg,'active'); end if;
+  end loop;
+  update public.profiles set phone='+57 300 000 0000' where id in (u_coord::uuid,u_tut::uuid,u_tut2::uuid,u_est::uuid);
+
+  alter table public.academic_programs disable trigger user; alter table public.courses disable trigger user;
+  alter table public.course_modules disable trigger user; alter table public.lessons disable trigger user;
+  alter table public.academic_activities disable trigger user;
+  insert into public.academic_programs(district_id,code,title,status,published_at) values (d,'FLU','Programa de flujo','published',now()) returning id into prog;
+  insert into public.courses(district_id,program_id,code,title,status,published_at) values (d,prog,'FLU1','Curso de flujo','published',now()) returning id into crs;
+  insert into public.course_modules(district_id,course_id,title,status,published_at) values (d,crs,'Modulo de flujo','published',now()) returning id into modl;
+  insert into public.lessons(district_id,module_id,title,status,published_at) values (d,modl,'Leccion de flujo','published',now()) returning id into lsn;
+  insert into public.academic_activities(district_id,course_id,module_id,lesson_id,title,instructions,response_type,total_points,max_attempts,due_at,status,published_at,created_by)
+    values (d,crs,modl,lsn,'Actividad de flujo','Instrucciones de prueba: escribe una respuesta breve sobre la leccion para comprobar el flujo completo.','text',100,3,now()+interval '2 days','published',now(),u_coord::uuid) returning id into act;
+  insert into public.course_enrollments(district_id,course_id,user_id,status) values (d,crs,u_est::uuid,'active') returning id into enr;
+  select id into asg from public.academic_activity_assignments where enrollment_id=enr;
+  insert into public.academic_course_tutor_assignments(district_id,course_id,tutor_user_id,assigned_by,status) values (d,crs,u_tut::uuid,u_coord::uuid,'active');
+
+  create temp table _t(paso text, actual text, esperado text) on commit drop;
+
+  -- T16: el estudiante entrega y la entrega aparece en la bandeja del tutor.
+  v := pg_temp.como(u_est, format('select public.start_academic_activity_submission(%L)::text', asg));
+  sid := v::uuid;
+  perform pg_temp.como(u_est, format('select count(*)::text from (select 1 from public.academic_activity_submissions where id=%L for update) x', sid));
+  execute 'set local role authenticated'; perform set_config('request.jwt.claims', json_build_object('sub',u_est,'role','authenticated')::text, true);
+  update public.academic_activity_submissions set response_text='Primera respuesta' where id=sid;
+  perform public.submit_academic_activity_submission(sid);
+  execute 'reset role';
+  insert into _t values ('estudiante: entrega enviada', (select status from public.academic_activity_submissions where id=sid), 'submitted');
+  insert into _t values ('T16 tutor asignado ve la entrega', pg_temp.como(u_tut,'select count(*)::text from public.academic_activity_submissions'), '1');
+  insert into _t values ('T16 tutor sin curso no la ve', pg_temp.como(u_tut2,'select count(*)::text from public.academic_activity_submissions'), '0');
+  insert into _t values ('T15 tutor asignado ve al estudiante en su lista', pg_temp.como(u_tut,'select count(*)::text from public.get_tutor_course_roster()'), '1');
+  insert into _t values ('T15 tutor sin curso: lista vacía', pg_temp.como(u_tut2,'select count(*)::text from public.get_tutor_course_roster()'), '0');
+
+  -- T17: un tutor sin curso no puede calificar.
+  insert into _t values ('T17 tutor sin curso no califica',
+    case when pg_temp.como(u_tut2, format('select public.review_academic_activity_submission(%L,80,''x'',''graded'',''[]''::jsonb)::text', sid)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  -- T17/T19: pedir cambios exige comentario.
+  insert into _t values ('T19 pedir cambios sin comentario se rechaza',
+    case when pg_temp.como(u_tut, format('select public.review_academic_activity_submission(%L,null,'''',''changes_requested'',''[]''::jsonb)::text', sid)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  -- T19: pedir cambios con comentario.
+  perform pg_temp.como(u_tut, format('select public.review_academic_activity_submission(%L,null,''Falta detalle'',''changes_requested'',''[]''::jsonb)::text', sid));
+  insert into _t values ('T19 estado: cambios solicitados', (select status from public.academic_activity_submissions where id=sid), 'changes_requested');
+  insert into _t values ('T19 estudiante ve el comentario', pg_temp.como(u_est, format('select feedback from public.academic_activity_submissions where id=%L', sid)), 'Falta detalle');
+  -- T19: el estudiante reabre y reenvía.
+  perform pg_temp.como(u_est, format('select public.reopen_academic_activity_submission(%L)::text', sid));
+  insert into _t values ('T19 reabrir: vuelve a borrador', (select status from public.academic_activity_submissions where id=sid), 'draft');
+  execute 'set local role authenticated'; perform set_config('request.jwt.claims', json_build_object('sub',u_est,'role','authenticated')::text, true);
+  update public.academic_activity_submissions set response_text='Respuesta corregida' where id=sid;
+  perform public.submit_academic_activity_submission(sid);
+  execute 'reset role';
+  insert into _t values ('T19 reenviado', (select status from public.academic_activity_submissions where id=sid), 'submitted');
+  insert into _t values ('T19 historial conserva la revisión anterior', (select count(*)::text from public.academic_activity_submission_reviews where submission_id=sid), '1');
+  -- T17: el estudiante no puede calificarse; el tutor califica y el estudiante ve nota y comentario.
+  insert into _t values ('T17 estudiante no se califica',
+    case when pg_temp.como(u_est, format('select public.review_academic_activity_submission(%L,100,''x'',''graded'',''[]''::jsonb)::text', sid)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('T17 nota fuera de rango se rechaza',
+    case when pg_temp.como(u_tut, format('select public.review_academic_activity_submission(%L,101,''x'',''graded'',''[]''::jsonb)::text', sid)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  perform pg_temp.como(u_tut, format('select public.review_academic_activity_submission(%L,85,''Buen trabajo'',''graded'',''[]''::jsonb)::text', sid));
+  insert into _t values ('T17 estado: calificada', (select status from public.academic_activity_submissions where id=sid), 'graded');
+  insert into _t values ('T17 estudiante ve la nota', pg_temp.como(u_est, format('select awarded_points::text from public.academic_activity_submissions where id=%L', sid)), '85.00');
+  insert into _t values ('T17 estudiante ve el comentario final', pg_temp.como(u_est, format('select feedback from public.academic_activity_submissions where id=%L', sid)), 'Buen trabajo');
+  insert into _t values ('T19 historial: dos revisiones', (select count(*)::text from public.academic_activity_submission_reviews where submission_id=sid), '2');
+  -- Una entrega ya calificada no se puede reabrir.
+  insert into _t values ('estudiante no reabre una entrega calificada',
+    case when pg_temp.como(u_est, format('select public.reopen_academic_activity_submission(%L)::text', sid)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+
+  for r in select * from _t loop
+    total := total + 1;
+    if r.actual is distinct from r.esperado then
+      fails := array_append(fails, format('%s: esperado %s, obtenido %s', r.paso, r.esperado, r.actual));
+    end if;
+  end loop;
+  if array_length(fails,1) > 0 then
+    raise exception E'FLUJO DEL TUTOR FALLIDO (% de %):\n%', array_length(fails,1), total, array_to_string(fails, E'\n');
+  end if;
+  raise notice 'Flujo del tutor OK: % comprobaciones', total;
+end $$;
+
+rollback;
