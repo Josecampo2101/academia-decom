@@ -136,15 +136,15 @@ test("permissionsFor tolera valores vacíos", () => {
 test("adminNavItems respeta permisos y orden del menú", () => {
   assert.deepEqual(
     adminNavItems(["national_admin"]).map((i) => i.id),
-    ["tutors", "activities", "catalog", "library", "invitations", "transfers"],
+    ["tutors", "pending", "activities", "catalog", "library", "invitations", "transfers"],
   );
   assert.deepEqual(
     adminNavItems(["district_coordinator"]).map((i) => i.id),
-    ["tutors", "invitations", "transfers"],
+    ["tutors", "pending", "invitations", "transfers"],
   );
   assert.deepEqual(
     adminNavItems(["academic_editor"]).map((i) => i.id),
-    ["tutors", "activities", "catalog", "library"],
+    ["tutors", "pending", "activities", "catalog", "library"],
   );
   assert.deepEqual(
     adminNavItems(["member"]).map((i) => i.id),
@@ -162,6 +162,10 @@ test("pageTitleFor elige la coincidencia más específica y tolera rutas dinámi
   assert.equal(pageTitleFor("/dashboard/estudiante/seguimiento"), "Mi seguimiento");
   assert.equal(pageTitleFor("/dashboard/estudiante/evaluaciones/abc-123"), "Evaluaciones");
   assert.equal(pageTitleFor("/dashboard/tutor/estudiantes/uuid"), "Seguimiento individual");
+  assert.equal(
+    pageTitleFor("/dashboard/administracion/entregas-pendientes"),
+    "Entregas sin revisar",
+  );
   assert.equal(pageTitleFor("/dashboard/ruta-nueva"), "Panel principal"); // cae al prefijo /dashboard
   assert.equal(pageTitleFor("/otra"), "Panel");
   assert.equal(pageTitleFor(undefined), "Panel");
