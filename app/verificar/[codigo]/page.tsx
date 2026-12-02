@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { BadgeCheck, ShieldAlert, SearchX } from "lucide-react";
 import {
@@ -12,13 +13,8 @@ export const metadata: Metadata = {
   title: "Verificación de certificado",
   robots: { index: false, follow: false },
 };
-export const dynamic = "force-dynamic";
 
-export default async function VerifyCertificatePage({
-  params,
-}: {
-  params: Promise<{ codigo: string }>;
-}) {
+async function CertificateResult({ params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = await params;
   const code = normalizeCertificateCode(codigo);
   const result = await verifyCertificate(codigo);
@@ -91,5 +87,23 @@ export default async function VerifyCertificatePage({
         </Link>
       </section>
     </main>
+  );
+}
+
+// Con cacheComponents, lo que depende de la petición (código en la URL, sesión) va dentro de Suspense.
+export default function VerifyCertificatePage({ params }: { params: Promise<{ codigo: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <main
+          id="contenido"
+          className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-fg"
+        >
+          Verificando certificado...
+        </main>
+      }
+    >
+      <CertificateResult params={params} />
+    </Suspense>
   );
 }

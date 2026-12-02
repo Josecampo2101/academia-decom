@@ -8,7 +8,6 @@ import {
 
 // PDF público del certificado: solo contiene lo mismo que la página de verificación (nombre abreviado).
 // Un certificado revocado no se descarga. Diseño PROVISIONAL hasta decidir T30.
-export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, { params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = await params;
