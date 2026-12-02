@@ -1,9 +1,30 @@
 "use client";
 import { StatusScreen } from "@/components/ui/StatusScreen";
 import { Spinner } from "@/components/ui/Spinner";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { isLateSubmission } from "@/lib/academic/deadline.mjs";
+import {
+  buildRubricScores,
+  computeTotals,
+  initialReviewForm,
+  validateReview,
+} from "@/lib/academic/review-form.mjs";
+import { buildDraftKey, createDraftStore } from "@/lib/drafts/local-draft.mjs";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
+// Copia local de la retroalimentación y los puntajes que el tutor va escribiendo.
+const draftStore = createDraftStore(() =>
+  typeof window === "undefined" ? null : window.localStorage,
+);
+function reviewDraftKey(
+  userId: string | null,
+  item: { id: string; attempt_number: number } | null | undefined,
+) {
+  return item
+    ? buildDraftKey({ userId, scope: "review", id: item.id, variant: item.attempt_number })
+    : null;
+}
 type Access = "checking" | "allowed" | "denied" | "error";
 type Criterion = {
   id: string;
@@ -16,6 +37,7 @@ type Criterion = {
 type Submission = {
   id: string;
   activity_id: string;
+  assignment_id: string;
   district_id: string;
   user_id: string;
   attempt_number: number;
@@ -36,6 +58,8 @@ type Submission = {
     course_modules: { title: string } | null;
   };
   studentName: string;
+  /** Plazo que aplica (el de la asignación si existe; si no, el de la actividad). */
+  effectiveDueAt: string | null;
 };
 type Attachment = {
   id: string;
@@ -82,6 +106,34 @@ export default function TutorAssessmentWorkflowPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const selectedRef = useRef<string | null>(null);
+  const userIdRef = useRef<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  // Deja el formulario como corresponde a ESTA entrega (nunca arrastra datos de la anterior).
+  const applyForm = useCallback((item: Submission | null) => {
+    selectedRef.current = item?.id ?? null;
+    setSelectedId(item?.id ?? null);
+    const base = initialReviewForm(item);
+    const saved = draftStore.load(reviewDraftKey(userIdRef.current, item));
+    if (saved) {
+      let restoredScores: Record<string, number> = base.scores;
+      try {
+        const parsed = saved.fields.scores ? JSON.parse(saved.fields.scores) : null;
+        if (parsed && typeof parsed === "object") restoredScores = parsed;
+      } catch {
+        /* copia local dañada: se ignora */
+      }
+      setScores(restoredScores);
+      setOverall(saved.fields.overall || base.overall);
+      setFeedback(saved.fields.feedback ?? "");
+      setDecision(saved.fields.decision === "changes_requested" ? "changes_requested" : "graded");
+      return;
+    }
+    setScores(base.scores);
+    setOverall(base.overall);
+    setFeedback(base.feedback);
+    setDecision(base.decision);
+  }, []);
   const load = useCallback(async () => {
     try {
       const {
@@ -94,6 +146,8 @@ export default function TutorAssessmentWorkflowPage() {
         router.replace("/conexion");
         return;
       }
+      userIdRef.current = user.id;
+      setUserId(user.id);
       const { data: roleRows, error: roleError } = await supabase
         .from("user_role_assignments")
         .select("role_id")
@@ -138,21 +192,33 @@ export default function TutorAssessmentWorkflowPage() {
       const { data: rows, error: queryError } = await supabase
         .from("academic_activity_submissions")
         .select(
-          "id,activity_id,district_id,user_id,attempt_number,response_text,external_url,status,submitted_at,awarded_points,feedback,rubric_scores,academic_activities!inner(id,title,total_points,due_at,course_id,courses(title),course_modules(title))",
+          "id,activity_id,assignment_id,district_id,user_id,attempt_number,response_text,external_url,status,submitted_at,awarded_points,feedback,rubric_scores,academic_activities!inner(id,title,total_points,due_at,course_id,courses(title),course_modules(title))",
         )
         .eq("status", "submitted")
         .in("academic_activities.course_id", courseIds)
         .order("submitted_at", { ascending: true });
       if (queryError) throw queryError;
-      const raw = (rows ?? []) as unknown as Omit<Submission, "studentName">[];
-      const next = raw.map((x) => ({
+      const raw = (rows ?? []) as unknown as Omit<Submission, "studentName" | "effectiveDueAt">[];
+      // Plazo de la asignación (puede sobrescribir el de la actividad). Si no se puede leer, se usa el de la actividad.
+      const assignmentDue = new Map<string, string | null>();
+      const assignmentIds = [...new Set(raw.map((x) => x.assignment_id))];
+      if (assignmentIds.length) {
+        const { data: dueRows, error: dueError } = await supabase
+          .from("academic_activity_assignments")
+          .select("id,due_at")
+          .in("id", assignmentIds);
+        if (!dueError) for (const d of dueRows ?? []) assignmentDue.set(d.id, d.due_at);
+      }
+      const next: Submission[] = raw.map((x) => ({
         ...x,
         studentName: studentNames.get(x.user_id) ?? "Estudiante",
+        effectiveDueAt: assignmentDue.get(x.assignment_id) ?? x.academic_activities.due_at,
       }));
       setItems(next);
-      setSelectedId((current) =>
-        current && next.some((x) => x.id === current) ? current : (next[0]?.id ?? null),
-      );
+      // Si la entrega elegida sigue en la lista se conserva; si no, se pasa a la primera Y SE REINICIA el formulario.
+      if (!(selectedRef.current && next.some((x) => x.id === selectedRef.current))) {
+        applyForm(next[0] ?? null);
+      }
       const submissionIds = next.map((x) => x.id);
       const activityIds = [...new Set(next.map((x) => x.activity_id))];
       if (activityIds.length) {
@@ -187,12 +253,12 @@ export default function TutorAssessmentWorkflowPage() {
       setAccess("allowed");
     } catch (cause) {
       console.error("No fue posible cargar la bandeja de tutoría:", cause);
-      setError(cause instanceof Error ? cause.message : "No fue posible consultar las entregas.");
+      setError(friendlyError(cause, "No fue posible consultar las entregas."));
       setAccess("error");
     } finally {
       setLoading(false);
     }
-  }, [router, supabase]);
+  }, [applyForm, router, supabase]);
   useEffect(() => {
     let active = true;
     void Promise.resolve().then(() => {
@@ -214,20 +280,35 @@ export default function TutorAssessmentWorkflowPage() {
           x.academic_activities.courses?.title ?? "",
         ].some((v) => v.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es")))),
   );
-  const total = selectedCriteria.length
-    ? selectedCriteria.reduce((sum, c) => sum + (scores[c.id] ?? 0), 0)
-    : Number(overall || 0);
-  const max = selectedCriteria.length
-    ? selectedCriteria.reduce((sum, c) => sum + Number(c.max_points), 0)
-    : (selected?.academic_activities.total_points ?? 0);
+  const { total, max } = computeTotals({
+    criteria: selectedCriteria,
+    scores,
+    overall,
+    totalPoints: selected?.academic_activities.total_points ?? 0,
+  });
+  const selectedDraftKey = reviewDraftKey(userId, selected);
+  // Autoguardado local (0,8 s tras dejar de escribir). Sin contenido real, no se guarda nada.
+  useEffect(() => {
+    if (!selectedDraftKey) return;
+    const timer = window.setTimeout(() => {
+      const hasScores = Object.keys(scores).length > 0;
+      const hasWork = feedback.trim() !== "" || hasScores || overall !== "0";
+      draftStore.save(
+        selectedDraftKey,
+        hasWork
+          ? {
+              feedback,
+              overall,
+              scores: hasScores ? JSON.stringify(scores) : "",
+              decision,
+            }
+          : {},
+      );
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [selectedDraftKey, feedback, scores, overall, decision]);
   function choose(item: Submission) {
-    setSelectedId(item.id);
-    setFeedback("");
-    setDecision("graded");
-    setScores(
-      Object.fromEntries((item.rubric_scores ?? []).map((x) => [x.criterion_id, x.awarded_points])),
-    );
-    setOverall(String(item.awarded_points ?? 0));
+    applyForm(item);
     setNotice("");
     setError("");
   }
@@ -236,37 +317,30 @@ export default function TutorAssessmentWorkflowPage() {
       .from("academic-activity-submissions")
       .createSignedUrl(file.storage_path, 60);
     if (e) {
-      setError(e.message);
+      setError(friendlyError(e, "No fue posible abrir el archivo."));
       return;
     }
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
   async function saveReview() {
     if (!selected) return;
-    if (decision === "changes_requested" && !feedback.trim()) {
-      setError("Escribe las observaciones necesarias para que el estudiante pueda corregir.");
-      return;
-    }
-    if (
-      decision === "graded" &&
-      selectedCriteria.length &&
-      selectedCriteria.some((c) => typeof scores[c.id] !== "number")
-    ) {
-      setError("Asigna un puntaje a todos los criterios de la rúbrica.");
-      return;
-    }
-    if (decision === "graded" && (total < 0 || total > max)) {
-      setError("El puntaje total supera el máximo permitido.");
+    const problem = validateReview({
+      decision,
+      criteria: selectedCriteria,
+      scores,
+      overall,
+      totalPoints: selected.academic_activities.total_points,
+      feedback,
+    });
+    if (problem) {
+      setError(problem);
       return;
     }
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const rubricScores =
-        decision === "graded" && selectedCriteria.length
-          ? selectedCriteria.map((c) => ({ criterion_id: c.id, awarded_points: scores[c.id] ?? 0 }))
-          : [];
+      const rubricScores = buildRubricScores({ decision, criteria: selectedCriteria, scores });
       const { error: e } = await supabase.rpc("review_academic_activity_submission", {
         p_submission_id: selected.id,
         p_awarded_points: decision === "graded" ? total : 0,
@@ -275,6 +349,7 @@ export default function TutorAssessmentWorkflowPage() {
         p_rubric_scores: rubricScores,
       });
       if (e) throw e;
+      draftStore.clear(selectedDraftKey);
       setNotice(
         decision === "graded"
           ? "Calificación guardada y registrada en el historial."
@@ -282,7 +357,11 @@ export default function TutorAssessmentWorkflowPage() {
       );
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No fue posible guardar la revisión.");
+      setError(
+        friendlyError(cause, "No fue posible guardar la revisión.", {
+          hasLocalDraft: feedback.trim() !== "",
+        }),
+      );
     } finally {
       setBusy(false);
     }
@@ -337,7 +416,7 @@ export default function TutorAssessmentWorkflowPage() {
             Las entregas y calificaciones de esta bandeja provienen de Supabase.
           </p>
         </section>
-        <section className="grid gap-4 sm:grid-cols-3">
+        <section className="grid gap-4 sm:grid-cols-2">
           {[
             { label: "Entregas por revisar", value: items.length },
             {
@@ -398,6 +477,14 @@ export default function TutorAssessmentWorkflowPage() {
                   <span className="mt-2 inline-flex rounded-full bg-surface-muted px-2 py-1 text-[10px] font-semibold text-muted-fg">
                     {statusLabel[item.status] ?? item.status} · intento {item.attempt_number}
                   </span>
+                  {isLateSubmission({
+                    dueAt: item.effectiveDueAt,
+                    submittedAt: item.submitted_at,
+                  }) && (
+                    <span className="ml-1 mt-2 inline-flex rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-900">
+                      Fuera de plazo
+                    </span>
+                  )}
                 </button>
               ))}
               {visible.length === 0 && (
@@ -421,8 +508,18 @@ export default function TutorAssessmentWorkflowPage() {
                       {selected.academic_activities.courses?.title ?? "Curso"}
                     </p>
                   </div>
-                  <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
-                    {statusLabel[selected.status] ?? selected.status}
+                  <span className="flex flex-wrap gap-2">
+                    {isLateSubmission({
+                      dueAt: selected.effectiveDueAt,
+                      submittedAt: selected.submitted_at,
+                    }) && (
+                      <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">
+                        Entregada fuera de plazo
+                      </span>
+                    )}
+                    <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
+                      {statusLabel[selected.status] ?? selected.status}
+                    </span>
                   </span>
                 </div>
                 <div className="mt-5 rounded-2xl bg-surface-muted p-4">
@@ -457,8 +554,8 @@ export default function TutorAssessmentWorkflowPage() {
                   </p>
                   <p className="mt-1 text-[11px] text-muted-fg">
                     Fecha límite:{" "}
-                    {selected.academic_activities.due_at
-                      ? new Date(selected.academic_activities.due_at).toLocaleString("es-CO")
+                    {selected.effectiveDueAt
+                      ? new Date(selected.effectiveDueAt).toLocaleString("es-CO")
                       : "Sin fecha límite"}
                   </p>
                 </div>

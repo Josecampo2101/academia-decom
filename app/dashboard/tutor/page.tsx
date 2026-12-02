@@ -4,6 +4,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 
 type AccessState = "checking" | "allowed" | "denied" | "error";
 type Course = {
@@ -220,11 +221,7 @@ export default function TutorDashboardPage() {
       setAccess("allowed");
     } catch (cause) {
       console.error("No fue posible cargar el panel del tutor:", cause);
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "No fue posible consultar la información académica.",
-      );
+      setError(friendlyError(cause, "No fue posible consultar la información académica."));
       setAccess("error");
     } finally {
       setLoading(false);
