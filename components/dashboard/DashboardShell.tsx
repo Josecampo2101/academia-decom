@@ -12,6 +12,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   Clock3,
+  CircleHelp,
   Home,
   Library,
   LogOut,
@@ -388,6 +389,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-line-soft p-4">
+          <Link
+            href="/dashboard/ayuda"
+            onClick={closeMobile}
+            title="Ayuda"
+            aria-current={isActivePath(pathname, "/dashboard/ayuda") ? "page" : undefined}
+            className={`${itemBase} mb-3 ${isActivePath(pathname, "/dashboard/ayuda") ? itemActive : itemIdle}`}
+          >
+            <CircleHelp className="h-5 w-5 shrink-0" aria-hidden="true" />
+            {label("Ayuda")}
+          </Link>
           <div className={collapsed ? "lg:hidden" : ""}>
             <p className="truncate text-xs text-muted-fg">Sesión iniciada como</p>
             <p className="mt-1 truncate text-sm font-semibold">{displayName || "…"}</p>
