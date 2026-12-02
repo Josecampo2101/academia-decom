@@ -1,0 +1,9 @@
+# Migraciones pendientes (SOLO STAGING)
+
+Preparadas y probadas en Staging. **No se aplican a producción** hasta que el dueño del proyecto dé la orden expresa "aplícalo en producción".
+El flujo de Staging las copia a `supabase/migrations/` al reconstruir. Al aprobarlas para producción se mueven a `supabase/migrations/`.
+
+- 20270101000001 T18: entregas tardías aceptadas y marcadas "tarde"
+- 20270101000002 T44: matrícula tardía recibe las actividades ya publicadas
+- 20270101000003 T45: responsable local lee membresías y matrículas de su congregación
+- 20270101000004 T46: visitantes sin sesión pierden acceso a `roles` y `academic_course_tutor_assignments`
