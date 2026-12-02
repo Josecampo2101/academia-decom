@@ -12,3 +12,4 @@ El flujo de Staging las copia a `supabase/migrations/` al reconstruir. Al aproba
 - 20270101000007 T31: certificados (emisión, código único, revocación). PROVISIONAL hasta decidir T30
 - 20270101000008 T32: verificación pública de certificados (única función abierta a visitantes). PROVISIONAL hasta decidir T30
 - 20270101000009 T34: entradas por día (un registro por persona y día) y conteo semanal por alcance
+- 20270101000010 T08: enlace de solicitud de ingreso reutilizable (solo invitados; cada solicitud sigue aprobándose)

@@ -171,6 +171,45 @@ begin
   insert into _t values ('T34 nadie lee la tabla de entradas', case when pg_temp.como(u_est, 'select count(*)::text from public.user_access_days') like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
   insert into _t values ('T34 visitante sin sesion no registra entradas', (select case when has_function_privilege('anon','public.record_my_access()','execute') then 'PERMITIDO' else 'bloqueado' end), 'bloqueado');
 
+  -- T08: enlace reutilizable (solo tipo guest): varias personas lo usan; el enlace de un solo uso se cierra con la primera.
+  declare
+    role_member uuid; ua text := gen_random_uuid()::text; ub text := gen_random_uuid()::text;
+    inv_multi uuid; inv_single uuid; req_a uuid; req_b uuid; req_c uuid; req_d uuid;
+  begin
+    select id into role_member from public.roles where role_key = 'member';
+    for r in select * from (values (ua),(ub)) t(uid) loop
+      insert into auth.users(instance_id,id,aud,role,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
+      values('00000000-0000-0000-0000-000000000000',r.uid::uuid,'authenticated','authenticated',r.uid||'@prueba.test',now(),jsonb_build_object('full_name','Solicitante '||left(r.uid,4)),now(),now());
+    end loop;
+    insert into public.invitations(district_id,invitation_type,role_id,token_hash,expires_at,invited_by,reusable)
+      values (d,'guest',role_member,repeat('a',64),now()+interval '7 days',u_coord::uuid,true) returning id into inv_multi;
+    insert into public.invitations(district_id,invitation_type,role_id,token_hash,expires_at,invited_by,reusable)
+      values (d,'guest',role_member,repeat('b',64),now()+interval '7 days',u_coord::uuid,false) returning id into inv_single;
+    insert into public.invitation_requests(invitation_id,full_name,email,phone,status,reviewed_by,reviewed_at,date_of_birth,requested_congregation_id,requested_role_id)
+      values (inv_multi,'Solicitante A',ua||'@prueba.test','3000000001','approved',u_coord::uuid,now(),'1990-01-01',cg,role_member) returning id into req_a;
+    insert into public.invitation_requests(invitation_id,full_name,email,phone,status,reviewed_by,reviewed_at,date_of_birth,requested_congregation_id,requested_role_id)
+      values (inv_multi,'Solicitante B',ub||'@prueba.test','3000000002','approved',u_coord::uuid,now(),'1990-01-01',cg,role_member) returning id into req_b;
+    insert into public.invitation_requests(invitation_id,full_name,email,phone,status,reviewed_by,reviewed_at,date_of_birth,requested_congregation_id,requested_role_id)
+      values (inv_single,'Solicitante C',ua||'@prueba.test','3000000003','approved',u_coord::uuid,now(),'1990-01-01',cg,role_member) returning id into req_c;
+    insert into public.invitation_requests(invitation_id,full_name,email,phone,status,reviewed_by,reviewed_at,date_of_birth,requested_congregation_id,requested_role_id)
+      values (inv_single,'Solicitante D',ub||'@prueba.test','3000000004','approved',u_coord::uuid,now(),'1990-01-01',cg,role_member) returning id into req_d;
+
+    insert into _t values ('T08 la primera persona activa con el enlace reutilizable', pg_temp.como(ua, format('select (public.activate_approved_invitation(%L)->>''success'')', req_a)), 'true');
+    insert into _t values ('T08 la segunda persona tambien activa con el mismo enlace', pg_temp.como(ub, format('select (public.activate_approved_invitation(%L)->>''success'')', req_b)), 'true');
+    insert into _t values ('T08 el enlace reutilizable sigue abierto', (select (accepted_at is null)::text from public.invitations where id = inv_multi), 'true');
+    insert into _t values ('T08 reintentar la activacion no duplica', pg_temp.como(ua, format('select (public.activate_approved_invitation(%L)->>''idempotent'')', req_a)), 'true');
+    insert into _t values ('T08 cada persona queda con su rol de integrante', (select count(*)::text from public.user_role_assignments where user_id in (ua::uuid, ub::uuid) and role_id = role_member), '2');
+    insert into _t values ('T08 el enlace de un solo uso se cierra con la primera persona', pg_temp.como(ua, format('select (public.activate_approved_invitation(%L)->>''success'')', req_c)), 'true');
+    insert into _t values ('T08 el enlace de un solo uso queda utilizado', (select (accepted_at is not null)::text from public.invitations where id = inv_single), 'true');
+    insert into _t values ('T08 la segunda persona no entra por un enlace de un solo uso', case when pg_temp.como(ub, format('select public.activate_approved_invitation(%L)::text', req_d)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+    v := 'PERMITIDO';
+    begin
+      insert into public.invitations(district_id,invitation_type,role_id,token_hash,expires_at,reusable)
+        values (d,'decom_member',role_member,repeat('c',64),now()+interval '7 days',true);
+    exception when others then v := 'bloqueado'; end;
+    insert into _t values ('T08 los enlaces de coordinadores no pueden ser reutilizables', v, 'bloqueado');
+  end;
+
   for r in select * from _t loop
     total := total + 1;
     if r.actual is distinct from r.esperado then

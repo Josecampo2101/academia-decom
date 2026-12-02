@@ -89,6 +89,8 @@ export default function InvitationsPage() {
   const [selectedDistrict, setSelectedDistrict] = useState("");
   const [invitationType, setInvitationType] = useState<"guest" | "decom_member">("guest");
   const [validityDays, setValidityDays] = useState("14");
+  // T08: enlace que varias personas pueden usar para PEDIR ingreso (cada una sigue necesitando aprobación).
+  const [reusableLink, setReusableLink] = useState(false);
   const [createdLink, setCreatedLink] = useState("");
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -230,13 +232,18 @@ export default function InvitationsPage() {
         Date.now() + Number(validityDays) * 24 * 60 * 60 * 1000,
       ).toISOString();
 
-      const { error } = await supabase.from("invitations").insert({
+      // La columna `reusable` solo existe donde se aplicó la migración T08: solo se envía si se marcó la opción.
+      const looseInvitations = supabase as unknown as {
+        from: (table: string) => { insert: (row: object) => PromiseLike<{ error: unknown }> };
+      };
+      const { error } = await looseInvitations.from("invitations").insert({
         district_id: selectedDistrict,
         invitation_type: invitationType,
         role_id: memberRoleId,
         token_hash: tokenHash,
         expires_at: expiresAt,
         invited_by: userId,
+        ...(invitationType === "guest" && reusableLink ? { reusable: true } : {}),
       });
 
       if (error) throw error;
@@ -428,6 +435,25 @@ export default function InvitationsPage() {
                   <option value="30">30 días</option>
                 </select>
               </label>
+
+              {invitationType === "guest" ? (
+                <label className="flex items-start gap-3 text-sm md:col-span-2 lg:col-span-4">
+                  <input
+                    type="checkbox"
+                    checked={reusableLink}
+                    onChange={(event) => setReusableLink(event.target.checked)}
+                    className="mt-1 h-4 w-4"
+                  />
+                  <span>
+                    <span className="font-semibold">Enlace reutilizable</span>
+                    <span className="block text-xs text-muted-fg">
+                      Varias personas pueden usar este mismo enlace para pedir ingreso (por ejemplo,
+                      uno por congregación para compartir en un grupo). Cada solicitud sigue
+                      necesitando tu aprobación. Requiere que la base tenga activada esta función.
+                    </span>
+                  </span>
+                </label>
+              ) : null}
 
               <div className="flex items-end">
                 <button
