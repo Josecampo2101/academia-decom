@@ -64,3 +64,29 @@ test("Error propio en español se conserva; lo demás usa respaldo", () => {
   assert.equal(friendlyError(new Error("  "), FB), FB);
   assert.equal(friendlyError("texto suelto", FB), FB);
 });
+
+test("reglas de negocio en español de la base (P0001/42501) se muestran tal cual", () => {
+  const rule = (message, code = "P0001") => ({ message, code });
+  assert.equal(
+    friendlyError(rule("La congregación de destino debe ser diferente a la actual."), "Falló"),
+    "La congregación de destino debe ser diferente a la actual.",
+  );
+  assert.equal(
+    friendlyError(rule("No tienes autorización para realizar este traslado.", "42501"), "Falló"),
+    "No tienes autorización para realizar este traslado.",
+  );
+  assert.equal(
+    friendlyError(rule("Solo se pueden trasladar membresías activas."), "Falló"),
+    "Solo se pueden trasladar membresías activas.",
+  );
+});
+test("no se muestran tal cual: otros códigos ni textos en inglés", () => {
+  assert.equal(
+    friendlyError({ message: "El valor duplicado viola la restricción", code: "23505" }, "Falló"),
+    "Falló (código 23505)",
+  );
+  assert.equal(
+    friendlyError({ message: "permission denied for table x", code: "42501" }, "Falló"),
+    "Falló (código 42501)",
+  );
+});

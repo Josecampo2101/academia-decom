@@ -2,6 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { friendlyError } from "@/lib/errors/friendly-error.mjs";
+import {
+  allowedDestinations,
+  confirmTransferText,
+  transferSuccessMessage,
+} from "@/lib/academic/transfer-rules.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -341,18 +346,16 @@ export default function ReubicacionesPage() {
       return;
     }
 
-    const destination = destinations.find((item) => item.id === destinationId);
+    const destination = allowedDestinations(destinations, selected, isNationalAdmin).find(
+      (item) => item.id === destinationId,
+    );
 
     if (!destination) {
       setErrorMessage("La congregación seleccionada no es válida.");
       return;
     }
 
-    const confirmed = window.confirm(
-      `¿Confirmas el traslado de ${selected.full_name ?? "este creyente"}?\n\n` +
-        `Origen: ${selected.congregation_name} (${selected.district_name})\n` +
-        `Destino: ${destination.name} (${destination.district_name})`,
-    );
+    const confirmed = window.confirm(confirmTransferText(selected, destination));
 
     if (!confirmed) return;
 
@@ -369,7 +372,8 @@ export default function ReubicacionesPage() {
 
       if (error) throw error;
 
-      setSuccessMessage(`Traslado realizado correctamente. Número de operación: ${data}`);
+      void data;
+      setSuccessMessage(transferSuccessMessage(selected, destination));
 
       setSelected(null);
       setDestinationId("");
@@ -510,9 +514,7 @@ export default function ReubicacionesPage() {
   // ESTADOS DE CARGA
   // =========================================================
 
-  const filteredDestinations = destinations.filter(
-    (destination) => destination.id !== selected?.congregation_id,
-  );
+  const filteredDestinations = allowedDestinations(destinations, selected, isNationalAdmin);
 
   if (loading) {
     return (
