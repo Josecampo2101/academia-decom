@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
+  ScrollText,
   Award,
   BookOpen,
   ChevronLeft,
@@ -68,6 +69,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
   Library,
   Mail,
   ArrowLeftRight,
+  ScrollText,
 };
 
 type RoleRow = { role_key: string; name: string };
