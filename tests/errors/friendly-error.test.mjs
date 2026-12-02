@@ -128,3 +128,42 @@ test("reglas del guardián de la biblioteca, en español", () => {
     /Ya existe/,
   );
 });
+
+test("reglas del catálogo académico, en español y sin código", () => {
+  const e = (m) => ({ message: m, code: "P0001" });
+  const cases = [
+    [
+      "A course needs at least one published module before publication",
+      /publica al menos un módulo/,
+    ],
+    ["A course needs at least one published lesson before publication", /al menos una lección/],
+    ["A lesson needs non-empty content before publication", /necesita contenido/],
+    ["A module needs at least one published lesson with content", /publica al menos una lección/],
+    [
+      "A program needs at least one published course before publication",
+      /publica al menos un curso/,
+    ],
+    [
+      "Published academic content is immutable; create a new version instead",
+      /no se puede modificar/,
+    ],
+    ["Archived academic catalog records are immutable", /archivado/],
+    ["Academic catalog records are archived; physical deletion is disabled", /Archivar/],
+    ["Only national administrators can publish academic courses", /administración nacional/],
+    ["You cannot manage the academic catalog for this district", /No tienes permiso/],
+  ];
+  for (const [msg, re] of cases) {
+    const out = friendlyError(e(msg), "Falló");
+    assert.match(out, re, msg);
+    assert.doesNotMatch(out, /código|curriculum|published|lesson/i, msg);
+  }
+});
+test("un Error propio con texto de la base también se traduce", () => {
+  assert.match(
+    friendlyError(
+      new Error("A course needs at least one published module before publication"),
+      "x",
+    ),
+    /publica al menos un módulo/,
+  );
+});
