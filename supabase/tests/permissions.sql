@@ -38,7 +38,7 @@ declare
   u_area text := gen_random_uuid()::text; u_edit text := gen_random_uuid()::text; u_tut text := gen_random_uuid()::text;
   u_tut2 text := gen_random_uuid()::text; u_loc text := gen_random_uuid()::text; u_m34 text := gen_random_uuid()::text; u_m35 text := gen_random_uuid()::text;
   r record;
-  procedure_dummy int;
+  v_edit_blocked bigint := 0; v_del_blocked bigint := 0;
 begin
   -- ===== Datos de prueba =====
   insert into public.districts(name,code) values ('T-D34','T34') returning id into d34;
@@ -87,9 +87,23 @@ begin
   insert into public.academic_library_resources(district_id,category_id,title,description,resource_type,external_url,status,created_by) values (d34,cat,'Recurso borrador','Descripcion larga de prueba del recurso','link','https://ejemplo.org/b','draft',u_c34::uuid) returning id into lib_draft;
 
   -- ===== Comprobaciones =====
+  -- El registro de acciones críticas no se puede editar ni borrar, ni siquiera con permisos de dueño.
+  begin update public.critical_action_log set details = '{}'::jsonb; exception when others then v_edit_blocked := 1; end;
+  begin delete from public.critical_action_log; exception when others then v_del_blocked := 1; end;
+
   create temp table _t(name text, actual bigint, expected bigint) on commit drop;
   insert into _t values
    -- aislamiento entre distritos
+   ('registro: asignar rol deja evento', (select count(*) from public.critical_action_log where action='role_assigned' and district_id=d34), 7),
+   ('registro: no se edita', v_edit_blocked, 1),
+   ('registro: no se borra', v_del_blocked, 1),
+   ('registro: coord34 ve los eventos de su distrito', pg_temp.cnt(u_c34,'public.critical_action_log'), 7),
+   ('registro: coord35 solo ve su distrito', pg_temp.cnt(u_c35,'public.critical_action_log'), 2),
+   ('registro: member34 no ve nada', pg_temp.cnt(u_m34,'public.critical_action_log'), 0),
+   ('registro: tutor no ve nada', pg_temp.cnt(u_tut,'public.critical_action_log'), 0),
+   ('registro: admin nacional ve todo', pg_temp.cnt(u_admin,'public.critical_action_log'), (select count(*) from public.critical_action_log)),
+   ('registro: anon no lo lee', pg_temp.cnt('','public.critical_action_log'), -1),
+   ('registro: coord34 no escribe directo', pg_temp.wr(u_c34,'insert into public.critical_action_log(action,entity_table) values (''role_assigned'',''x'')'), 0),
    ('member35 no ve entregas', pg_temp.cnt(u_m35,'public.academic_activity_submissions'), 0),
    ('member35 no ve matriculas', pg_temp.cnt(u_m35,'public.course_enrollments'), 0),
    ('member35 no ve actividades', pg_temp.cnt(u_m35,'public.academic_activities'), 0),
