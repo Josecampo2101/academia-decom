@@ -136,11 +136,20 @@ test("permissionsFor tolera valores vacíos", () => {
 test("adminNavItems respeta permisos y orden del menú", () => {
   assert.deepEqual(
     adminNavItems(["national_admin"]).map((i) => i.id),
-    ["tutors", "pending", "activities", "catalog", "library", "invitations", "transfers"],
+    [
+      "tutors",
+      "pending",
+      "activities",
+      "catalog",
+      "library",
+      "invitations",
+      "reports",
+      "transfers",
+    ],
   );
   assert.deepEqual(
     adminNavItems(["district_coordinator"]).map((i) => i.id),
-    ["tutors", "pending", "invitations", "transfers"],
+    ["tutors", "pending", "invitations", "reports", "transfers"],
   );
   assert.deepEqual(
     adminNavItems(["academic_editor"]).map((i) => i.id),
