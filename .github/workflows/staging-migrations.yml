@@ -7,7 +7,7 @@ on:
   # También se ejecuta al cambiar el archivo disparador en esta rama (dispatch solo funciona desde la rama principal).
   push:
     branches: [sprints-1b-a-12]
-    paths: ['.github/staging-trigger.txt']
+    paths: [".github/staging-trigger.txt"]
 
 permissions:
   contents: read
@@ -45,10 +45,10 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
-        run: supabase link --project-ref "$STAGING_REF" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$STAGING_REF"
 
       - name: Aplicar migraciones
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
-        run: supabase db push --include-all --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --include-all
