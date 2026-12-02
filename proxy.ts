@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { needsProfileRedirect } from "@/lib/profile/profile-rules.mjs";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
@@ -53,7 +54,7 @@ export async function proxy(request: NextRequest) {
   if (user) {
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("status")
+      .select("status, full_name, phone")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -68,6 +69,15 @@ export async function proxy(request: NextRequest) {
       }
 
       return supabaseResponse;
+    }
+
+    // Perfil sin nombre o WhatsApp: no se avanza a ninguna pantalla del panel hasta completarlo.
+    if (needsProfileRedirect(pathname, profile)) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/dashboard/perfil";
+      redirectUrl.search = "";
+
+      return NextResponse.redirect(redirectUrl);
     }
 
     // Los usuarios activos no necesitan ver esta página.

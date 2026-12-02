@@ -1,5 +1,6 @@
 "use client";
 
+import { isProfileComplete } from "@/lib/profile/profile-rules.mjs";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Award, BookOpen, ClipboardCheck, Clock3, Library } from "lucide-react";
@@ -210,12 +211,12 @@ export default function DashboardPage() {
         return;
       }
 
-      if (!profile || !profile.full_name?.trim() || !profile.phone?.trim()) {
+      if (!profile || !isProfileComplete(profile)) {
         router.replace("/dashboard/perfil");
         return;
       }
 
-      setDisplayName(profile.full_name.trim());
+      setDisplayName((profile.full_name ?? "").trim());
 
       const { data: permissionTest, error: permissionError } = await supabase.rpc("has_role", {
         requested_role: "national_admin",
