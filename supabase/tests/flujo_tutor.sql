@@ -115,6 +115,30 @@ begin
 
   insert into _t values ('T29 visitante sin sesion no sincroniza', (select case when has_function_privilege('anon','public.sync_my_badges()','execute') then 'PERMITIDO' else 'bloqueado' end), 'bloqueado');
 
+  -- T31: certificados (PROVISIONAL hasta T30): solo quien gestiona el distrito emite; curso completado; código único; revocación.
+  insert into _t values ('T31 no se certifica un curso sin completar', case when pg_temp.como(u_coord, format('select public.issue_certificate(%L)::text', enr)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  update public.course_enrollments set status = 'completed', completed_at = now() where id = enr;
+  insert into _t values ('T31 el estudiante no se autocertifica', case when pg_temp.como(u_est, format('select public.issue_certificate(%L)::text', enr)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('T31 el tutor no emite certificados', case when pg_temp.como(u_tut, format('select public.issue_certificate(%L)::text', enr)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('T31 el coordinador emite el certificado', case when pg_temp.como(u_coord, format('select public.issue_certificate(%L)::text', enr)) like 'ERROR:%' then 'ERROR' else 'emitido' end, 'emitido');
+  insert into _t values ('T31 no se emite dos veces', case when pg_temp.como(u_coord, format('select public.issue_certificate(%L)::text', enr)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('T31 el codigo tiene 16 caracteres', (select length(code)::text from public.certificates where enrollment_id = enr), '16');
+  insert into _t values ('T31 el estudiante ve su certificado', pg_temp.como(u_est, 'select count(*)::text from public.certificates'), '1');
+  insert into _t values ('T31 el otro tutor no ve certificados ajenos', pg_temp.como(u_tut2, 'select count(*)::text from public.certificates'), '0');
+  insert into _t values ('T31 no se crean certificados a mano', case when pg_temp.como(u_coord, format('insert into public.certificates(enrollment_id,user_id,course_id,district_id,holder_name,course_title,issued_by) values (%L,%L,%L,%L,''x'',''x'',%L) returning ''x''', enr, u_est, crs, d, u_coord)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('T31 el estudiante no revoca', case when pg_temp.como(u_est, format('select public.revoke_certificate(%L,''quiero quitarlo'')::text', (select id from public.certificates where enrollment_id = enr))) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('T31 revocar exige motivo', case when pg_temp.como(u_coord, format('select public.revoke_certificate(%L,''no'')::text', (select id from public.certificates where enrollment_id = enr))) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  perform pg_temp.como(u_coord, format('select public.revoke_certificate(%L,''Emitido por error de prueba'')::text', (select id from public.certificates where enrollment_id = enr)));
+  insert into _t values ('T31 el certificado queda revocado', (select status from public.certificates where enrollment_id = enr), 'revoked');
+  v := 'PERMITIDO';
+  begin update public.certificates set holder_name = 'Otro nombre'; exception when others then v := 'bloqueado'; end;
+  insert into _t values ('T31 un certificado revocado no se modifica', v, 'bloqueado');
+  v := 'PERMITIDO';
+  begin delete from public.certificates; exception when others then v := 'bloqueado'; end;
+  insert into _t values ('T31 los certificados no se borran', v, 'bloqueado');
+  insert into _t values ('T31 emision y revocacion quedan en el registro', (select count(*)::text from public.critical_action_log where action in ('certificate_issued','certificate_revoked') and district_id = d), '2');
+  insert into _t values ('T31 visitante sin sesion no emite', (select case when has_function_privilege('anon','public.issue_certificate(uuid)','execute') then 'PERMITIDO' else 'bloqueado' end), 'bloqueado');
+
   for r in select * from _t loop
     total := total + 1;
     if r.actual is distinct from r.esperado then
