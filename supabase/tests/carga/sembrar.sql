@@ -32,7 +32,7 @@ begin
   insert into public.courses(district_id,program_id,code,title,status,published_at) values (d,prog,'CARGA1','Curso de carga','published',now()) returning id into crs;
   insert into public.course_modules(district_id,course_id,title,status,published_at) values (d,crs,'Modulo de carga','published',now()) returning id into modl;
   for i in 1..12 loop
-    insert into public.lessons(district_id,module_id,title,status,published_at) values (d,modl,'Leccion de carga ' || i,'published',now()) returning id into lsn;
+    insert into public.lessons(district_id,module_id,title,sort_order,status,published_at) values (d,modl,'Leccion de carga ' || i,i,'published',now()) returning id into lsn;
     if i = 1 then first_lsn := lsn; end if;
   end loop;
   for i in 1..6 loop
