@@ -51,7 +51,9 @@ test("traduce los mensajes de la base", () => {
   }
 });
 test("error de base desconocido usa el respaldo", () => {
-  assert.equal(friendlyError({ message: 'relation "x" does not exist', code: "42P01" }, FB), FB);
+  const text = friendlyError({ message: 'relation "x" does not exist', code: "42P01" }, FB);
+  assert.equal(text, `${FB} (código 42P01)`);
+  assert.doesNotMatch(text, /relation/); // no se filtra el texto técnico
 });
 test("Error propio en español se conserva; lo demás usa respaldo", () => {
   assert.equal(

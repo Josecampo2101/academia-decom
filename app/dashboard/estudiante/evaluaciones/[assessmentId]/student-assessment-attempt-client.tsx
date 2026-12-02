@@ -1,6 +1,7 @@
 "use client";
 
 import { Spinner } from "@/components/ui/Spinner";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -90,8 +91,7 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
         setQuestions((questionResult.data ?? []) as Question[]);
         setAttempts((attemptResult.data ?? []) as Attempt[]);
       } catch (error) {
-        if (active)
-          setNotice(error instanceof Error ? error.message : "No fue posible abrir la evaluación.");
+        if (active) setNotice(friendlyError(error, "No fue posible abrir la evaluación."));
       } finally {
         if (active) setLoading(false);
       }
@@ -148,7 +148,7 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
     });
     setSaving(false);
     if (error) {
-      setNotice(error.message);
+      setNotice(friendlyError(error, "No fue posible completar la acción."));
       return;
     }
     const payload = data as {

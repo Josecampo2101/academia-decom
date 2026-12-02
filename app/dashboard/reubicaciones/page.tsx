@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -301,9 +302,7 @@ export default function ReubicacionesPage() {
     } catch (error) {
       console.error("Error buscando creyentes:", error);
 
-      setErrorMessage(
-        error instanceof Error ? error.message : "No fue posible realizar la búsqueda.",
-      );
+      setErrorMessage(friendlyError(error, "No fue posible realizar la búsqueda."));
     } finally {
       setSearching(false);
     }
@@ -383,9 +382,7 @@ export default function ReubicacionesPage() {
     } catch (error) {
       console.error("Error realizando traslado:", error);
 
-      setErrorMessage(
-        error instanceof Error ? error.message : "No fue posible completar el traslado.",
-      );
+      setErrorMessage(friendlyError(error, "No fue posible completar el traslado."));
     } finally {
       setTransferring(false);
     }
@@ -409,9 +406,7 @@ export default function ReubicacionesPage() {
     } catch (error) {
       console.error("Error cargando historial:", error);
 
-      setErrorMessage(
-        error instanceof Error ? error.message : "No fue posible cargar el historial de traslados.",
-      );
+      setErrorMessage(friendlyError(error, "No fue posible cargar el historial de traslados."));
     } finally {
       setLoadingHistory(false);
     }
@@ -438,9 +433,7 @@ export default function ReubicacionesPage() {
       console.error("Error cargando revisiones:", error);
 
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "No fue posible cargar las revisiones de responsabilidades.",
+        friendlyError(error, "No fue posible cargar las revisiones de responsabilidades."),
       );
     } finally {
       setLoadingReviews(false);
@@ -483,9 +476,7 @@ export default function ReubicacionesPage() {
     } catch (error) {
       console.error("Error resolviendo revisión:", error);
 
-      setErrorMessage(
-        error instanceof Error ? error.message : "No fue posible resolver la revisión.",
-      );
+      setErrorMessage(friendlyError(error, "No fue posible resolver la revisión."));
     } finally {
       setResolvingReviewId("");
     }

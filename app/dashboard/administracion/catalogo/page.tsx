@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -295,7 +296,7 @@ export default function AcademicCatalogPage() {
         );
       } catch (error) {
         console.error("Error cargando el catálogo académico:", error);
-        setNotice(error instanceof Error ? error.message : "No fue posible consultar el catálogo.");
+        setNotice(friendlyError(error, "No fue posible consultar el catálogo."));
         setNoticeError(true);
       } finally {
         setLoadingCatalog(false);
@@ -400,7 +401,7 @@ export default function AcademicCatalogPage() {
       setNotice(`Contenido importado desde ${file.name}. Revisa el texto antes de guardar.`);
       setNoticeError(false);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "No fue posible leer el archivo.");
+      setNotice(friendlyError(error, "No fue posible leer el archivo."));
       setNoticeError(true);
     } finally {
       setImportingLessonFile(false);
@@ -546,7 +547,7 @@ export default function AcademicCatalogPage() {
       );
       setNoticeError(false);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "No fue posible guardar el elemento.");
+      setNotice(friendlyError(error, "No fue posible guardar el elemento."));
       setNoticeError(true);
     } finally {
       setSaving(false);
@@ -593,7 +594,7 @@ export default function AcademicCatalogPage() {
       );
       setNoticeError(false);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "No fue posible actualizar el estado.");
+      setNotice(friendlyError(error, "No fue posible actualizar el estado."));
       setNoticeError(true);
     } finally {
       setSaving(false);

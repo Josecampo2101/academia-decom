@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -156,7 +157,7 @@ export default function AcademicActivitiesAdminPage() {
         })) as Activity[],
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible consultar el catálogo.");
+      setError(friendlyError(e, "No fue posible consultar el catálogo."));
     } finally {
       setLoading(false);
     }
@@ -386,7 +387,7 @@ export default function AcademicActivitiesAdminPage() {
       );
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible guardar.");
+      setError(friendlyError(e, "No fue posible guardar."));
     } finally {
       setSaving(false);
     }
@@ -428,7 +429,7 @@ export default function AcademicActivitiesAdminPage() {
       );
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible publicar.");
+      setError(friendlyError(e, "No fue posible publicar."));
       await load();
     } finally {
       setSaving(false);
@@ -446,7 +447,7 @@ export default function AcademicActivitiesAdminPage() {
       setNotice("Actividad archivada.");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible archivar.");
+      setError(friendlyError(e, "No fue posible archivar."));
     } finally {
       setSaving(false);
     }

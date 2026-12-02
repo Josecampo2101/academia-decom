@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -210,7 +211,7 @@ export default function ProfilePage() {
         await supabase.storage.from(AVATAR_BUCKET).remove([uploadedPath]);
       }
       console.error("Error guardando el perfil:", error);
-      setMessage(error instanceof Error ? error.message : "Ocurrió un error al guardar tu perfil.");
+      setMessage(friendlyError(error, "Ocurrió un error al guardar tu perfil."));
       setMessageType("error");
     } finally {
       setSaving(false);

@@ -1,6 +1,7 @@
 "use client";
 
 import { Spinner } from "@/components/ui/Spinner";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -66,7 +67,7 @@ export default function CreateAssessmentPage() {
         .eq("course_id", courseId)
         .order("created_at", { ascending: false });
       if (error) {
-        setNotice(error.message);
+        setNotice(friendlyError(error, "No fue posible completar la acción."));
         return;
       }
       const rows = (data ?? []) as Assessment[];
@@ -90,7 +91,7 @@ export default function CreateAssessmentPage() {
         .eq("assessment_id", assessmentId)
         .order("sort_order");
       if (error) {
-        setNotice(error.message);
+        setNotice(friendlyError(error, "No fue posible completar la acción."));
         return;
       }
       setQuestions((data ?? []) as Question[]);
@@ -233,7 +234,7 @@ export default function CreateAssessmentPage() {
       .single();
     setSaving(false);
     if (error) {
-      setNotice(error.message);
+      setNotice(friendlyError(error, "No fue posible completar la acción."));
       return;
     }
     setTitle("");
@@ -290,7 +291,7 @@ export default function CreateAssessmentPage() {
     });
     setSaving(false);
     if (error) {
-      setNotice(error.message);
+      setNotice(friendlyError(error, "No fue posible completar la acción."));
       return;
     }
     setPrompt("");
@@ -307,7 +308,7 @@ export default function CreateAssessmentPage() {
     });
     setSaving(false);
     if (error) {
-      setNotice(error.message);
+      setNotice(friendlyError(error, "No fue posible completar la acción."));
       return;
     }
     setNotice("Evaluación publicada. Ya puede aparecer a estudiantes matriculados.");

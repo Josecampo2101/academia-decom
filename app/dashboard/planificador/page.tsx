@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -224,8 +225,7 @@ export default function AcademicPlannerPage() {
         setDistricts((data ?? []) as District[]);
         setDistrictId((data ?? [])[0]?.id ?? "");
       } catch (e) {
-        if (active)
-          setError(e instanceof Error ? e.message : "No fue posible verificar el acceso.");
+        if (active) setError(friendlyError(e, "No fue posible verificar el acceso."));
       } finally {
         if (active) setLoading(false);
       }
@@ -280,7 +280,7 @@ export default function AcademicPlannerPage() {
     if (districtId)
       void Promise.resolve()
         .then(() => loadHierarchy(districtId))
-        .catch((e) => setError(e.message));
+        .catch((e) => setError(friendlyError(e, "No fue posible completar la acción.")));
   }, [districtId, loadHierarchy]);
 
   const loadAgenda = useCallback(
@@ -304,7 +304,7 @@ export default function AcademicPlannerPage() {
     if (districtId)
       void Promise.resolve()
         .then(() => loadAgenda(districtId))
-        .catch((e) => setError(e.message));
+        .catch((e) => setError(friendlyError(e, "No fue posible completar la acción.")));
   }, [districtId, loadAgenda]);
 
   const visibleCourses = courses.filter((c) => c.program_id === programId);
@@ -365,7 +365,7 @@ export default function AcademicPlannerPage() {
     if (lessonId)
       void Promise.resolve()
         .then(() => loadLesson(lessonId))
-        .catch((e) => setError(e.message));
+        .catch((e) => setError(friendlyError(e, "No fue posible completar la acción.")));
   }, [lessonId, loadLesson]);
 
   function updatePlan<K extends keyof Plan>(key: K, value: Plan[K]) {
@@ -449,7 +449,7 @@ export default function AcademicPlannerPage() {
           (plan.status === "review" ? "pendiente de revisión." : "borrador."),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar el plan.");
+      setError(friendlyError(e, "No se pudo guardar el plan."));
     } finally {
       setSaving(false);
     }
@@ -526,7 +526,7 @@ export default function AcademicPlannerPage() {
     } catch (e) {
       if (storagePath)
         await supabase.storage.from("academic-lesson-materials").remove([storagePath]);
-      setError(e instanceof Error ? e.message : "No se pudo adjuntar el material.");
+      setError(friendlyError(e, "No se pudo adjuntar el material."));
     } finally {
       setUploading(false);
     }
@@ -541,7 +541,7 @@ export default function AcademicPlannerPage() {
         .from("academic-lesson-materials")
         .remove([material.storage_path]);
       if (removeError) {
-        setError(removeError.message);
+        setError(friendlyError(removeError, "No fue posible completar la acción."));
         return;
       }
     }
@@ -549,7 +549,7 @@ export default function AcademicPlannerPage() {
       .from("lesson_materials")
       .delete()
       .eq("id", material.id);
-    if (deleteError) setError(deleteError.message);
+    if (deleteError) setError(friendlyError(deleteError, "No fue posible completar la acción."));
     else {
       await loadLesson(lessonId);
       setNotice("Material eliminado.");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -205,8 +206,7 @@ export default function AcademicReviewPage() {
         const scopedIds = districtData.map((d) => d.id);
         await loadQueue(scopedIds);
       } catch (e) {
-        if (active)
-          setError(e instanceof Error ? e.message : "No se pudo abrir la bandeja de revisión.");
+        if (active) setError(friendlyError(e, "No se pudo abrir la bandeja de revisión."));
       } finally {
         if (active) setLoading(false);
       }
@@ -267,9 +267,10 @@ export default function AcademicReviewPage() {
       setNotice("Material publicado para el estudiante.");
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "No fue posible publicar el material. Verifica que la lección y todos sus niveles estén publicados.",
+        friendlyError(
+          e,
+          "No fue posible publicar el material. Verifica que la lección y todos sus niveles estén publicados.",
+        ),
       );
     } finally {
       setBusyId("");
@@ -304,7 +305,7 @@ export default function AcademicReviewPage() {
       );
       await loadQueue(districts.map((d) => d.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible registrar la decisión.");
+      setError(friendlyError(e, "No fue posible registrar la decisión."));
     } finally {
       setBusyId("");
     }
@@ -539,7 +540,11 @@ export default function AcademicReviewPage() {
                               {(item.storage_path || item.external_url) && (
                                 <button
                                   onClick={() =>
-                                    void openMaterial(item).catch((e) => setError(e.message))
+                                    void openMaterial(item).catch((e) =>
+                                      setError(
+                                        friendlyError(e, "No fue posible completar la acción."),
+                                      ),
+                                    )
                                   }
                                   className="rounded-lg bg-decom-blue px-3 py-2 text-xs font-semibold text-white"
                                 >
@@ -639,7 +644,11 @@ export default function AcademicReviewPage() {
                             {(item.storage_path || item.external_url) && (
                               <button
                                 onClick={() =>
-                                  void openMaterial(item).catch((e) => setError(e.message))
+                                  void openMaterial(item).catch((e) =>
+                                    setError(
+                                      friendlyError(e, "No fue posible completar la acción."),
+                                    ),
+                                  )
                                 }
                                 className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold"
                               >

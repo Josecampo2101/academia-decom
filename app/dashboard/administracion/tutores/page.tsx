@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -108,7 +109,7 @@ export default function CourseTutorAssignmentsPage() {
         list.some((x) => x.id === current) ? current : (list[0]?.id ?? ""),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible cargar las asignaciones.");
+      setError(friendlyError(e, "No fue posible cargar las asignaciones."));
     } finally {
       setLoading(false);
     }
@@ -157,7 +158,7 @@ export default function CourseTutorAssignmentsPage() {
       setNotice("Tutor asignado al curso.");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible asignar el tutor.");
+      setError(friendlyError(e, "No fue posible asignar el tutor."));
     } finally {
       setSaving(false);
     }
@@ -187,7 +188,7 @@ export default function CourseTutorAssignmentsPage() {
       setNotice("Asignación revocada; el registro histórico permanece.");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible revocar la asignación.");
+      setError(friendlyError(e, "No fue posible revocar la asignación."));
     } finally {
       setSaving(false);
     }

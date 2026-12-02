@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { createClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -144,9 +145,7 @@ export default function ManualAssessmentReviewInbox() {
       setNotice("");
     } catch (error) {
       console.error("No fue posible cargar la bandeja de evaluación:", error);
-      setNotice(
-        error instanceof Error ? error.message : "No fue posible consultar las respuestas.",
-      );
+      setNotice(friendlyError(error, "No fue posible consultar las respuestas."));
     } finally {
       setLoading(false);
     }
@@ -200,7 +199,7 @@ export default function ManualAssessmentReviewInbox() {
     });
     setSaving(false);
     if (error) {
-      setNotice(error.message);
+      setNotice(friendlyError(error, "No fue posible completar la acción."));
       return;
     }
     setNotice("Calificación y retroalimentación guardadas en Supabase.");

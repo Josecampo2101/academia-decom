@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -190,8 +191,7 @@ export default function EnrollmentManagementPage() {
         setDistricts(districtData);
         setDistrictId(districtData[0]?.id ?? "");
       } catch (e) {
-        if (active)
-          setError(e instanceof Error ? e.message : "No se pudo cargar la gestión de matrículas.");
+        if (active) setError(friendlyError(e, "No se pudo cargar la gestión de matrículas."));
       } finally {
         if (active) setLoading(false);
       }
@@ -206,7 +206,7 @@ export default function EnrollmentManagementPage() {
     if (districtId)
       void Promise.resolve()
         .then(() => loadDistrictData(districtId))
-        .catch((e) => setError(e.message));
+        .catch((e) => setError(friendlyError(e, "No fue posible completar la acción.")));
   }, [districtId, loadDistrictData]);
 
   async function assign() {
@@ -228,7 +228,7 @@ export default function EnrollmentManagementPage() {
       await loadDistrictData(districtId);
       setNotice("Matrícula registrada o reactivada correctamente.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible asignar el curso.");
+      setError(friendlyError(e, "No fue posible asignar el curso."));
     } finally {
       setSaving(false);
     }
@@ -247,7 +247,7 @@ export default function EnrollmentManagementPage() {
       await loadDistrictData(districtId);
       setNotice(status === "active" ? "Matrícula reactivada." : "Matrícula retirada.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible actualizar la matrícula.");
+      setError(friendlyError(e, "No fue posible actualizar la matrícula."));
     } finally {
       setSaving(false);
     }

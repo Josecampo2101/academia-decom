@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -193,9 +194,7 @@ export default function InvitationsPage() {
     } catch (error) {
       console.error("Error cargando invitaciones:", error);
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "No fue posible cargar la administración de invitaciones.",
+        friendlyError(error, "No fue posible cargar la administración de invitaciones."),
       );
     } finally {
       setLoading(false);
@@ -247,9 +246,7 @@ export default function InvitationsPage() {
       await loadData();
     } catch (error) {
       console.error("Error creando invitación:", error);
-      setErrorMessage(
-        error instanceof Error ? error.message : "No fue posible crear la invitación.",
-      );
+      setErrorMessage(friendlyError(error, "No fue posible crear la invitación."));
     } finally {
       setSaving(false);
     }
@@ -315,9 +312,7 @@ export default function InvitationsPage() {
       await loadData();
     } catch (error) {
       console.error("Error revisando solicitud:", error);
-      setRequestError(
-        error instanceof Error ? error.message : "No fue posible registrar la decisión.",
-      );
+      setRequestError(friendlyError(error, "No fue posible registrar la decisión."));
     } finally {
       setReviewingRequestId(null);
     }
