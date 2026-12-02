@@ -282,7 +282,7 @@ begin
    pending:=pending+1;
    insert into public.academic_assessment_responses(attempt_id,question_id,answer) values(attempt_id,q.id,ans);
   else
-   correct:=ans=key_value; 
+   correct:=ans=key_value; possible:=possible+q.points;
    if correct then earned:=earned+q.points; end if;
    insert into public.academic_assessment_responses(attempt_id,question_id,answer,is_correct,awarded_points)
    values(attempt_id,q.id,ans,correct,case when correct then q.points else 0 end);
