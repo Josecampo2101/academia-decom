@@ -20,6 +20,22 @@ begin
   return r;
 end $f$;
 
+-- Igual que "como", pero como visitante sin sesión (rol anon).
+create or replace function pg_temp.visitante(consulta text) returns text language plpgsql as $f$
+declare r text;
+begin
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  begin
+    execute consulta into r;
+  exception when others then
+    execute 'reset role';
+    return 'ERROR: ' || sqlerrm;
+  end;
+  execute 'reset role';
+  return r;
+end $f$;
+
 do $$
 declare
   fails text[] := '{}'; total int := 0;
@@ -123,6 +139,12 @@ begin
   insert into _t values ('T31 el coordinador emite el certificado', case when pg_temp.como(u_coord, format('select public.issue_certificate(%L)::text', enr)) like 'ERROR:%' then 'ERROR' else 'emitido' end, 'emitido');
   insert into _t values ('T31 no se emite dos veces', case when pg_temp.como(u_coord, format('select public.issue_certificate(%L)::text', enr)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
   insert into _t values ('T31 el codigo tiene 16 caracteres', (select length(code)::text from public.certificates where enrollment_id = enr), '16');
+  -- T32: verificación pública por código (visitante sin sesión).
+  insert into _t values ('T32 el visitante verifica un certificado vigente', pg_temp.visitante(format('select status from public.verify_certificate(%L)', (select code from public.certificates where enrollment_id = enr))), 'issued');
+  insert into _t values ('T32 el codigo sirve en minusculas y con espacios', pg_temp.visitante(format('select status from public.verify_certificate(%L)', ' ' || lower((select code from public.certificates where enrollment_id = enr)) || ' ')), 'issued');
+  insert into _t values ('T32 el nombre se muestra abreviado', pg_temp.visitante(format('select holder_name_masked from public.verify_certificate(%L)', (select code from public.certificates where enrollment_id = enr))), 'Flujo m.');
+  insert into _t values ('T32 un codigo inexistente no devuelve nada', pg_temp.visitante('select count(*)::text from public.verify_certificate(''AAAAAAAAAAAAAAAA'')'), '0');
+  insert into _t values ('T32 el visitante no lee la tabla de certificados', case when pg_temp.visitante('select count(*)::text from public.certificates') like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
   insert into _t values ('T31 el estudiante ve su certificado', pg_temp.como(u_est, 'select count(*)::text from public.certificates'), '1');
   insert into _t values ('T31 el otro tutor no ve certificados ajenos', pg_temp.como(u_tut2, 'select count(*)::text from public.certificates'), '0');
   insert into _t values ('T31 no se crean certificados a mano', case when pg_temp.como(u_coord, format('insert into public.certificates(enrollment_id,user_id,course_id,district_id,holder_name,course_title,issued_by) values (%L,%L,%L,%L,''x'',''x'',%L) returning ''x''', enr, u_est, crs, d, u_coord)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
@@ -130,6 +152,7 @@ begin
   insert into _t values ('T31 revocar exige motivo', case when pg_temp.como(u_coord, format('select public.revoke_certificate(%L,''no'')::text', (select id from public.certificates where enrollment_id = enr))) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
   perform pg_temp.como(u_coord, format('select public.revoke_certificate(%L,''Emitido por error de prueba'')::text', (select id from public.certificates where enrollment_id = enr)));
   insert into _t values ('T31 el certificado queda revocado', (select status from public.certificates where enrollment_id = enr), 'revoked');
+  insert into _t values ('T32 un certificado revocado se ve como revocado', pg_temp.visitante(format('select status from public.verify_certificate(%L)', (select code from public.certificates where enrollment_id = enr))), 'revoked');
   v := 'PERMITIDO';
   begin update public.certificates set holder_name = 'Otro nombre'; exception when others then v := 'bloqueado'; end;
   insert into _t values ('T31 un certificado revocado no se modifica', v, 'bloqueado');

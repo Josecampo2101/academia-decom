@@ -1,0 +1,69 @@
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import QRCode from "qrcode";
+import {
+  formatCertificateDate,
+  normalizeCertificateCode,
+  verifyCertificate,
+} from "@/lib/certificates/verify";
+
+// PDF público del certificado: solo contiene lo mismo que la página de verificación (nombre abreviado).
+// Un certificado revocado no se descarga. Diseño PROVISIONAL hasta decidir T30.
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request, { params }: { params: Promise<{ codigo: string }> }) {
+  const { codigo } = await params;
+  const code = normalizeCertificateCode(codigo);
+  const cert = await verifyCertificate(codigo);
+  if (!code || !cert || cert.status !== "issued") {
+    return new Response("Certificado no disponible", { status: 404 });
+  }
+
+  const site = (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(
+    /\/+$/,
+    "",
+  );
+  const verifyUrl = `${site}/verificar/${code}`;
+
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([842, 595]); // A4 horizontal
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const blue = rgb(0.1, 0.25, 0.55);
+  const gray = rgb(0.35, 0.35, 0.35);
+
+  const center = (text: string, y: number, size: number, font = regular, color = rgb(0, 0, 0)) => {
+    const width = font.widthOfTextAtSize(text, size);
+    page.drawText(text, { x: (842 - width) / 2, y, size, font, color });
+  };
+
+  page.drawRectangle({ x: 24, y: 24, width: 794, height: 547, borderColor: blue, borderWidth: 3 });
+  center("ACADEMIA DECOM · IPUC DISTRITO 34", 510, 14, bold, blue);
+  center("Certificado de aprobación", 460, 34, bold);
+  center("Se certifica que", 410, 14, regular, gray);
+  center(cert.holder, 365, 30, bold, blue);
+  center("aprobó satisfactoriamente el curso", 325, 14, regular, gray);
+  center(cert.course, 288, 24, bold);
+  center(`Emitido el ${formatCertificateDate(cert.issuedAt)}`, 245, 13, regular, gray);
+
+  const qrPng = await QRCode.toBuffer(verifyUrl, { margin: 1, width: 240 });
+  const qr = await pdf.embedPng(qrPng);
+  page.drawImage(qr, { x: 60, y: 60, width: 110, height: 110 });
+  page.drawText("Verifica este certificado:", {
+    x: 185,
+    y: 140,
+    size: 10,
+    font: bold,
+    color: gray,
+  });
+  page.drawText(verifyUrl, { x: 185, y: 124, size: 9, font: regular, color: gray });
+  page.drawText(`Código: ${code}`, { x: 185, y: 108, size: 10, font: bold, color: gray });
+
+  const bytes = await pdf.save();
+  return new Response(Buffer.from(bytes), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="certificado-${code}.pdf"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}
