@@ -55,3 +55,16 @@ jobs:
             if supabase db push --yes --include-all --db-url "postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres"; then ok=1; break; fi
           done
           [ "$ok" = "1" ] || { echo "No se pudo aplicar en ningún host"; exit 1; }
+
+      - name: Pruebas de permisos por rol (fallan si se debilita alguna regla)
+        env:
+          STAGING_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: |
+          # Las pruebas crean sus propios datos dentro de una transacción y la revierten al final.
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          export ENC_PW=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['STAGING_DB_PASSWORD'],safe=''))")
+          ok=0
+          for host in aws-0-us-west-1.pooler.supabase.com aws-1-us-west-1.pooler.supabase.com; do
+            if psql "postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/permissions.sql; then ok=1; break; fi
+          done
+          [ "$ok" = "1" ] || { echo "Las pruebas de permisos fallaron o no pudieron ejecutarse"; exit 1; }
