@@ -41,14 +41,15 @@ jobs:
           if [ -f supabase/baseline/04_politicas_y_permisos_base.sql ]; then cp supabase/baseline/04_politicas_y_permisos_base.sql supabase/migrations/20261231000002_baseline_politicas_y_permisos_base.sql; fi
           ls supabase/migrations | wc -l
 
-      - name: Enlazar con Staging
+      - name: Aplicar migraciones directo a la base de Staging (sin token de cuenta)
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
-        run: supabase link --project-ref "$STAGING_REF"
-
-      - name: Aplicar migraciones
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
-        run: supabase db push --include-all
+          STAGING_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: |
+          # Contraseña codificada para URL; se prueban los dos hosts del pooler de la región (us-west-1).
+          export ENC_PW=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['STAGING_DB_PASSWORD'],safe=''))")
+          ok=0
+          for host in aws-0-us-west-1.pooler.supabase.com aws-1-us-west-1.pooler.supabase.com; do
+            echo "Probando $host"
+            if supabase db push --include-all --db-url "postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres"; then ok=1; break; fi
+          done
+          [ "$ok" = "1" ] || { echo "No se pudo aplicar en ningún host"; exit 1; }
