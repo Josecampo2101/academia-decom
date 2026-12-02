@@ -90,3 +90,41 @@ test("no se muestran tal cual: otros códigos ni textos en inglés", () => {
     "Falló (código 42501)",
   );
 });
+
+test("reglas del guardián de la biblioteca, en español", () => {
+  const e = (m) => ({ message: m, code: "P0001" });
+  assert.match(
+    friendlyError(e("Published library resources are immutable; create a new version"), "x"),
+    /Crea una versión nueva/,
+  );
+  assert.match(
+    friendlyError(e("A file or reading content is required before publication"), "x"),
+    /agrega el archivo/,
+  );
+  assert.match(
+    friendlyError(e("The uploaded resource file does not exist"), "x"),
+    /Súbelo de nuevo/,
+  );
+  assert.match(
+    friendlyError(e("A resource version must keep the original category"), "x"),
+    /misma categoría|conservar la categoría/,
+  );
+  assert.match(
+    friendlyError(
+      { message: 'new row violates row-level security policy for table "x"', code: "42501" },
+      "x",
+    ),
+    /No tienes permiso/,
+  );
+  assert.match(
+    friendlyError(
+      {
+        message:
+          'duplicate key value violates unique constraint "academic_library_categories_district_slug_unique"',
+        code: "23505",
+      },
+      "x",
+    ),
+    /Ya existe/,
+  );
+});
