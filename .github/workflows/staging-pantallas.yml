@@ -19,6 +19,7 @@ on:
         fase2-t55-mi-formacion,
         fase1-e2e-biblioteca-admin,
         fase1-e2e-reportes,
+        fase1-e2e-accesibilidad,
       ]
     paths: [".github/pantallas-trigger.txt"]
 
@@ -86,6 +87,9 @@ jobs:
           cat servidor.log; exit 1
 
       - name: Probar pantallas
+        env:
+          # La revisión de accesibilidad (axe) falla si hay hallazgos graves o críticos.
+          E2E_AXE_ESTRICTO: "1"
         run: npx playwright test
 
       - name: Recorrido de análisis como estudiante (informe en el registro)

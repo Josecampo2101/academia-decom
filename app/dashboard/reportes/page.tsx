@@ -233,7 +233,13 @@ export default function ReportsPage() {
               Descargar (Excel/CSV)
             </button>
           </div>
-          <div className="mt-4 overflow-x-auto">
+          {/* Región desplazable alcanzable con teclado (accesibilidad): sin esto, quien no usa ratón no puede ver las columnas ocultas. */}
+          <div
+            className="mt-4 overflow-x-auto"
+            role="region"
+            aria-label="Tabla de avance por congregación"
+            tabIndex={0}
+          >
             <table className="w-full min-w-[720px] text-left text-sm">
               <caption className="sr-only">Avance y entregas por congregación</caption>
               <thead className="text-xs text-muted-fg">
