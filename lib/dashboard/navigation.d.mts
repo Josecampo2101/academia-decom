@@ -8,7 +8,6 @@ export interface DashboardPermissions {
   canManageAcademicCatalog: boolean;
   canManageTutorAssignments: boolean;
   canOpenAdminModule: boolean;
-  canManageTransfers: boolean;
 }
 
 export interface AdminNavItem {

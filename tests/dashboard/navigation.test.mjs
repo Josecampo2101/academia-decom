@@ -25,10 +25,6 @@ function referencePermissions(roleKeys) {
       ["national_admin", "academic_editor", "district_coordinator", "area_coordinator"].includes(r),
     ),
     canOpenAdminModule: isNationalAdmin || roleKeys.includes("academic_editor"),
-    canManageTransfers:
-      roleKeys.includes("national_admin") ||
-      roleKeys.includes("district_coordinator") ||
-      roleKeys.includes("area_coordinator"),
   };
 }
 function referenceDestination(moduleName, roleKeys) {
@@ -129,7 +125,6 @@ test("equivalencia exacta con la lógica anterior en las 128 combinaciones de ro
 
 test("permissionsFor tolera valores vacíos", () => {
   assert.equal(permissionsFor(undefined).isStudent, false);
-  assert.equal(permissionsFor(null).canManageTransfers, false);
   assert.deepEqual(adminNavItems([]), []);
 });
 
@@ -144,14 +139,13 @@ test("adminNavItems respeta permisos y orden del menú", () => {
       "library",
       "invitations",
       "reports",
-      "transfers",
       "certificates",
       "audit",
     ],
   );
   assert.deepEqual(
     adminNavItems(["district_coordinator"]).map((i) => i.id),
-    ["tutors", "pending", "invitations", "reports", "transfers", "certificates", "audit"],
+    ["tutors", "pending", "invitations", "reports", "certificates", "audit"],
   );
   assert.deepEqual(
     adminNavItems(["academic_editor"]).map((i) => i.id),

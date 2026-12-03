@@ -413,18 +413,6 @@ export default function RoleWorkspacePage() {
                 </p>
               </button>
               <button
-                onClick={() => router.push("/dashboard/reubicaciones")}
-                className="rounded-2xl border border-line bg-surface p-5 text-left hover:border-decom-blue"
-              >
-                <span className="text-xs font-bold uppercase tracking-wide text-decom-blue-text">
-                  Operación distrital
-                </span>
-                <h3 className="mt-2 font-bold">Reubicación de creyentes</h3>
-                <p className="mt-1 text-sm text-muted-fg">
-                  Traslados, historial y revisión de responsabilidades.
-                </p>
-              </button>
-              <button
                 onClick={() => router.push("/dashboard/matriculas")}
                 className="rounded-2xl border border-line bg-surface p-5 text-left hover:border-decom-blue"
               >

@@ -139,7 +139,6 @@ test("el estudiante no ve las pantallas de gestión (guardia del servidor, T54)"
   for (const path of [
     "/dashboard/matriculas",
     "/dashboard/invitaciones",
-    "/dashboard/reubicaciones",
     "/dashboard/planificador",
     "/dashboard/revision-academica",
   ]) {
@@ -148,7 +147,7 @@ test("el estudiante no ve las pantallas de gestión (guardia del servidor, T54)"
     await expect(page).toHaveURL(/\/dashboard$/);
     // En lugar de una redirección silenciosa, se explica por qué no puede entrar.
     await expect(page.getByText(/tu rol actual no tiene acceso/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: /Asignar curso|Nuevo traslado/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Asignar curso/ })).toHaveCount(0);
   }
 });
 
@@ -514,34 +513,5 @@ test.describe.serial("Invitaciones y solicitudes (coordinador)", () => {
     await primera.getByRole("button", { name: "Revocar" }).click();
     await expect(page.getByText("La invitación fue revocada.")).toBeVisible();
     await expect(page.getByRole("row").nth(1)).not.toContainText("Pendiente de uso");
-  });
-});
-
-test.describe.serial("Traslados de congregación (coordinador)", () => {
-  test("traslada a una persona a otra congregación del distrito", async ({ page }) => {
-    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
-    await loginComo(page, "coordinador");
-    await page.goto("/dashboard/reubicaciones");
-    await page.getByLabel("Buscar por nombre o teléfono").fill("Pantallas Para Trasladar");
-    await page.getByRole("button", { name: "Buscar creyente" }).click();
-    await page.getByRole("button", { name: /Pantallas Para Trasladar/ }).click();
-    await page
-      .getByLabel("Congregación de destino")
-      .selectOption({ label: "Pantallas C2 — Pantallas (prueba)" });
-    await page.getByLabel("Observaciones (opcional)").fill("Cambio de residencia");
-    page.once("dialog", (d) => void d.accept());
-    await page.getByRole("button", { name: "Confirmar reubicación" }).click();
-    await expect(
-      page.getByText(/Pantallas Para Trasladar fue trasladado de Pantallas C1 a Pantallas C2/),
-    ).toBeVisible();
-  });
-
-  test("el traslado queda en el historial", async ({ page }) => {
-    await loginComo(page, "coordinador");
-    await page.goto("/dashboard/reubicaciones");
-    await page.getByRole("button", { name: "Historial" }).click();
-    await expect(page.getByText(/traslado\(s\) encontrado\(s\)/)).toBeVisible();
-    await expect(page.getByText("Pantallas Para Trasladar").first()).toBeVisible();
-    await expect(page.getByText("Pantallas C2").first()).toBeVisible();
   });
 });
