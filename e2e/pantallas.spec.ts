@@ -270,3 +270,56 @@ test.describe("Recuperación de contraseña", () => {
     await expect(page.getByRole("link", { name: /Volver al inicio de sesión/i })).toBeVisible();
   });
 });
+
+// --- T57: biblioteca con recursos sembrados ---
+test.describe("Biblioteca", () => {
+  test("el estudiante ve lo publicado y no ve borradores ni recursos de otro curso", async ({
+    page,
+  }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await loginComo(page, "estudiante");
+    await page.goto("/dashboard/estudiante/biblioteca");
+    await expect(page.getByRole("heading", { name: "Lectura de pantallas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Enlace de pantallas" })).toBeVisible();
+    await expect(page.getByText("Borrador oculto de pantallas")).toHaveCount(0);
+    await expect(page.getByText("Recurso del curso dos")).toHaveCount(0);
+
+    // Una lectura se abre en una ventana dentro de la misma página.
+    await page.getByRole("button", { name: /Leer Lectura de pantallas/ }).click();
+    await expect(page.getByRole("dialog")).toContainText("aprender comunicación con propósito");
+    await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Un enlace se abre en otra pestaña (sin dejar pasar la ventana de origen).
+    const [nueva] = await Promise.all([
+      page.context().waitForEvent("page"),
+      page.getByRole("button", { name: /Abrir enlace Enlace de pantallas/ }).click(),
+    ]);
+    expect(nueva.url()).toContain("example.com");
+    await nueva.close();
+  });
+
+  test("la búsqueda filtra los recursos", async ({ page }) => {
+    await loginComo(page, "estudiante");
+    await page.goto("/dashboard/estudiante/biblioteca");
+    await page.getByPlaceholder("Buscar por título o descripción").fill("Enlace de pantallas");
+    await expect(page.getByRole("heading", { name: "Enlace de pantallas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lectura de pantallas" })).toHaveCount(0);
+  });
+
+  test("la estudiante del curso dos también ve el recurso de su curso", async ({ page }) => {
+    await loginComo(page, "estudiante2");
+    await page.goto("/dashboard/estudiante/biblioteca");
+    await expect(page.getByRole("heading", { name: "Recurso del curso dos" })).toBeVisible();
+    await expect(page.getByText("Borrador oculto de pantallas")).toHaveCount(0);
+  });
+
+  test("el coordinador no administra la biblioteca: se le explica quién sí", async ({ page }) => {
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/administracion/biblioteca");
+    await expect(
+      page.getByText(/disponible para Administración nacional y Editores académicos/i),
+    ).toBeVisible();
+    await expect(page.getByText("Borrador oculto de pantallas")).toHaveCount(0);
+  });
+});
