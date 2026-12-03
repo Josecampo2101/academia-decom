@@ -27,9 +27,44 @@ type PageReport = {
 const SUSPICIOUS =
   /próximamente|proximamente|demo\b|lorem|todo\b|undefined|NaN|\[object|null\b|pendiente de implementar|en construcción|error/i;
 
+const ROL = (process.env.E2E_ROL ?? "estudiante") as "estudiante" | "tutor" | "coordinador";
+const RUTAS: Record<string, string[]> = {
+  estudiante: [],
+  tutor: [
+    "/dashboard",
+    "/dashboard/tutor",
+    "/dashboard/tutor/actividades",
+    "/dashboard/tutor/calificaciones",
+    "/dashboard/tutor/evaluaciones",
+    "/dashboard/tutor/evaluaciones/crear",
+    "/dashboard/tutor/planificaciones",
+    "/dashboard/biblioteca",
+    "/dashboard/ayuda",
+    "/dashboard/perfil",
+  ],
+  coordinador: [
+    "/dashboard",
+    "/dashboard/reportes",
+    "/dashboard/administracion/registro",
+    "/dashboard/administracion/actividades",
+    "/dashboard/administracion/biblioteca",
+    "/dashboard/administracion/catalogo",
+    "/dashboard/administracion/entregas-pendientes",
+    "/dashboard/administracion/tutores",
+    "/dashboard/invitaciones",
+    "/dashboard/matriculas",
+    "/dashboard/revision-academica",
+    "/dashboard/reubicaciones",
+    "/dashboard/planificador",
+    "/dashboard/congregaciones",
+    "/dashboard/ayuda",
+    "/dashboard/perfil",
+  ],
+};
+
 async function login(page: Page) {
   await page.goto("/");
-  await page.locator("#email").fill("estudiante@pantallas.test");
+  await page.locator("#email").fill(`${ROL}@pantallas.test`);
   await page.locator("#password").fill(PASSWORD);
   await page.locator('button[type="submit"]').click();
   await page.waitForURL(/\/dashboard/, { timeout: 45_000 });
@@ -134,27 +169,29 @@ async function inspect(page: Page, path: string, viewport: string): Promise<Page
 const emit = (kind: string, payload: unknown) =>
   console.log(`RECORRIDO|${kind}|${JSON.stringify(payload)}`);
 
-test("recorrido del estudiante", async ({ page }) => {
+test(`recorrido: ${ROL}`, async ({ page }) => {
   test.skip(!process.env.E2E_RECORRIDO || !PASSWORD, "Solo en el recorrido de análisis");
   test.setTimeout(600_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   await login(page);
 
   // 1) Descubrir pantallas: se parte del panel y se siguen los enlaces internos del área de estudiante.
-  const queue = [
-    "/dashboard",
-    "/dashboard/estudiante",
-    "/dashboard/estudiante/formacion",
-    "/dashboard/estudiante/biblioteca",
-    "/dashboard/estudiante/evaluaciones",
-    "/dashboard/estudiante/actividades",
-    "/dashboard/estudiante/seguimiento",
-    "/dashboard/estudiante/reconocimientos",
-    "/dashboard/perfil",
-    "/dashboard/biblioteca",
-    "/dashboard/ayuda",
-    "/dashboard/formacion",
-  ];
+  const queue = RUTAS[ROL].length
+    ? [...RUTAS[ROL]]
+    : [
+        "/dashboard",
+        "/dashboard/estudiante",
+        "/dashboard/estudiante/formacion",
+        "/dashboard/estudiante/biblioteca",
+        "/dashboard/estudiante/evaluaciones",
+        "/dashboard/estudiante/actividades",
+        "/dashboard/estudiante/seguimiento",
+        "/dashboard/estudiante/reconocimientos",
+        "/dashboard/perfil",
+        "/dashboard/biblioteca",
+        "/dashboard/ayuda",
+        "/dashboard/formacion",
+      ];
   const seen = new Set<string>();
   const desktop: PageReport[] = [];
   while (queue.length && seen.size < MAX_PAGES) {
@@ -194,68 +231,70 @@ test("recorrido del estudiante", async ({ page }) => {
   }
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  // 3) Seguridad: lo que un estudiante NO debe ver.
-  for (const path of [
-    "/dashboard/tutor",
-    "/dashboard/tutor/calificaciones",
-    "/dashboard/administracion",
-    "/dashboard/administracion/registro",
-    "/dashboard/reportes",
-    "/dashboard/invitaciones",
-    "/dashboard/matriculas",
-    "/dashboard/congregaciones",
-    "/dashboard/revision-academica",
-    "/dashboard/reubicaciones",
-    "/dashboard/planificador",
-    "/dashboard/espacio",
-    "/dashboard/zzz-no-existe",
-  ]) {
-    const r = await inspect(page, path, "escritorio");
-    await page.waitForTimeout(3000); // las pantallas con permisos deciden después de cargar
-    const after = await page.evaluate(() => ({
-      destino: location.pathname,
-      h1: [...document.querySelectorAll("h1")].map((h) => (h as HTMLElement).innerText.trim()),
-      forms: document.querySelectorAll("form").length,
-      tablas: document.querySelectorAll("table, [role=table]").length,
-      botones: [...document.querySelectorAll("main button")]
-        .map((b) => (b as HTMLElement).innerText.trim())
-        .filter(Boolean)
-        .slice(0, 8),
-      texto: ((document.querySelector("main") as HTMLElement | null) ?? document.body).innerText
+  if (ROL === "estudiante") {
+    // 3) Seguridad: lo que un estudiante NO debe ver.
+    for (const path of [
+      "/dashboard/tutor",
+      "/dashboard/tutor/calificaciones",
+      "/dashboard/administracion",
+      "/dashboard/administracion/registro",
+      "/dashboard/reportes",
+      "/dashboard/invitaciones",
+      "/dashboard/matriculas",
+      "/dashboard/congregaciones",
+      "/dashboard/revision-academica",
+      "/dashboard/reubicaciones",
+      "/dashboard/planificador",
+      "/dashboard/espacio",
+      "/dashboard/zzz-no-existe",
+    ]) {
+      const r = await inspect(page, path, "escritorio");
+      await page.waitForTimeout(3000); // las pantallas con permisos deciden después de cargar
+      const after = await page.evaluate(() => ({
+        destino: location.pathname,
+        h1: [...document.querySelectorAll("h1")].map((h) => (h as HTMLElement).innerText.trim()),
+        forms: document.querySelectorAll("form").length,
+        tablas: document.querySelectorAll("table, [role=table]").length,
+        botones: [...document.querySelectorAll("main button")]
+          .map((b) => (b as HTMLElement).innerText.trim())
+          .filter(Boolean)
+          .slice(0, 8),
+        texto: ((document.querySelector("main") as HTMLElement | null) ?? document.body).innerText
+          .replace(/\s+/g, " ")
+          .slice(0, 300),
+      }));
+      emit("seguridad", { url: path, status: r.status, ...after });
+    }
+
+    // 4) Interacciones del estudiante: filtros, menú, ayuda y cierre de sesión.
+    await page.goto("/dashboard/estudiante/actividades");
+    const filters = await page.getByRole("button").allInnerTexts();
+    emit("interaccion", { pantalla: "actividades", botones: filters.slice(0, 20) });
+    await page.keyboard.press("Tab");
+    emit("interaccion", {
+      saltar_al_contenido: await page.evaluate(
+        () => document.activeElement?.textContent?.trim().slice(0, 60) ?? "",
+      ),
+    });
+    await page.goto("/dashboard/ayuda");
+    emit("interaccion", {
+      ayuda: (
+        await page
+          .locator("main")
+          .innerText()
+          .catch(() => "")
+      )
         .replace(/\s+/g, " ")
         .slice(0, 300),
-    }));
-    emit("seguridad", { url: path, status: r.status, ...after });
+    });
+    await page
+      .getByRole("button", { name: /Cerrar sesión/ })
+      .first()
+      .click()
+      .catch(() => undefined);
+    await page.waitForTimeout(1500);
+    await page.goto("/dashboard/estudiante");
+    emit("interaccion", { tras_cerrar_sesion_url: page.url() });
   }
-
-  // 4) Interacciones del estudiante: filtros, menú, ayuda y cierre de sesión.
-  await page.goto("/dashboard/estudiante/actividades");
-  const filters = await page.getByRole("button").allInnerTexts();
-  emit("interaccion", { pantalla: "actividades", botones: filters.slice(0, 20) });
-  await page.keyboard.press("Tab");
-  emit("interaccion", {
-    saltar_al_contenido: await page.evaluate(
-      () => document.activeElement?.textContent?.trim().slice(0, 60) ?? "",
-    ),
-  });
-  await page.goto("/dashboard/ayuda");
-  emit("interaccion", {
-    ayuda: (
-      await page
-        .locator("main")
-        .innerText()
-        .catch(() => "")
-    )
-      .replace(/\s+/g, " ")
-      .slice(0, 300),
-  });
-  await page
-    .getByRole("button", { name: /Cerrar sesión/ })
-    .first()
-    .click()
-    .catch(() => undefined);
-  await page.waitForTimeout(1500);
-  await page.goto("/dashboard/estudiante");
-  emit("interaccion", { tras_cerrar_sesion_url: page.url() });
   expect(true).toBe(true);
 });

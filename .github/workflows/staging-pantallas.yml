@@ -79,7 +79,10 @@ jobs:
         continue-on-error: true
         env:
           E2E_RECORRIDO: "1"
-        run: npx playwright test e2e/recorrido.spec.ts
+        run: |
+          for rol in estudiante tutor coordinador; do
+            E2E_ROL=$rol npx playwright test e2e/recorrido.spec.ts || true
+          done
 
       - name: Subir capturas y reporte
         if: always()
