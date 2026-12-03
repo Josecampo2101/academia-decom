@@ -1,0 +1,56 @@
+-- Datos para la prueba de pantallas (T52): 1 coordinador, 1 tutor, 1 estudiante, 1 curso con 1 actividad.
+-- SOLO Staging. Distrito de código PANT y cuentas @pantallas.test (se borra con limpiar.sql).
+-- La contraseña llega por variable de psql (-v pw=...), se genera al azar en cada corrida y no se guarda en ningún lado.
+-- psql no sustituye variables dentro de $$ ... $$: se pasa por un ajuste de sesión.
+select set_config('app.e2e_pw', :'pw', false);
+begin;
+do $$
+declare
+  d uuid; cg uuid; prog uuid; crs uuid; modl uuid; lsn uuid;
+  coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid();
+  r record; pw text := current_setting('app.e2e_pw');
+begin
+  insert into public.districts(name, code) values ('Pantallas (prueba)', 'PANT') returning id into d;
+  insert into public.congregations(district_id, name, code) values (d, 'Pantallas C1', 'PANT1') returning id into cg;
+
+  for r in select * from (values
+    (coord,'district_coordinator','coordinador','Pantallas Coordinador',null::uuid),
+    (tut,'tutor','tutor','Pantallas Tutor',null),
+    (est,'member','estudiante','Pantallas Estudiante',cg)) t(uid,rk,mail,nombre,cid) loop
+    insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,
+      raw_app_meta_data,raw_user_meta_data,created_at,updated_at,
+      confirmation_token,recovery_token,email_change,email_change_token_new)
+    values('00000000-0000-0000-0000-000000000000',r.uid,'authenticated','authenticated',r.mail||'@pantallas.test',
+      crypt(pw, gen_salt('bf')),now(),'{"provider":"email","providers":["email"]}'::jsonb,
+      jsonb_build_object('full_name',r.nombre),now(),now(),'','','','');
+    insert into auth.identities(id,user_id,provider_id,provider,identity_data,last_sign_in_at,created_at,updated_at)
+    values(gen_random_uuid(),r.uid,r.uid::text,'email',
+      jsonb_build_object('sub',r.uid::text,'email',r.mail||'@pantallas.test','email_verified',true),now(),now(),now());
+    insert into public.user_role_assignments(user_id,role_id,district_id,congregation_id)
+      select r.uid, id, d, r.cid from public.roles where role_key=r.rk;
+    if r.rk = 'member' then
+      insert into public.memberships(user_id,congregation_id,member_status) values (r.uid,cg,'active');
+    end if;
+  end loop;
+  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,est);
+
+  alter table public.academic_programs disable trigger user;
+  alter table public.courses disable trigger user;
+  alter table public.course_modules disable trigger user;
+  alter table public.lessons disable trigger user;
+  alter table public.academic_activities disable trigger user;
+  insert into public.academic_programs(district_id,code,title,status,published_at) values (d,'PANT','Programa de pantallas','published',now()) returning id into prog;
+  insert into public.courses(district_id,program_id,code,title,status,published_at) values (d,prog,'PANT1','Curso de pantallas','published',now()) returning id into crs;
+  insert into public.course_modules(district_id,course_id,title,status,published_at) values (d,crs,'Modulo de pantallas','published',now()) returning id into modl;
+  insert into public.lessons(district_id,module_id,title,sort_order,status,published_at) values (d,modl,'Leccion de pantallas',1,'published',now()) returning id into lsn;
+  insert into public.academic_activities(district_id,course_id,module_id,lesson_id,title,instructions,response_type,total_points,max_attempts,due_at,status,published_at,created_by)
+    values (d,crs,modl,lsn,'Actividad de pantallas','Instrucciones de prueba: escribe una respuesta breve para comprobar el flujo completo.','text',100,3,now()+interval '5 days','published',now(),coord);
+  insert into public.course_enrollments(district_id,course_id,user_id,status) values (d,crs,est,'active');
+  insert into public.academic_course_tutor_assignments(district_id,course_id,tutor_user_id,assigned_by,status) values (d,crs,tut,coord,'active');
+end $$;
+commit;
+alter table public.academic_programs enable trigger user;
+alter table public.courses enable trigger user;
+alter table public.course_modules enable trigger user;
+alter table public.lessons enable trigger user;
+alter table public.academic_activities enable trigger user;

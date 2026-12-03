@@ -6,3 +6,5 @@ supabase/migrations
 docs
 *.md
 public
+test-results
+playwright-report
