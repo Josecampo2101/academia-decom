@@ -51,14 +51,14 @@ jobs:
       - name: Perfil de las consultas de un estudiante
         run: psql "$SESSION_URL" -v ON_ERROR_STOP=1 -f supabase/tests/carga/perfil.sql
 
-      - name: Simular estudiantes concurrentes
+      - name: Simular estudiantes concurrentes (una visita = un viaje a la base)
         run: |
           set -eo pipefail
           mkdir -p resultados && cd resultados
           for clientes in 20 50 100; do
             echo "=== $clientes estudiantes a la vez, 30 s ==="
             rm -f pgbench_log.*
-            pgbench "$TX_URL" -n -M simple -c "$clientes" -j 4 -T 30 -l -f ../supabase/tests/carga/estudiante.pgbench | tee "salida_$clientes.txt"
+            pgbench "$TX_URL" -n -M simple -c "$clientes" -j 4 -T 30 -l -f ../supabase/tests/carga/visita.pgbench | tee "salida_$clientes.txt"
             cat pgbench_log.* | awk '{print $3}' | sort -n > "lat_$clientes.txt"
             n=$(wc -l < "lat_$clientes.txt")
             p50=$(awk -v n="$n" 'NR==int(n*0.50)+1{print $1/1000; exit}' "lat_$clientes.txt")
@@ -66,15 +66,21 @@ jobs:
             p99=$(awk -v n="$n" 'NR==int(n*0.99)+1{print $1/1000; exit}' "lat_$clientes.txt")
             max=$(tail -1 "lat_$clientes.txt" | awk '{print $1/1000}')
             fallidas=$(grep -E "number of failed transactions" "salida_$clientes.txt" | head -1 | sed 's/.*: //')
-            echo "| $clientes | $n | ${p50} ms | ${p95} ms | ${p99} ms | ${max} ms | ${fallidas:-0} |" >> tabla.md
+            tps=$(grep -E "^tps" "salida_$clientes.txt" | sed 's/tps = \([0-9.]*\).*/\1/')
+            echo "| $clientes | $n | ${tps} | ${p50} ms | ${p95} ms | ${p99} ms | ${max} ms | ${fallidas:-0} |" >> tabla.md
           done
           {
-            echo "## Prueba de carga en Staging (base de datos con RLS)"
+            echo "## Prueba de carga en Staging (base de datos con RLS, una visita por viaje)"
             echo ""
-            echo "| Estudiantes a la vez | Visitas completadas | Mediana | p95 | p99 | Máximo | Fallidas |"
-            echo "|---|---|---|---|---|---|---|"
+            echo "| Estudiantes a la vez | Visitas completadas | Visitas por segundo | Mediana | p95 | p99 | Máximo | Fallidas |"
+            echo "|---|---|---|---|---|---|---|---|"
             cat tabla.md
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Referencia - la misma visita en 12 viajes (incluye latencia de red del ejecutor)
+        run: |
+          cd resultados
+          pgbench "$TX_URL" -n -M simple -c 20 -j 4 -T 20 -f ../supabase/tests/carga/estudiante.pgbench | grep -E "latency average|tps =|failed"
 
       - name: Borrar los datos de ejemplo
         if: always()

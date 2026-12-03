@@ -68,6 +68,28 @@ begin
     (select count(*) from public.lesson_progress p join public.course_enrollments e on e.id = p.enrollment_id where e.district_id = d);
 end $$;
 commit;
+-- Una visita de estudiante en UN solo viaje a la base (mide la capacidad de la base sin sumar la latencia de red).
+create or replace function public.carga_visita(p_sid int) returns void language plpgsql as $f$
+declare u uuid;
+begin
+  select id into u from auth.users where email = 'carga' || p_sid || '@carga.test';
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+  perform public.record_my_access();
+  perform count(*) from public.course_enrollments where user_id = u;
+  perform a.id from public.academic_activity_assignments a
+    join public.course_enrollments e on e.id = a.enrollment_id
+    join public.academic_activities act on act.id = a.activity_id
+    where a.status = 'active' and e.user_id = u and e.status = 'active' and act.status = 'published'
+    order by a.assigned_at desc;
+  perform completed_at from public.lesson_progress
+    where enrollment_id in (select id from public.course_enrollments where user_id = u) and status = 'completed';
+  perform l.id from public.lessons l
+    where l.module_id in (select m.id from public.course_modules m where m.status = 'published'
+      and m.course_id in (select course_id from public.course_enrollments where user_id = u))
+      and l.status = 'published' order by l.sort_order;
+end $f$;
+
 -- Los disparadores se reactivan fuera de la transacción (hay eventos diferidos pendientes hasta el commit).
 alter table public.academic_programs enable trigger user;
 alter table public.courses enable trigger user;

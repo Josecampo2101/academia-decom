@@ -1,5 +1,6 @@
 -- Borra TODOS los datos de la prueba de carga (distrito de código CARGA y sus cuentas @carga.test). SOLO Staging.
 begin;
+drop function if exists public.carga_visita(int);
 do $$
 declare d uuid;
 begin
