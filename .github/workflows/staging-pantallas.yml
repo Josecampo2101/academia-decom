@@ -19,6 +19,7 @@ on:
         fase2-t55-mi-formacion,
         fase1-e2e-biblioteca-admin,
         fase1-e2e-reportes,
+        fase1-e2e-accesibilidad,
       ]
     paths: [".github/pantallas-trigger.txt"]
 
