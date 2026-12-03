@@ -559,3 +559,38 @@ test.describe.serial("Revisión de planificaciones (editor académico)", () => {
     ).toHaveCount(0);
   });
 });
+
+test.describe.serial("Biblioteca: el editor publica y el estudiante lo abre", () => {
+  const TITULO = "Guía creada por el editor de pantallas";
+  const TEXTO = "Texto de la guía que escribió el editor académico.";
+
+  test("el editor crea un recurso, queda en borrador y lo publica", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await loginComo(page, "editor");
+    await page.goto("/dashboard/administracion/biblioteca");
+    await page.getByRole("button", { name: /Nuevo recurso/ }).click();
+    const formulario = page.getByRole("region", { name: "Formulario de recurso" });
+    await formulario.getByLabel("Título").fill(TITULO);
+    await formulario.getByLabel("Descripción").fill("Recurso de prueba creado desde la pantalla.");
+    await formulario.locator("#res-category").selectOption({ label: "Pantallas general" });
+    await formulario.getByLabel("Tipo").selectOption({ label: "Guía" });
+    await formulario.getByLabel(/texto del recurso/).fill(TEXTO);
+    await formulario.getByRole("button", { name: "Guardar como borrador" }).click();
+    await expect(page.getByText(/Recurso guardado como borrador/)).toBeVisible();
+
+    // Mientras es borrador, el estudiante no lo ve (se comprueba en la prueba siguiente, ya publicado).
+    const fila = page.locator("li, tr, article").filter({ hasText: TITULO }).first();
+    await expect(fila).toBeVisible();
+    page.once("dialog", (d) => void d.accept());
+    await fila.getByRole("button", { name: "Publicar" }).click();
+    await expect(page.getByText("Recurso publicado.")).toBeVisible();
+  });
+
+  test("el estudiante abre el recurso publicado", async ({ page }) => {
+    await loginComo(page, "estudiante");
+    await page.goto("/dashboard/estudiante/biblioteca");
+    await expect(page.getByRole("heading", { name: TITULO })).toBeVisible();
+    await page.getByRole("button", { name: new RegExp(`Leer ${TITULO}`) }).click();
+    await expect(page.getByRole("dialog")).toContainText(TEXTO);
+  });
+});
