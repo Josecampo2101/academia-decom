@@ -16,6 +16,7 @@ begin
   alter table public.academic_activity_submission_files disable trigger user;
   alter table public.academic_activity_submissions disable trigger user;
   alter table public.course_enrollments disable trigger user;
+  alter table public.academic_library_resources disable trigger user;
 
   if d is not null then
     -- Storage no deja borrar objetos por SQL salvo con este permiso explícito de la sesión (solo Staging).
@@ -33,6 +34,8 @@ begin
     delete from public.academic_activity_submissions where enrollment_id in (select id from public.course_enrollments where district_id = d);
     delete from public.lesson_progress where enrollment_id in (select id from public.course_enrollments where district_id = d);
     delete from public.academic_activity_assignments where enrollment_id in (select id from public.course_enrollments where district_id = d);
+    delete from public.academic_library_resources where district_id = d;
+    delete from public.academic_library_categories where district_id = d;
     delete from public.academic_course_tutor_assignments where district_id = d;
     delete from public.course_enrollments where district_id = d;
     delete from public.academic_activities where district_id = d;
@@ -72,3 +75,4 @@ alter table public.academic_assessment_attempts enable trigger user;
 alter table public.academic_assessment_responses enable trigger user;
 alter table public.academic_activity_submission_files enable trigger user;
 alter table public.academic_activity_submissions enable trigger user;
+alter table public.academic_library_resources enable trigger user;
