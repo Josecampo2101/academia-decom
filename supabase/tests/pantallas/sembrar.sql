@@ -112,11 +112,11 @@ begin
          (d,cat,crs2,'Recurso del curso dos','Recurso publicado solo para quienes cursan el curso dos de pantallas.','reading','Contenido exclusivo del curso dos.',null,'published',coord,now());
   -- Certificados (T57): un curso completado sin certificado. La prueba de navegador emite uno desde la pantalla de gestión.
   insert into public.course_enrollments(district_id,course_id,user_id,status,completed_at) values (d,crs,est2,'completed',now());
-  -- Revisión de planificaciones: dos planificaciones del tutor esperando al coordinador (una se aprueba, otra se devuelve).
+  -- Revisión de planificaciones: dos planificaciones del tutor esperando al coordinador (una se aprueba, otra se devuelve); la base permite una planificación por lección, por eso van en dos lecciones.
   insert into public.academic_lesson_plans(district_id,lesson_id,session_title,topic,description,target_audience,learning_outcomes,teaching_method,status,created_by)
   values
     (d,lsn,'Pantallas Plan Por Aprobar','Tema de prueba uno','Descripción de prueba','Estudiantes de prueba',array['Aprender lo básico'],'Taller','review',tut),
-    (d,lsn,'Pantallas Plan Por Devolver','Tema de prueba dos','Descripción de prueba','Estudiantes de prueba',array['Aprender lo básico'],'Taller','review',tut);
+    (d,lsn2,'Pantallas Plan Por Devolver','Tema de prueba dos','Descripción de prueba','Estudiantes de prueba',array['Aprender lo básico'],'Taller','review',tut);
 end $$;
 commit;
 alter table public.academic_programs enable trigger user;
