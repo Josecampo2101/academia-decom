@@ -516,3 +516,32 @@ test.describe.serial("Invitaciones y solicitudes (coordinador)", () => {
     await expect(page.getByRole("row").nth(1)).not.toContainText("Pendiente de uso");
   });
 });
+
+test.describe.serial("Traslados de congregación (coordinador)", () => {
+  test("traslada a una persona a otra congregación del distrito", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/reubicaciones");
+    await page.getByLabel("Buscar por nombre o teléfono").fill("Pantallas Para Trasladar");
+    await page.getByRole("button", { name: "Buscar creyente" }).click();
+    await page.getByRole("button", { name: /Pantallas Para Trasladar/ }).click();
+    await page
+      .getByLabel("Congregación de destino")
+      .selectOption({ label: "Pantallas C2 — Pantallas (prueba)" });
+    await page.getByLabel("Observaciones (opcional)").fill("Cambio de residencia");
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("button", { name: "Confirmar reubicación" }).click();
+    await expect(
+      page.getByText(/Pantallas Para Trasladar fue trasladado de Pantallas C1 a Pantallas C2/),
+    ).toBeVisible();
+  });
+
+  test("el traslado queda en el historial", async ({ page }) => {
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/reubicaciones");
+    await page.getByRole("button", { name: "Historial" }).click();
+    await expect(page.getByText(/traslado\(s\) encontrado\(s\)/)).toBeVisible();
+    await expect(page.getByText("Pantallas Para Trasladar").first()).toBeVisible();
+    await expect(page.getByText("Pantallas C2").first()).toBeVisible();
+  });
+});
