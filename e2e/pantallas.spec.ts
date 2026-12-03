@@ -516,10 +516,10 @@ test.describe.serial("Invitaciones y solicitudes (coordinador)", () => {
   });
 });
 
-test.describe.serial("Revisión de planificaciones (coordinador)", () => {
+test.describe.serial("Revisión de planificaciones (editor académico)", () => {
   test("aprueba una planificación del tutor", async ({ page }) => {
     test.skip(!PASSWORD, "Falta E2E_PASSWORD");
-    await loginComo(page, "coordinador");
+    await loginComo(page, "editor");
     await page.goto("/dashboard/revision-academica");
     const plan = page.locator("article").filter({ hasText: "Pantallas Plan Por Aprobar" });
     await expect(plan).toBeVisible();
@@ -531,7 +531,7 @@ test.describe.serial("Revisión de planificaciones (coordinador)", () => {
   });
 
   test("devolver una planificación exige escribir observaciones", async ({ page }) => {
-    await loginComo(page, "coordinador");
+    await loginComo(page, "editor");
     await page.goto("/dashboard/revision-academica");
     const plan = page.locator("article").filter({ hasText: "Pantallas Plan Por Devolver" });
     await plan.getByRole("button", { name: "Solicitar ajustes" }).click();

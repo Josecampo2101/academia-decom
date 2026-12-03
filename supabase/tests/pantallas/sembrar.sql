@@ -10,6 +10,7 @@ declare
   coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid(); est3 uuid := gen_random_uuid(); tut2 uuid := gen_random_uuid(); crs3 uuid; trasl uuid := gen_random_uuid(); cg2 uuid;
   prog2 uuid; crs2 uuid; modl2 uuid; lsn2 uuid; asm uuid; qid uuid;
   r record; pw text := current_setting('app.e2e_pw');
+  edi uuid := gen_random_uuid();
   inv uuid; invitee uuid := gen_random_uuid(); member_role uuid; cat uuid;
 begin
   insert into public.districts(name, code) values ('Pantallas (prueba)', 'PANT') returning id into d;
@@ -20,6 +21,7 @@ begin
     (coord,'district_coordinator','coordinador','Pantallas Coordinador',null::uuid),
     (tut,'tutor','tutor','Pantallas Tutor',null),
     (tut2,'tutor','tutor2','Pantallas Tutor Dos',null),
+    (edi,'academic_editor','editor','Pantallas Editor Academico',null),
     (est,'member','estudiante','Pantallas Estudiante',cg),
     (est2,'member','estudiante2','Pantallas Estudiante Dos',cg),
     (est3,'member','estudiante3','Pantallas Estudiante Tres',cg),
@@ -39,7 +41,7 @@ begin
       insert into public.memberships(user_id,congregation_id,member_status) values (r.uid,cg,'active');
     end if;
   end loop;
-  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,tut2,est,est2,est3,trasl);
+  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,tut2,edi,est,est2,est3,trasl);
 
   alter table public.academic_programs disable trigger user;
   alter table public.courses disable trigger user;
