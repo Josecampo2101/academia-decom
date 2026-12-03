@@ -211,13 +211,21 @@ test("recorrido del estudiante", async ({ page }) => {
     "/dashboard/zzz-no-existe",
   ]) {
     const r = await inspect(page, path, "escritorio");
-    emit("seguridad", {
-      url: path,
-      status: r.status,
-      h1: r.h1,
-      excerpt: r.excerpt.slice(0, 160),
-      cuerpo: r.excerpt.length,
-    });
+    await page.waitForTimeout(3000); // las pantallas con permisos deciden después de cargar
+    const after = await page.evaluate(() => ({
+      destino: location.pathname,
+      h1: [...document.querySelectorAll("h1")].map((h) => (h as HTMLElement).innerText.trim()),
+      forms: document.querySelectorAll("form").length,
+      tablas: document.querySelectorAll("table, [role=table]").length,
+      botones: [...document.querySelectorAll("main button")]
+        .map((b) => (b as HTMLElement).innerText.trim())
+        .filter(Boolean)
+        .slice(0, 8),
+      texto: ((document.querySelector("main") as HTMLElement | null) ?? document.body).innerText
+        .replace(/\s+/g, " ")
+        .slice(0, 300),
+    }));
+    emit("seguridad", { url: path, status: r.status, ...after });
   }
 
   // 4) Interacciones del estudiante: filtros, menú, ayuda y cierre de sesión.
