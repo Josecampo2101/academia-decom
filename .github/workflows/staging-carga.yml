@@ -48,6 +48,9 @@ jobs:
           psql "$SESSION_URL" -v ON_ERROR_STOP=1 -f supabase/tests/carga/limpiar.sql
           psql "$SESSION_URL" -v ON_ERROR_STOP=1 -f supabase/tests/carga/sembrar.sql
 
+      - name: Perfil de las consultas de un estudiante
+        run: psql "$SESSION_URL" -v ON_ERROR_STOP=1 -f supabase/tests/carga/perfil.sql
+
       - name: Simular estudiantes concurrentes
         run: |
           set -eo pipefail
