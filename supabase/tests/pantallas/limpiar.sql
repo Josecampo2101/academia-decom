@@ -9,9 +9,23 @@ begin
   alter table public.course_modules disable trigger user;
   alter table public.lessons disable trigger user;
   alter table public.academic_activities disable trigger user;
+  alter table public.academic_assessments disable trigger user;
+  alter table public.academic_assessment_questions disable trigger user;
+  alter table public.academic_assessment_attempts disable trigger user;
+  alter table public.academic_assessment_responses disable trigger user;
+  alter table public.academic_activity_submission_files disable trigger user;
+  alter table public.academic_activity_submissions disable trigger user;
   alter table public.course_enrollments disable trigger user;
 
   if d is not null then
+    delete from storage.objects where bucket_id = 'academic-activity-submissions' and name in (
+      select f.storage_path from public.academic_activity_submission_files f where f.district_id = d);
+    delete from public.academic_activity_submission_files where district_id = d;
+    delete from public.academic_assessment_responses where attempt_id in (select id from public.academic_assessment_attempts where district_id = d);
+    delete from public.academic_assessment_attempts where district_id = d;
+    delete from private.academic_assessment_answer_keys where district_id = d;
+    delete from public.academic_assessment_questions where district_id = d;
+    delete from public.academic_assessments where district_id = d;
     delete from public.academic_activity_submission_reviews where submission_id in (
       select s.id from public.academic_activity_submissions s join public.course_enrollments e on e.id = s.enrollment_id where e.district_id = d);
     delete from public.academic_activity_submissions where enrollment_id in (select id from public.course_enrollments where district_id = d);
@@ -48,3 +62,9 @@ alter table public.course_modules enable trigger user;
 alter table public.lessons enable trigger user;
 alter table public.academic_activities enable trigger user;
 alter table public.course_enrollments enable trigger user;
+alter table public.academic_assessments enable trigger user;
+alter table public.academic_assessment_questions enable trigger user;
+alter table public.academic_assessment_attempts enable trigger user;
+alter table public.academic_assessment_responses enable trigger user;
+alter table public.academic_activity_submission_files enable trigger user;
+alter table public.academic_activity_submissions enable trigger user;

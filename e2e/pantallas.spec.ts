@@ -158,3 +158,59 @@ test("el coordinador recorre sus pantallas", async ({ page }) => {
     await expectHealthy(page);
   }
 });
+
+// --- T57: archivos adjuntos y evaluación, con la segunda cuenta de estudiante (curso aparte) ---
+async function loginComo(page: Page, who: string) {
+  await page.goto("/");
+  await page.locator("#email").fill(`${who}@pantallas.test`);
+  await page.locator("#password").fill(PASSWORD);
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL(/\/dashboard/, { timeout: 45_000 });
+}
+
+test.describe.serial("Archivos y evaluación (estudiante dos)", () => {
+  test("adjunta un archivo y lo entrega", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await loginComo(page, "estudiante2");
+    await page.goto("/dashboard/estudiante/actividades");
+    await page
+      .getByRole("button", { name: /Ver actividad/ })
+      .first()
+      .click();
+    await page.locator("#activity-file").setInputFiles({
+      name: "entrega-prueba.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Archivo de prueba de la entrega."),
+    });
+    await page.getByRole("button", { name: "Adjuntar" }).click();
+    await expect(page.getByText("entrega-prueba.txt").first()).toBeVisible();
+    await page.getByRole("button", { name: "Enviar al tutor" }).click();
+    await expect(
+      page.getByText(/fue enviada al tutor|pendiente de revisión/i).first(),
+    ).toBeVisible();
+  });
+
+  test("el tutor ve el archivo adjunto", async ({ page }) => {
+    await loginComo(page, "tutor");
+    await page.goto("/dashboard/tutor/calificaciones");
+    await page
+      .getByRole("button", { name: /Entrega con archivo/ })
+      .first()
+      .click();
+    await expect(page.getByText("entrega-prueba.txt").first()).toBeVisible();
+  });
+
+  test("presenta la evaluación con intentos y ve su resultado", async ({ page }) => {
+    await loginComo(page, "estudiante2");
+    await page.goto("/dashboard/estudiante/evaluaciones");
+    await page
+      .getByText(/Abrir evaluación/)
+      .first()
+      .click();
+    await page.getByRole("button", { name: /Comenzar intento/ }).click();
+    await page.getByLabel("Azul").check();
+    await page.getByLabel("Verdadero").check();
+    await page.getByRole("button", { name: "Enviar evaluación" }).click();
+    await expect(page.getByText(/100\s*%|Aprobad/i).first()).toBeVisible();
+  });
+});
