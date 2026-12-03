@@ -17,8 +17,17 @@ import {
   summarizeRecognitions,
 } from "@/lib/recognitions/engine.mjs";
 import type { BadgeCategory, EvaluatedBadge, StudentProgress } from "@/lib/recognitions/engine.mjs";
+import { CERTIFICATE_ISSUER } from "@/lib/certificates/issuer";
 import { loadStudentProgress, syncAndLoadEarnedBadges } from "@/lib/recognitions/progress";
 import { createClient } from "@/lib/supabase/client";
+
+type MyCertificate = {
+  id: string;
+  code: string;
+  course_title: string;
+  issued_at: string;
+  status: "issued" | "revoked";
+};
 
 type AccessState = "checking" | "allowed" | "denied" | "error";
 type ProgressState =
@@ -38,6 +47,46 @@ export default function StudentAchievementsPage() {
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [earnedAt, setEarnedAt] = useState<Record<string, string>>({});
+  const [certificates, setCertificates] = useState<MyCertificate[]>([]);
+
+  // Certificados propios (la base solo entrega los de esta persona). Si falla, se muestra el aviso vacío.
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) return;
+        const loose = supabase as unknown as {
+          from: (table: string) => {
+            select: (cols: string) => {
+              eq: (
+                col: string,
+                value: string,
+              ) => {
+                order: (
+                  col: string,
+                  opts: { ascending: boolean },
+                ) => PromiseLike<{ data: MyCertificate[] | null; error: unknown }>;
+              };
+            };
+          };
+        };
+        const { data, error } = await loose
+          .from("certificates")
+          .select("id,code,course_title,issued_at,status")
+          .eq("user_id", user.id)
+          .order("issued_at", { ascending: false });
+        if (!error && active) setCertificates(data ?? []);
+      } catch (error) {
+        console.error("No fue posible cargar tus certificados:", error);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
 
   useEffect(() => {
     let active = true;
@@ -347,18 +396,65 @@ export default function StudentAchievementsPage() {
             Certificación académica
           </p>
           <h2 className="mt-1 text-lg font-bold">Mis certificados</h2>
-          <div className="mt-4 rounded-2xl border border-dashed border-line bg-surface-muted p-6 text-center">
-            <h3 className="text-sm font-bold">
-              {progress.coursesCompleted > 0
-                ? `Completaste ${progress.coursesCompleted} ${progress.coursesCompleted === 1 ? "curso" : "cursos"}`
-                : "Tu primer certificado está por venir"}
-            </h3>
-            <p className="mx-auto mt-2 max-w-lg text-xs leading-5 text-muted-fg">
-              Al completar un curso y validarse tu aprobación, aquí aparecerá el certificado oficial
-              con un identificador único y código QR verificable. La emisión de certificados todavía
-              no está activa.
-            </p>
-          </div>
+          {certificates.length > 0 ? (
+            <ul className="mt-4 space-y-3">
+              {certificates.map((c) => (
+                <li
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-muted p-4 text-sm"
+                >
+                  <span>
+                    <strong>{c.course_title}</strong>
+                    <span className="block text-xs text-muted-fg">
+                      Emitido por {CERTIFICATE_ISSUER} el{" "}
+                      {new Intl.DateTimeFormat("es-CO", {
+                        dateStyle: "medium",
+                        timeZone: "America/Bogota",
+                      }).format(new Date(c.issued_at))}{" "}
+                      · código <span className="font-mono">{c.code}</span>
+                    </span>
+                  </span>
+                  {c.status === "issued" ? (
+                    <span className="flex gap-3 text-xs font-semibold">
+                      <a
+                        href={`/api/certificados/${c.code}/pdf`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-decom-blue-text underline"
+                      >
+                        Descargar PDF<span className="sr-only"> de {c.course_title}</span>
+                      </a>
+                      <a
+                        href={`/verificar/${c.code}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-decom-blue-text underline"
+                      >
+                        Verificar<span className="sr-only"> {c.course_title}</span>
+                      </a>
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+                      Revocado
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-4 rounded-2xl border border-dashed border-line bg-surface-muted p-6 text-center">
+              <h3 className="text-sm font-bold">
+                {progress.coursesCompleted > 0
+                  ? `Completaste ${progress.coursesCompleted} ${progress.coursesCompleted === 1 ? "curso" : "cursos"}`
+                  : "Tu primer certificado está por venir"}
+              </h3>
+              <p className="mx-auto mt-2 max-w-lg text-xs leading-5 text-muted-fg">
+                Al completar un curso y validarse tu aprobación, aquí aparecerá el certificado
+                oficial con un identificador único y código QR verificable. Los certificados los
+                emite DECOM · Distrito 34.
+              </p>
+            </div>
+          )}
         </section>
 
         <p className="text-[11px] leading-5 text-muted-fg">

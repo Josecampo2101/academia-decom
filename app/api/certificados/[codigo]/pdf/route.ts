@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import QRCode from "qrcode";
+import { CERTIFICATE_ISSUER_LONG } from "@/lib/certificates/issuer";
 import {
   formatCertificateDate,
   normalizeCertificateCode,
@@ -47,6 +48,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ codi
   center("aprobó satisfactoriamente el curso", 325, 14, regular, gray);
   center(cert.course, 288, 24, bold);
   center(`Emitido el ${formatCertificateDate(cert.issuedAt)}`, 245, 13, regular, gray);
+  center(`Emitido por ${CERTIFICATE_ISSUER_LONG}`, 225, 13, bold, blue);
 
   const qrPng = await QRCode.toBuffer(verifyUrl, { margin: 1, width: 240 });
   const qr = await pdf.embedPng(qrPng);

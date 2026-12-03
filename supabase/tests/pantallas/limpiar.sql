@@ -34,6 +34,10 @@ begin
     delete from public.academic_activity_submissions where enrollment_id in (select id from public.course_enrollments where district_id = d);
     delete from public.lesson_progress where enrollment_id in (select id from public.course_enrollments where district_id = d);
     delete from public.academic_activity_assignments where enrollment_id in (select id from public.course_enrollments where district_id = d);
+    -- Los certificados no se borran por la vía normal (guardia): solo aquí, en Staging, sin disparadores.
+    set local session_replication_role = replica;
+    delete from public.certificates where district_id = d;
+    set local session_replication_role = origin;
     delete from public.academic_library_resources where district_id = d;
     delete from public.academic_library_categories where district_id = d;
     delete from public.academic_course_tutor_assignments where district_id = d;

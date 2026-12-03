@@ -100,6 +100,8 @@ begin
          (d,cat,null,'Enlace de pantallas','Enlace externo de prueba para comprobar la biblioteca del estudiante.','link',null,'https://example.com/recurso','published',coord,now()),
          (d,cat,null,'Borrador oculto de pantallas','Recurso en borrador que el estudiante no debe ver nunca.','guide','Contenido en borrador.',null,'draft',coord,null),
          (d,cat,crs2,'Recurso del curso dos','Recurso publicado solo para quienes cursan el curso dos de pantallas.','reading','Contenido exclusivo del curso dos.',null,'published',coord,now());
+  -- Certificados (T57): un curso completado sin certificado. La prueba de navegador emite uno desde la pantalla de gestión.
+  insert into public.course_enrollments(district_id,course_id,user_id,status,completed_at) values (d,crs,est2,'completed',now());
 end $$;
 commit;
 alter table public.academic_programs enable trigger user;
