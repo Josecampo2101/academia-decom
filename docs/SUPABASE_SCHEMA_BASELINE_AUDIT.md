@@ -19,7 +19,7 @@ Esta sección reemplaza como referencia operativa las cifras preliminares del in
   - `20261114141654_fix_scoped_tutor_student_detail_queries`
   - `20261114142250_create_scoped_tutor_student_notes`
   - `20261114144501_scope_tutor_notes_to_eligible_enrollments`
-- La migración de avatares tiene una discrepancia de versión: producción registra `20261116020237_create_private_profile_avatars`; el repositorio contiene `20261115193000_create_private_profile_avatars`. No deben marcarse versiones como aplicadas ni renombrarse sin reconciliar su contenido.
+- Migración de avatares: producción la registra como `20261116020237_create_private_profile_avatars`. El repositorio la tenía como `20261115193000`; se comparó el contenido (idéntico) y se renombró el archivo a la versión de producción (2026-12-02).
 
 **Conclusión:** no ejecutar las 54 migraciones directamente sobre una base vacía. Varias presuponen tablas, funciones y permisos que no forman parte de una baseline versionada. Hace falta una extracción DDL completa y una baseline probada antes de reconstruir Staging.
 

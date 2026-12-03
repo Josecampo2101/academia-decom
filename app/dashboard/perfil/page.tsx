@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
+import {
+  cleanName,
+  cleanPhone,
+  isProfileComplete,
+  validateName,
+  validatePhone,
+} from "@/lib/profile/profile-rules.mjs";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -37,7 +45,7 @@ export default function ProfilePage() {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"error" | "success" | "info">("info");
 
-  const profileComplete = fullName.trim().length >= 3 && phone.trim().length >= 7;
+  const profileComplete = isProfileComplete({ full_name: fullName, phone });
 
   useEffect(() => {
     let active = true;
@@ -127,17 +135,12 @@ export default function ProfilePage() {
     event.preventDefault();
     if (saving) return;
 
-    const cleanName = fullName.trim().replace(/\s+/g, " ");
-    const cleanPhone = phone.trim();
+    const nameValue = cleanName(fullName);
+    const phoneValue = cleanPhone(phone);
+    const validationError = validateName(nameValue) ?? validatePhone(phoneValue);
 
-    if (cleanName.length < 3 || cleanName.length > 120) {
-      setMessage("Escribe tu nombre completo (entre 3 y 120 caracteres).");
-      setMessageType("error");
-      return;
-    }
-
-    if (cleanPhone.length < 7 || cleanPhone.length > 25) {
-      setMessage("Escribe un número de WhatsApp válido (entre 7 y 25 caracteres).");
+    if (validationError) {
+      setMessage(validationError);
       setMessageType("error");
       return;
     }
@@ -178,8 +181,8 @@ export default function ProfilePage() {
       const { data: updatedProfile, error: updateError } = await supabase
         .from("profiles")
         .update({
-          full_name: cleanName,
-          phone: cleanPhone,
+          full_name: nameValue,
+          phone: phoneValue,
           ...(uploadedPath ? { avatar_path: uploadedPath } : {}),
         })
         .eq("id", authData.user.id)
@@ -210,7 +213,7 @@ export default function ProfilePage() {
         await supabase.storage.from(AVATAR_BUCKET).remove([uploadedPath]);
       }
       console.error("Error guardando el perfil:", error);
-      setMessage(error instanceof Error ? error.message : "Ocurrió un error al guardar tu perfil.");
+      setMessage(friendlyError(error, "Ocurrió un error al guardar tu perfil."));
       setMessageType("error");
     } finally {
       setSaving(false);
@@ -318,7 +321,6 @@ export default function ProfilePage() {
                 id="full-name"
                 type="text"
                 required
-                minLength={3}
                 maxLength={120}
                 autoComplete="name"
                 value={fullName}
@@ -336,7 +338,6 @@ export default function ProfilePage() {
                 id="phone"
                 type="tel"
                 required
-                minLength={7}
                 maxLength={25}
                 autoComplete="tel"
                 value={phone}

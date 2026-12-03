@@ -10,7 +10,7 @@ existentes. No se creó ni modificó ninguna tabla, política ni función.
 | Reconocimientos (`/dashboard/estudiante/reconocimientos`) | Real (insignias calculadas) | `course_enrollments`, `lesson_progress`, `academic_activity_submissions`, `academic_assessment_attempts` |
 | Seguimiento (`/dashboard/estudiante/seguimiento`) | Real | las anteriores + `courses`, `course_modules`, `lessons`, `academic_activity_assignments`, `academic_activities`, `academic_assessments` |
 | Biblioteca (`/dashboard/estudiante/biblioteca`) | Real | `academic_library_categories`, `academic_library_resources` (solo `status = published`) y el bucket privado `academic-library-resources` con enlaces firmados de 5 minutos |
-| Evaluación de práctica | Demostración | contenido fijo en el código (la clave de respuestas viaja al navegador; solo es práctica) |
+| Evaluación de práctica y aula de lección | Retiradas (Sprint 1B) | eran demostraciones con contenido fijo en el código; se retiraron para que nadie confunda un ejemplo con datos reales |
 
 ## Lógica reutilizable (con pruebas)
 

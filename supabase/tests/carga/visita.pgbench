@@ -1,0 +1,3 @@
+-- Una visita completa de estudiante en un solo viaje (ver public.carga_visita en sembrar.sql).
+\set sid random(1,100)
+select public.carga_visita(:sid);

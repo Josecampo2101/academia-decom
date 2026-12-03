@@ -50,3 +50,43 @@ export async function loadStudentProgress(
     enrollments: enrollments ?? [],
   });
 }
+
+/**
+ * Guarda las insignias que la persona ya merece (la base verifica el progreso real) y devuelve
+ * la fecha de obtención de cada una: { idDeInsignia: fechaIso }.
+ * Es "mejor esfuerzo": si la base todavía no tiene esta función o falla, devuelve {} y la pantalla
+ * sigue mostrando las insignias calculadas, como hasta ahora.
+ */
+export async function syncAndLoadEarnedBadges(
+  supabase: Supabase,
+  userId: string,
+): Promise<Record<string, string>> {
+  // Los tipos generados aún no incluyen la tabla/función de T29 (migración pendiente): tipado suelto local.
+  type LooseClient = {
+    rpc: (fn: string) => PromiseLike<{ error: unknown }>;
+    from: (table: string) => {
+      select: (cols: string) => {
+        eq: (
+          col: string,
+          value: string,
+        ) => PromiseLike<{
+          data: Array<{ badge_id: string; earned_at: string }> | null;
+          error: unknown;
+        }>;
+      };
+    };
+  };
+  const loose = supabase as unknown as LooseClient;
+  try {
+    const { error: syncError } = await loose.rpc("sync_my_badges");
+    if (syncError) return {};
+    const { data, error } = await loose
+      .from("student_badges")
+      .select("badge_id,earned_at")
+      .eq("user_id", userId);
+    if (error) return {};
+    return Object.fromEntries((data ?? []).map((row) => [row.badge_id, row.earned_at]));
+  } catch {
+    return {};
+  }
+}

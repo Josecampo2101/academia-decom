@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
+import {
+  allowedDestinations,
+  confirmTransferText,
+  transferSuccessMessage,
+} from "@/lib/academic/transfer-rules.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -301,9 +307,7 @@ export default function ReubicacionesPage() {
     } catch (error) {
       console.error("Error buscando creyentes:", error);
 
-      setErrorMessage(
-        error instanceof Error ? error.message : "No fue posible realizar la búsqueda.",
-      );
+      setErrorMessage(friendlyError(error, "No fue posible realizar la búsqueda."));
     } finally {
       setSearching(false);
     }
@@ -342,18 +346,16 @@ export default function ReubicacionesPage() {
       return;
     }
 
-    const destination = destinations.find((item) => item.id === destinationId);
+    const destination = allowedDestinations(destinations, selected, isNationalAdmin).find(
+      (item) => item.id === destinationId,
+    );
 
     if (!destination) {
       setErrorMessage("La congregación seleccionada no es válida.");
       return;
     }
 
-    const confirmed = window.confirm(
-      `¿Confirmas el traslado de ${selected.full_name ?? "este creyente"}?\n\n` +
-        `Origen: ${selected.congregation_name} (${selected.district_name})\n` +
-        `Destino: ${destination.name} (${destination.district_name})`,
-    );
+    const confirmed = window.confirm(confirmTransferText(selected, destination));
 
     if (!confirmed) return;
 
@@ -370,7 +372,8 @@ export default function ReubicacionesPage() {
 
       if (error) throw error;
 
-      setSuccessMessage(`Traslado realizado correctamente. Número de operación: ${data}`);
+      void data;
+      setSuccessMessage(transferSuccessMessage(selected, destination));
 
       setSelected(null);
       setDestinationId("");
@@ -383,9 +386,7 @@ export default function ReubicacionesPage() {
     } catch (error) {
       console.error("Error realizando traslado:", error);
 
-      setErrorMessage(
-        error instanceof Error ? error.message : "No fue posible completar el traslado.",
-      );
+      setErrorMessage(friendlyError(error, "No fue posible completar el traslado."));
     } finally {
       setTransferring(false);
     }
@@ -409,9 +410,7 @@ export default function ReubicacionesPage() {
     } catch (error) {
       console.error("Error cargando historial:", error);
 
-      setErrorMessage(
-        error instanceof Error ? error.message : "No fue posible cargar el historial de traslados.",
-      );
+      setErrorMessage(friendlyError(error, "No fue posible cargar el historial de traslados."));
     } finally {
       setLoadingHistory(false);
     }
@@ -438,9 +437,7 @@ export default function ReubicacionesPage() {
       console.error("Error cargando revisiones:", error);
 
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "No fue posible cargar las revisiones de responsabilidades.",
+        friendlyError(error, "No fue posible cargar las revisiones de responsabilidades."),
       );
     } finally {
       setLoadingReviews(false);
@@ -483,9 +480,7 @@ export default function ReubicacionesPage() {
     } catch (error) {
       console.error("Error resolviendo revisión:", error);
 
-      setErrorMessage(
-        error instanceof Error ? error.message : "No fue posible resolver la revisión.",
-      );
+      setErrorMessage(friendlyError(error, "No fue posible resolver la revisión."));
     } finally {
       setResolvingReviewId("");
     }
@@ -519,9 +514,7 @@ export default function ReubicacionesPage() {
   // ESTADOS DE CARGA
   // =========================================================
 
-  const filteredDestinations = destinations.filter(
-    (destination) => destination.id !== selected?.congregation_id,
-  );
+  const filteredDestinations = allowedDestinations(destinations, selected, isNationalAdmin);
 
   if (loading) {
     return (
@@ -685,6 +678,7 @@ export default function ReubicacionesPage() {
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
+                  aria-label="Buscar por nombre o teléfono"
                   placeholder="Nombre o número de teléfono..."
                   className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-foreground outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900"
                 />

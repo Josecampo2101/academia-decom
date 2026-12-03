@@ -1,6 +1,6 @@
 -- Allow tutors and district leadership to read draft curriculum records for lesson planning.
 alter table public.lesson_materials add column if not exists content text;
-drop constraint if exists lesson_materials_source_check on public.lesson_materials;
+alter table public.lesson_materials drop constraint if exists lesson_materials_source_check;
 alter table public.lesson_materials add constraint lesson_materials_source_check check (
  (storage_path is not null and external_url is null and content is null)
  or (storage_path is null and external_url is not null and content is null)

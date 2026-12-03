@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -156,7 +157,7 @@ export default function AcademicActivitiesAdminPage() {
         })) as Activity[],
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible consultar el catálogo.");
+      setError(friendlyError(e, "No fue posible consultar el catálogo."));
     } finally {
       setLoading(false);
     }
@@ -344,6 +345,11 @@ export default function AcademicActivitiesAdminPage() {
         updated_at: new Date().toISOString(),
       };
       let id = editing;
+      // Copia de la rúbrica anterior: si al guardar la nueva algo falla, se restaura.
+      const previousCriteria = editing
+        ? (activities.find((a) => a.id === editing)?.criteria ?? [])
+        : [];
+      let replacedCriteria = false;
       if (editing) {
         const { error } = await supabase
           .from("academic_activities")
@@ -356,6 +362,7 @@ export default function AcademicActivitiesAdminPage() {
           .delete()
           .eq("activity_id", editing);
         if (de) throw de;
+        replacedCriteria = true;
       } else {
         const { data, error } = await supabase
           .from("academic_activities")
@@ -377,7 +384,21 @@ export default function AcademicActivitiesAdminPage() {
           sort_order: x.sort_order,
         })),
       );
-      if (re) throw re;
+      if (re) {
+        if (replacedCriteria && previousCriteria.length) {
+          await supabase.from("academic_activity_rubric_criteria").insert(
+            previousCriteria.map((x, i) => ({
+              activity_id: activityId,
+              district_id: l.district_id,
+              title: x.title,
+              description: x.description || null,
+              max_points: Number(x.max_points),
+              sort_order: i,
+            })),
+          );
+        }
+        throw re;
+      }
       setOpen(false);
       setNotice(
         editing
@@ -386,7 +407,7 @@ export default function AcademicActivitiesAdminPage() {
       );
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible guardar.");
+      setError(friendlyError(e, "No fue posible guardar."));
     } finally {
       setSaving(false);
     }
@@ -422,13 +443,13 @@ export default function AcademicActivitiesAdminPage() {
       });
       if (pe) throw pe;
       setNotice(
-        "Actividad publicada de forma transaccional. Asignaciones nuevas: " +
+        "Actividad publicada y asignada a " +
           (count ?? 0) +
-          ". Si la operación fallaba, la publicación y las asignaciones se revertían juntas.",
+          " matrícula(s) activa(s) de este momento. Quienes se matriculen después no la reciben automáticamente.",
       );
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible publicar.");
+      setError(friendlyError(e, "No fue posible publicar."));
       await load();
     } finally {
       setSaving(false);
@@ -446,7 +467,7 @@ export default function AcademicActivitiesAdminPage() {
       setNotice("Actividad archivada.");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible archivar.");
+      setError(friendlyError(e, "No fue posible archivar."));
     } finally {
       setSaving(false);
     }
@@ -545,6 +566,7 @@ export default function AcademicActivitiesAdminPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Buscar actividad, curso o lección"
               placeholder="Buscar actividad, curso o lección..."
               className="rounded-xl border border-line px-3 py-3 text-sm"
             />

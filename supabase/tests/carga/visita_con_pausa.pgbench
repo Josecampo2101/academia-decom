@@ -1,0 +1,4 @@
+-- Estudiante real: hace una visita y "piensa" 10 s antes de la siguiente (el tiempo de pensar se resta al medir).
+\set sid random(1,100)
+select public.carga_visita(:sid);
+\sleep 10 s

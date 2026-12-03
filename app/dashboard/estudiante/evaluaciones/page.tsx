@@ -1,6 +1,7 @@
 "use client";
 
 import { StatusScreen } from "@/components/ui/StatusScreen";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { Spinner } from "@/components/ui/Spinner";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -129,9 +130,7 @@ export default function StudentAssessmentsPage() {
       } catch (error) {
         console.error("No fue posible cargar las evaluaciones:", error);
         if (active) {
-          setNotice(
-            error instanceof Error ? error.message : "No fue posible cargar las evaluaciones.",
-          );
+          setNotice(friendlyError(error, "No fue posible cargar las evaluaciones."));
           setAccess("error");
         }
       }

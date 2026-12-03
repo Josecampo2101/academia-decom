@@ -1,7 +1,16 @@
 "use client";
 
 import { Spinner } from "@/components/ui/Spinner";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  attemptsLeft,
+  findOpenAttempt,
+  formatClock,
+  parseStartResult,
+  parseSubmitResult,
+  remainingSeconds,
+} from "@/lib/academic/assessment-attempt.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/supabase/database.types";
@@ -30,7 +39,8 @@ type Attempt = {
   score_percent: number | null;
   passed: boolean | null;
   manual_pending: number;
-  submitted_at: string;
+  submitted_at: string | null;
+  expires_at: string | null;
 };
 
 export default function StudentAssessmentAttemptClient({ assessmentId }: { assessmentId: string }) {
@@ -44,6 +54,22 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
   const [result, setResult] = useState<Attempt | null>(null);
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  // Intento en curso (lo crea la base al pulsar «Comenzar»; allí también se fija el tiempo).
+  const [openAttempt, setOpenAttempt] = useState<{
+    id: string;
+    number: number | null;
+    expiresAt: string | null;
+  } | null>(null);
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    const first = window.setTimeout(() => setNow(Date.now()), 0);
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -78,20 +104,31 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
             .order("sort_order"),
           supabase
             .from("academic_assessment_attempts")
-            .select("id,attempt_number,status,score_percent,passed,manual_pending,submitted_at")
+            .select(
+              "id,attempt_number,status,score_percent,passed,manual_pending,submitted_at,expires_at",
+            )
             .eq("assessment_id", assessmentId)
             .eq("user_id", user.id)
-            .order("submitted_at", { ascending: false }),
+            .order("attempt_number", { ascending: false }),
         ]);
         if (questionResult.error) throw questionResult.error;
         if (attemptResult.error) throw attemptResult.error;
         if (!active) return;
         setAssessment(exam as Assessment);
         setQuestions((questionResult.data ?? []) as Question[]);
-        setAttempts((attemptResult.data ?? []) as Attempt[]);
+        const loadedAttempts = (attemptResult.data ?? []) as Attempt[];
+        setAttempts(loadedAttempts);
+        // Si dejó un intento abierto y vigente, se retoma (el tiempo sigue corriendo en la base).
+        const resumed = findOpenAttempt(loadedAttempts, Date.now());
+        if (resumed) {
+          setOpenAttempt({
+            id: resumed.id,
+            number: resumed.attempt_number,
+            expiresAt: resumed.expires_at,
+          });
+        }
       } catch (error) {
-        if (active)
-          setNotice(error instanceof Error ? error.message : "No fue posible abrir la evaluación.");
+        if (active) setNotice(friendlyError(error, "No fue posible abrir la evaluación."));
       } finally {
         if (active) setLoading(false);
       }
@@ -120,9 +157,52 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
     });
   }
 
+  async function startAttempt() {
+    if (!assessment || saving) return;
+    setSaving(true);
+    setNotice("");
+    const { data, error } = await supabase.rpc("start_academic_assessment_attempt", {
+      p_assessment_id: assessment.id,
+    });
+    setSaving(false);
+    if (error) {
+      setNotice(friendlyError(error, "No fue posible comenzar el intento."));
+      return;
+    }
+    const started = parseStartResult(data);
+    if (started.kind === "max_attempts") {
+      setNotice("Ya usaste todos los intentos permitidos de esta evaluación.");
+      return;
+    }
+    if (started.kind !== "started") {
+      setNotice("No fue posible comenzar el intento. Recarga la página e intenta de nuevo.");
+      return;
+    }
+    setAnswers({});
+    setResult(null);
+    setAttempts((current) => [
+      {
+        id: started.attemptId,
+        attempt_number: started.attemptNumber ?? current.length + 1,
+        status: "in_progress",
+        score_percent: null,
+        passed: null,
+        manual_pending: 0,
+        submitted_at: null,
+        expires_at: started.expiresAt,
+      },
+      ...current,
+    ]);
+    setOpenAttempt({
+      id: started.attemptId,
+      number: started.attemptNumber,
+      expiresAt: started.expiresAt,
+    });
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!assessment || !questions.length) return;
+    if (!assessment || !questions.length || !openAttempt) return;
     const missing = questions.filter((question) => {
       const answer = answers[question.id];
       return Array.isArray(answer)
@@ -136,7 +216,7 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
     setSaving(true);
     setNotice("");
     const { data, error } = await supabase.rpc("submit_academic_assessment", {
-      p_assessment_id: assessment.id,
+      p_attempt_id: openAttempt.id,
       p_answers: Object.fromEntries(
         Object.entries(answers).map(([questionId, answer]) => [
           questionId,
@@ -148,37 +228,52 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
     });
     setSaving(false);
     if (error) {
-      setNotice(error.message);
+      setNotice(friendlyError(error, "No fue posible completar la acción."));
       return;
     }
-    const payload = data as {
-      attempt_id: string;
-      attempt_number: number;
-      status: string;
-      score_percent: number | null;
-      passed: boolean | null;
-      manual_pending: number;
-    };
+    const outcome = parseSubmitResult(data);
+    if (outcome.kind === "expired") {
+      // El tiempo se acabó antes de enviar: la base cerró el intento sin calificarlo.
+      setOpenAttempt(null);
+      setAnswers({});
+      setAttempts((current) =>
+        current.map((a) => (a.id === openAttempt.id ? { ...a, status: "expired" } : a)),
+      );
+      setNotice(
+        "Se acabó el tiempo y este intento se cerró sin calificar. Si te quedan intentos, puedes comenzar otro.",
+      );
+      return;
+    }
+    if (outcome.kind === "error") {
+      setNotice("No fue posible leer el resultado. Recarga la página para ver tu intento.");
+      return;
+    }
     const next: Attempt = {
-      id: payload.attempt_id,
-      attempt_number: payload.attempt_number,
-      status: payload.status,
-      score_percent: payload.score_percent,
-      passed: payload.passed,
-      manual_pending: payload.manual_pending,
+      id: outcome.attemptId,
+      attempt_number: outcome.attemptNumber,
+      status: outcome.kind,
+      score_percent: outcome.kind === "graded" ? outcome.score : null,
+      passed: outcome.kind === "graded" ? outcome.passed : null,
+      manual_pending: outcome.kind === "review_pending" ? outcome.pending : 0,
       submitted_at: new Date().toISOString(),
+      expires_at: null,
     };
     setResult(next);
-    setAttempts((current) => [next, ...current]);
+    setOpenAttempt(null);
+    setAttempts((current) => [next, ...current.filter((a) => a.id !== next.id)]);
     setAnswers({});
     setNotice(
-      payload.status === "review_pending"
+      outcome.kind === "review_pending"
         ? "Tu evaluación fue enviada. Las respuestas cortas están pendientes de revisión del tutor."
-        : payload.passed
+        : outcome.passed
           ? "¡Evaluación aprobada! El sistema ha actualizado tu progreso y, si era el examen final, ha habilitado el siguiente curso publicado."
           : "Intento calificado. Revisa tu resultado y consulta las indicaciones del tutor antes de volver a intentarlo.",
     );
   }
+
+  const secondsLeft = openAttempt ? remainingSeconds(openAttempt.expiresAt, now) : null;
+  const timeIsUp = secondsLeft === 0;
+  const triesLeft = assessment ? attemptsLeft(assessment.max_attempts, attempts) : null;
 
   const answered = questions.filter((question) => {
     const answer = answers[question.id];
@@ -253,14 +348,54 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
                   </p>
                 )}
                 <button
-                  onClick={() => setResult(null)}
+                  onClick={() => router.push("/dashboard/estudiante/evaluaciones")}
                   className="mt-5 rounded-xl bg-decom-blue px-4 py-3 text-xs font-bold text-white"
                 >
                   Volver a mis evaluaciones
                 </button>
               </section>
+            ) : !openAttempt ? (
+              <section className="rounded-3xl border border-line bg-surface p-6">
+                <h2 className="text-lg font-bold">Antes de comenzar</h2>
+                <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-fg">
+                  <li>
+                    Al pulsar «Comenzar» se crea tu intento
+                    {assessment.time_limit_minutes
+                      ? ` y empieza a correr el tiempo (${assessment.time_limit_minutes} min), aunque cierres la página`
+                      : ""}
+                    .
+                  </li>
+                  {triesLeft !== null && (
+                    <li>Intentos que te quedan: {triesLeft}. Un intento vencido también cuenta.</li>
+                  )}
+                  <li>Debes responder todas las preguntas antes de enviar.</li>
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => void startAttempt()}
+                  disabled={saving || questions.length === 0 || triesLeft === 0}
+                  className="mt-5 rounded-xl bg-decom-blue px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  {saving
+                    ? "Preparando..."
+                    : triesLeft === 0
+                      ? "Sin intentos disponibles"
+                      : "Comenzar intento"}
+                </button>
+              </section>
             ) : (
               <form onSubmit={submit} className="space-y-4">
+                {secondsLeft !== null && (
+                  <div
+                    role="timer"
+                    aria-live="off"
+                    className={`rounded-xl border px-4 py-3 text-sm font-bold ${timeIsUp ? "border-red-200 bg-red-50 text-red-700" : "border-line bg-surface"}`}
+                  >
+                    {timeIsUp
+                      ? "Se acabó el tiempo. Pulsa «Enviar evaluación» para cerrar el intento."
+                      : `Tiempo restante: ${formatClock(secondsLeft)}`}
+                  </div>
+                )}
                 <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3 text-xs">
                   <span className="font-semibold">Progreso de respuestas</span>
                   <span className="tabular-nums text-muted-fg">
@@ -350,14 +485,22 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
                     >
                       <span>
                         Intento {attempt.attempt_number} ·{" "}
-                        {attempt.status === "review_pending"
-                          ? "En revisión"
-                          : attempt.passed
-                            ? "Aprobado"
-                            : "Calificado"}
+                        {attempt.status === "in_progress"
+                          ? "En curso"
+                          : attempt.status === "expired"
+                            ? "Vencido"
+                            : attempt.status === "review_pending"
+                              ? "En revisión"
+                              : attempt.passed
+                                ? "Aprobado"
+                                : "Calificado"}
                       </span>
                       <span className="font-semibold">
-                        {attempt.score_percent === null ? "Pendiente" : `${attempt.score_percent}%`}
+                        {attempt.score_percent === null
+                          ? attempt.status === "expired"
+                            ? "Sin nota"
+                            : "Pendiente"
+                          : `${attempt.score_percent}%`}
                       </span>
                     </div>
                   ))}

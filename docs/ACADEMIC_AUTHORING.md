@@ -160,7 +160,7 @@ Límites:
 
 ## Intentos de evaluaciones del estudiante (prototipo local)
 
-Ruta: `/dashboard/estudiante/evaluaciones/practica`.
+Estado: la pantalla de práctica (`/dashboard/estudiante/evaluaciones/practica`) fue retirada en el Sprint 1B por ser una demostración; la lógica de intentos se conserva en `lib/academic/` hasta decidir su uso real (tarea T22).
 
 - Cada envío crea un intento con identificador, fecha/hora, respuestas y resultado por pregunta.
 - Los intentos se almacenan en `localStorage`, separados por usuario y evaluación; se recuperan al volver a abrir la práctica.

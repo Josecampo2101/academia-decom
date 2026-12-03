@@ -1,8 +1,9 @@
+
 create or replace function private.reopen_academic_activity_submission(p_submission_id uuid)
 returns void
 language plpgsql
 security definer
-set search_path to ''
+set search_path = ''
 as $function$
 declare
   v_submission public.academic_activity_submissions%rowtype;
@@ -74,15 +75,16 @@ begin
 end;
 $function$;
 
+revoke all on function private.reopen_academic_activity_submission(uuid) from public, anon;
+grant execute on function private.reopen_academic_activity_submission(uuid) to authenticated;
+
 create or replace function public.reopen_academic_activity_submission(p_submission_id uuid)
 returns void
 language sql
-set search_path to ''
+set search_path = ''
 as $function$
   select private.reopen_academic_activity_submission(p_submission_id);
 $function$;
 
-revoke all on function private.reopen_academic_activity_submission(uuid) from public, anon;
-grant execute on function private.reopen_academic_activity_submission(uuid) to authenticated;
 revoke all on function public.reopen_academic_activity_submission(uuid) from public, anon;
 grant execute on function public.reopen_academic_activity_submission(uuid) to authenticated;

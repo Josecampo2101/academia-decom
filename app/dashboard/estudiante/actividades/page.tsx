@@ -1,5 +1,6 @@
 "use client";
 import { StatusScreen } from "@/components/ui/StatusScreen";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { Spinner } from "@/components/ui/Spinner";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -90,9 +91,7 @@ export default function StudentActivitiesPage() {
         );
       } catch (cause) {
         console.error("No fue posible cargar las actividades asignadas:", cause);
-        setError(
-          cause instanceof Error ? cause.message : "No fue posible consultar las actividades.",
-        );
+        setError(friendlyError(cause, "No fue posible consultar las actividades."));
       } finally {
         setLoading(false);
       }

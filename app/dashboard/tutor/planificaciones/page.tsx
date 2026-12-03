@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -99,8 +100,7 @@ export default function TutorWorkspacePage() {
         if (districtError) throw districtError;
         setDistricts((districtRows ?? []) as District[]);
       } catch (e) {
-        if (active)
-          setError(e instanceof Error ? e.message : "No fue posible cargar el espacio del tutor.");
+        if (active) setError(friendlyError(e, "No fue posible cargar el espacio del tutor."));
       } finally {
         if (active) setLoading(false);
       }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -200,7 +201,7 @@ export default function RoleWorkspacePage() {
         }
       } catch (e) {
         console.error(e);
-        if (alive) setError(e instanceof Error ? e.message : "No fue posible cargar tu espacio.");
+        if (alive) setError(friendlyError(e, "No fue posible cargar tu espacio."));
       } finally {
         if (alive) setLoading(false);
       }

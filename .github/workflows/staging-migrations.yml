@@ -1,0 +1,71 @@
+# Aplica baseline + migraciones SOLO al Supabase de STAGING. Se ejecuta a mano (workflow_dispatch).
+# Nunca apunta a producción: el proyecto está fijo y hay una guarda que lo impide.
+name: Staging - aplicar migraciones
+
+on:
+  workflow_dispatch:
+  # También se ejecuta al cambiar el archivo disparador en esta rama (dispatch solo funciona desde la rama principal).
+  push:
+    branches: [sprints-1b-a-12]
+    paths: [".github/staging-trigger.txt"]
+
+permissions:
+  contents: read
+
+env:
+  STAGING_REF: yqkqmetvqbpdpqmnagxp
+  PRODUCTION_REF: mfnavhfgjqlscjhuxgkj
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Guarda de seguridad (nunca producción)
+        run: |
+          if [ "$STAGING_REF" = "$PRODUCTION_REF" ]; then echo "STAGING_REF apunta a producción. Abortado."; exit 1; fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Preparar carpeta de migraciones (baseline antes, políticas base después)
+        run: |
+          supabase init --force >/dev/null
+          mkdir -p supabase/migrations
+          cp supabase/baseline/01_tablas_base.sql supabase/migrations/20261101000001_baseline_tablas_base.sql
+          cp supabase/baseline/02_funciones_base.sql supabase/migrations/20261101000002_baseline_funciones_base.sql
+          cp supabase/baseline/02b_rpc_legado_y_roles.sql supabase/migrations/20261101000003_baseline_rpc_legado_y_roles.sql
+          if [ -f supabase/baseline/03_funciones_ingreso_traslados.sql ]; then cp supabase/baseline/03_funciones_ingreso_traslados.sql supabase/migrations/20261231000001_baseline_funciones_ingreso_traslados.sql; fi
+          if [ -f supabase/baseline/04_politicas_y_permisos_base.sql ]; then cp supabase/baseline/04_politicas_y_permisos_base.sql supabase/migrations/20261231000002_baseline_politicas_y_permisos_base.sql; fi
+          if [ -f supabase/baseline/05_alineacion_funciones_con_produccion.sql ]; then cp supabase/baseline/05_alineacion_funciones_con_produccion.sql supabase/migrations/20261231000003_baseline_alineacion_funciones.sql; fi
+          for f in supabase/pending/*.sql; do [ -f "$f" ] && cp "$f" "supabase/migrations/$(basename "$f")"; done
+          ls supabase/migrations | wc -l
+
+      - name: Aplicar migraciones directo a la base de Staging (sin token de cuenta)
+        env:
+          STAGING_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: |
+          # Contraseña codificada para URL; se prueban los dos hosts del pooler de la región (us-west-1).
+          export ENC_PW=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['STAGING_DB_PASSWORD'],safe=''))")
+          ok=0
+          for host in aws-0-us-west-1.pooler.supabase.com aws-1-us-west-1.pooler.supabase.com; do
+            echo "Probando $host"
+            if supabase db push --yes --include-all --db-url "postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres"; then ok=1; break; fi
+          done
+          [ "$ok" = "1" ] || { echo "No se pudo aplicar en ningún host"; exit 1; }
+
+      - name: Pruebas de permisos por rol (fallan si se debilita alguna regla)
+        env:
+          STAGING_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: |
+          # Las pruebas crean sus propios datos dentro de una transacción y la revierten al final.
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          export ENC_PW=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['STAGING_DB_PASSWORD'],safe=''))")
+          ok=0
+          for host in aws-0-us-west-1.pooler.supabase.com aws-1-us-west-1.pooler.supabase.com; do
+            if psql "postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/permissions.sql \
+              && psql "postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/flujo_tutor.sql; then ok=1; break; fi
+          done
+          [ "$ok" = "1" ] || { echo "Las pruebas de permisos fallaron o no pudieron ejecutarse"; exit 1; }

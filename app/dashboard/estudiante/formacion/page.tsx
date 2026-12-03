@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -178,8 +179,7 @@ export default function FormationPage() {
         setLessons((lessonRows ?? []) as Lesson[]);
         setProgress((progressRows ?? []) as Progress[]);
       } catch (e) {
-        if (active)
-          setError(e instanceof Error ? e.message : "No fue posible cargar tu formación.");
+        if (active) setError(friendlyError(e, "No fue posible cargar tu formación."));
       } finally {
         if (active) setLoading(false);
       }
@@ -207,7 +207,7 @@ export default function FormationPage() {
     if (selectedLessonId)
       void Promise.resolve()
         .then(() => loadMaterials(selectedLessonId))
-        .catch((e) => setError(e.message));
+        .catch((e) => setError(friendlyError(e, "No fue posible completar la acción.")));
   }, [selectedLessonId, loadMaterials]);
 
   async function completeLesson() {
@@ -237,7 +237,7 @@ export default function FormationPage() {
         data as Progress,
       ]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar el avance.");
+      setError(friendlyError(e, "No se pudo guardar el avance."));
     } finally {
       setBusy(false);
     }
@@ -254,7 +254,7 @@ export default function FormationPage() {
         .from("academic-lesson-materials")
         .createSignedUrl(item.storage_path, 300);
       if (urlError) {
-        setError(urlError.message);
+        setError(friendlyError(urlError, "No fue posible completar la acción."));
         return;
       }
       const anchor = document.createElement("a");

@@ -6,12 +6,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
+  ScrollText,
   Award,
   BookOpen,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   Clock3,
+  CircleHelp,
   Home,
   Library,
   LogOut,
@@ -67,6 +69,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
   Library,
   Mail,
   ArrowLeftRight,
+  ScrollText,
 };
 
 type RoleRow = { role_key: string; name: string };
@@ -184,6 +187,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           data: { user },
         } = await supabase.auth.getUser();
         if (!active || !user) return;
+
+        // T34: registra la entrada del día (una vez por sesión del navegador; si la base aún no tiene la función, se ignora).
+        try {
+          if (sessionStorage.getItem("decom-access-logged") !== user.id) {
+            const loose = supabase as unknown as {
+              rpc: (fn: string) => PromiseLike<{ error: unknown }>;
+            };
+            const { error: accessError } = await loose.rpc("record_my_access");
+            if (!accessError) sessionStorage.setItem("decom-access-logged", user.id);
+          }
+        } catch {
+          // Es una medición opcional: nunca debe afectar al panel.
+        }
 
         const { data: profile } = await supabase
           .from("profiles")
@@ -388,6 +404,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-line-soft p-4">
+          <Link
+            href="/dashboard/ayuda"
+            onClick={closeMobile}
+            title="Ayuda"
+            aria-current={isActivePath(pathname, "/dashboard/ayuda") ? "page" : undefined}
+            className={`${itemBase} mb-3 ${isActivePath(pathname, "/dashboard/ayuda") ? itemActive : itemIdle}`}
+          >
+            <CircleHelp className="h-5 w-5 shrink-0" aria-hidden="true" />
+            {label("Ayuda")}
+          </Link>
           <div className={collapsed ? "lg:hidden" : ""}>
             <p className="truncate text-xs text-muted-fg">Sesión iniciada como</p>
             <p className="mt-1 truncate text-sm font-semibold">{displayName || "…"}</p>

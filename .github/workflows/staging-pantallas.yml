@@ -1,0 +1,100 @@
+# Prueba de pantallas con navegador (T52) SOLO contra Staging: siembra cuentas de prueba, levanta la app,
+# recorre el flujo estudiante ↔ tutor con Playwright y borra los datos. Nunca apunta a producción.
+name: Staging - prueba de pantallas
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [sprints-1b-a-12]
+    paths: [".github/pantallas-trigger.txt"]
+
+permissions:
+  contents: read
+
+env:
+  STAGING_REF: yqkqmetvqbpdpqmnagxp
+  PRODUCTION_REF: mfnavhfgjqlscjhuxgkj
+
+jobs:
+  pantallas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # La clave publicable es pública por diseño (va en el navegador de cualquier visitante).
+      NEXT_PUBLIC_SUPABASE_URL: https://yqkqmetvqbpdpqmnagxp.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_sIdxDDzcgoOYiuMiFmeX2Q_xdtI5e28
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Guarda de seguridad (nunca producción)
+        run: |
+          if [ "$STAGING_REF" = "$PRODUCTION_REF" ]; then echo "STAGING_REF apunta a producción. Abortado."; exit 1; fi
+          case "$NEXT_PUBLIC_SUPABASE_URL" in *"$PRODUCTION_REF"*) echo "La URL apunta a producción. Abortado."; exit 1;; esac
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias y navegador
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+
+      - name: Preparar conexión a Staging
+        env:
+          STAGING_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: |
+          ENC_PW=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['STAGING_DB_PASSWORD'],safe=''))")
+          for host in aws-0-us-west-1.pooler.supabase.com aws-1-us-west-1.pooler.supabase.com; do
+            if psql "postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres" -c "select 1" >/dev/null 2>&1; then
+              echo "SESSION_URL=postgresql://postgres.${STAGING_REF}:${ENC_PW}@${host}:5432/postgres" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "No se pudo conectar"; exit 1
+
+      - name: Sembrar cuentas de prueba (contraseña aleatoria, solo vive en esta corrida)
+        run: |
+          PW="Pt-$(openssl rand -hex 12)"
+          echo "::add-mask::$PW"
+          echo "E2E_PASSWORD=$PW" >> "$GITHUB_ENV"
+          psql "$SESSION_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pantallas/limpiar.sql
+          psql "$SESSION_URL" -v ON_ERROR_STOP=1 -v "pw=$PW" -f supabase/tests/pantallas/sembrar.sql
+
+      - name: Compilar y levantar la app
+        run: |
+          npm run build
+          nohup npm run start > servidor.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://localhost:3000/ >/dev/null && exit 0; sleep 2; done
+          cat servidor.log; exit 1
+
+      - name: Probar pantallas
+        run: npx playwright test
+
+      - name: Recorrido de análisis como estudiante (informe en el registro)
+        if: always()
+        continue-on-error: true
+        env:
+          E2E_RECORRIDO: "1"
+        run: |
+          for rol in estudiante tutor coordinador; do
+            E2E_ROL=$rol npx playwright test e2e/recorrido.spec.ts || true
+          done
+
+      - name: Subir capturas y reporte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pantallas-capturas
+          path: |
+            test-results
+            playwright-report
+            servidor.log
+          retention-days: 14
+
+      - name: Borrar datos de prueba
+        if: always()
+        run: psql "$SESSION_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pantallas/limpiar.sql

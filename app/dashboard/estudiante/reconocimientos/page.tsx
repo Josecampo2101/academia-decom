@@ -17,7 +17,7 @@ import {
   summarizeRecognitions,
 } from "@/lib/recognitions/engine.mjs";
 import type { BadgeCategory, EvaluatedBadge, StudentProgress } from "@/lib/recognitions/engine.mjs";
-import { loadStudentProgress } from "@/lib/recognitions/progress";
+import { loadStudentProgress, syncAndLoadEarnedBadges } from "@/lib/recognitions/progress";
 import { createClient } from "@/lib/supabase/client";
 
 type AccessState = "checking" | "allowed" | "denied" | "error";
@@ -37,6 +37,7 @@ export default function StudentAchievementsPage() {
   const [demo, setDemo] = useState(false);
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [earnedAt, setEarnedAt] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let active = true;
@@ -79,6 +80,9 @@ export default function StudentAchievementsPage() {
         try {
           const progress = await loadStudentProgress(supabase, user.id);
           if (active) setProgressState({ status: "ready", progress });
+          // Guarda las insignias merecidas y trae sus fechas (no bloquea la pantalla si falla).
+          const saved = await syncAndLoadEarnedBadges(supabase, user.id);
+          if (active) setEarnedAt(saved);
         } catch (error) {
           console.error("No fue posible cargar el progreso para las insignias:", error);
           if (active) setProgressState({ status: "error" });
@@ -402,7 +406,16 @@ export default function StudentAchievementsPage() {
             </div>
             <p className="mt-2 text-xs font-semibold">
               {selected.earned
-                ? `Obtenida · +${selected.points} puntos`
+                ? `Obtenida${
+                    !demo && earnedAt[selected.id]
+                      ? ` el ${new Date(earnedAt[selected.id]).toLocaleDateString("es-CO", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                          timeZone: "America/Bogota",
+                        })}`
+                      : ""
+                  } · +${selected.points} puntos`
                 : `${progressText(selected)} · valdrá ${selected.points} puntos`}
             </p>
           </div>

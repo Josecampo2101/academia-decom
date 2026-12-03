@@ -1,0 +1,160 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Flujo de punta a punta con navegador (T15-T19): el estudiante entrega, el tutor pide ajustes,
+// el estudiante corrige y reenvía, el tutor califica y el estudiante ve la nota.
+// Usa solo las cuentas @pantallas.test que siembra supabase/tests/pantallas/sembrar.sql en Staging.
+const PASSWORD = process.env.E2E_PASSWORD ?? "";
+const ACTIVITY = "Actividad de pantallas";
+
+async function login(page: Page, who: "estudiante" | "tutor" | "coordinador") {
+  await page.goto("/");
+  await page.locator("#email").fill(`${who}@pantallas.test`);
+  await page.locator("#password").fill(PASSWORD);
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL(/\/dashboard/, { timeout: 45_000 });
+}
+
+// Una pantalla "sana" no muestra la página de error de la app.
+async function expectHealthy(page: Page) {
+  await expect(page.getByText(/Algo salió mal|Application error/i)).toHaveCount(0);
+  await expect(page.locator("h1").first()).toBeVisible();
+}
+
+// Si una prueba falla, imprime en el registro el texto visible de la pantalla (las capturas no se pueden bajar desde el CI).
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const text = await page
+    .locator("body")
+    .innerText()
+    .catch(() => "(sin texto)");
+  console.log(
+    `\n--- Pantalla al fallar: ${testInfo.title} (${page.url()}) ---\n${text.slice(0, 1800)}\n---`,
+  );
+});
+
+test.describe.serial("Flujo estudiante ↔ tutor", () => {
+  test("el estudiante entra y recorre sus pantallas", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await login(page, "estudiante");
+    for (const path of [
+      "/dashboard/estudiante",
+      "/dashboard/estudiante/actividades",
+      "/dashboard/estudiante/formacion",
+      "/dashboard/estudiante/reconocimientos",
+      "/dashboard/estudiante/seguimiento",
+    ]) {
+      await page.goto(path);
+      await expectHealthy(page);
+    }
+  });
+
+  test("el estudiante entrega la actividad", async ({ page }) => {
+    await login(page, "estudiante");
+    await page.goto("/dashboard/estudiante/actividades");
+    await expect(page.getByText(ACTIVITY).first()).toBeVisible();
+    await page
+      .getByRole("button", { name: /Ver actividad/ })
+      .first()
+      .click();
+    await page.locator("#activity-answer").fill("Primera respuesta de la prueba de pantallas.");
+    await page.getByRole("button", { name: "Enviar al tutor" }).click();
+    await expect(
+      page.getByText(/fue enviada al tutor|pendiente de revisión/i).first(),
+    ).toBeVisible();
+  });
+
+  test("el tutor ve la entrega y pide ajustes", async ({ page }) => {
+    await login(page, "tutor");
+    await page.goto("/dashboard/tutor/calificaciones");
+    await expectHealthy(page);
+    await page
+      .getByRole("button", { name: new RegExp(ACTIVITY) })
+      .first()
+      .click();
+    await page.getByPlaceholder(/Describe los logros/).fill("Falta detalle, amplía la respuesta.");
+    await page.getByRole("button", { name: "Solicitar ajustes" }).click();
+    await page.getByRole("button", { name: "Enviar solicitud de ajustes" }).click();
+    // Se espera el aviso de la pantalla: sin él la prueba podía terminar antes de que se guardara.
+    await expect(page.getByText(/Se solicitaron ajustes/).first()).toBeVisible();
+  });
+
+  test("el estudiante ve el comentario, corrige y reenvía", async ({ page }) => {
+    await login(page, "estudiante");
+    await page.goto("/dashboard/estudiante/actividades");
+    await page
+      .getByRole("button", { name: /Corregir entrega/ })
+      .first()
+      .click();
+    await expect(page.getByText(/Falta detalle/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Reabrir y corregir entrega" }).click();
+    await page.locator("#activity-answer").fill("Respuesta corregida y ampliada con más detalle.");
+    await page.getByRole("button", { name: "Enviar al tutor" }).click();
+    await expect(
+      page.getByText(/fue enviada al tutor|pendiente de revisión/i).first(),
+    ).toBeVisible();
+  });
+
+  test("el tutor califica la entrega", async ({ page }) => {
+    await login(page, "tutor");
+    await page.goto("/dashboard/tutor/calificaciones");
+    await page
+      .getByRole("button", { name: new RegExp(ACTIVITY) })
+      .first()
+      .click();
+    await page.getByLabel(/Puntaje obtenido/).fill("85");
+    await page.getByPlaceholder(/Describe los logros/).fill("Buen trabajo");
+    await page.getByRole("button", { name: "Calificar entrega" }).click();
+    await page.getByRole("button", { name: "Guardar calificación" }).click();
+    await expect(page.getByText(/Calificación guardada/).first()).toBeVisible();
+  });
+
+  test("el estudiante ve su nota y el comentario", async ({ page }) => {
+    await login(page, "estudiante");
+    await page.goto("/dashboard/estudiante/actividades");
+    await page
+      .getByRole("button", { name: /Ver resultado/ })
+      .first()
+      .click();
+    await expect(page.getByText(/85 \/ 100 puntos/)).toBeVisible();
+    await expect(page.getByText(/Buen trabajo/).first()).toBeVisible();
+  });
+
+  test("el estudiante ve sus reconocimientos tras la entrega", async ({ page }) => {
+    await login(page, "estudiante");
+    await page.goto("/dashboard/estudiante/reconocimientos");
+    await expectHealthy(page);
+  });
+});
+
+test("el estudiante no ve las pantallas de gestión (guardia del servidor, T54)", async ({
+  page,
+}) => {
+  test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+  await login(page, "estudiante");
+  for (const path of [
+    "/dashboard/matriculas",
+    "/dashboard/invitaciones",
+    "/dashboard/reubicaciones",
+    "/dashboard/planificador",
+    "/dashboard/revision-academica",
+  ]) {
+    await page.goto(path);
+    // Redirige en el servidor: nunca se alcanza a pintar la interfaz de gestión.
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByRole("button", { name: /Asignar curso|Nuevo traslado/ })).toHaveCount(0);
+  }
+});
+
+test("el coordinador recorre sus pantallas", async ({ page }) => {
+  test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+  await login(page, "coordinador");
+  for (const path of [
+    "/dashboard",
+    "/dashboard/reportes",
+    "/dashboard/administracion/registro",
+    "/dashboard/invitaciones",
+  ]) {
+    await page.goto(path);
+    await expectHealthy(page);
+  }
+});

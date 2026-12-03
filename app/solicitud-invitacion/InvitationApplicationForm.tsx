@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 type InvitationType = "guest" | "decom_member";
@@ -138,7 +139,7 @@ export default function InvitationApplicationForm({ token }: { token: string }) 
         );
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No fue posible validar el enlace.");
+      setMessage(friendlyError(error, "No fue posible validar el enlace."));
     } finally {
       setLoading(false);
       resetCaptcha();
@@ -170,7 +171,7 @@ export default function InvitationApplicationForm({ token }: { token: string }) 
         setMessage(result.message ?? "Tu solicitud fue recibida y está pendiente de aprobación.");
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No fue posible enviar la solicitud.");
+      setMessage(friendlyError(error, "No fue posible enviar la solicitud."));
     } finally {
       setLoading(false);
       resetCaptcha();

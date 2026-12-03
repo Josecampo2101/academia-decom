@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { friendlyError } from "@/lib/errors/friendly-error.mjs";
+import { courseReadiness } from "@/lib/academic/publication-readiness.mjs";
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -295,7 +297,7 @@ export default function AcademicCatalogPage() {
         );
       } catch (error) {
         console.error("Error cargando el catálogo académico:", error);
-        setNotice(error instanceof Error ? error.message : "No fue posible consultar el catálogo.");
+        setNotice(friendlyError(error, "No fue posible consultar el catálogo."));
         setNoticeError(true);
       } finally {
         setLoadingCatalog(false);
@@ -352,7 +354,7 @@ export default function AcademicCatalogPage() {
   function openEdit(nextLevel: Level, item: Program | Course | Module | Lesson) {
     if (item.status !== "draft") {
       setNotice(
-        "Los elementos publicados o archivados están protegidos. Para actualizarlos se debe crear una nueva versión curricular.",
+        "Lo publicado o archivado está protegido y no se puede editar. Si hay un error en contenido ya publicado, avisa a la administración nacional.",
       );
       setNoticeError(true);
       return;
@@ -400,7 +402,7 @@ export default function AcademicCatalogPage() {
       setNotice(`Contenido importado desde ${file.name}. Revisa el texto antes de guardar.`);
       setNoticeError(false);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "No fue posible leer el archivo.");
+      setNotice(friendlyError(error, "No fue posible leer el archivo."));
       setNoticeError(true);
     } finally {
       setImportingLessonFile(false);
@@ -546,7 +548,7 @@ export default function AcademicCatalogPage() {
       );
       setNoticeError(false);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "No fue posible guardar el elemento.");
+      setNotice(friendlyError(error, "No fue posible guardar el elemento."));
       setNoticeError(true);
     } finally {
       setSaving(false);
@@ -558,7 +560,7 @@ export default function AcademicCatalogPage() {
     setSaving(true);
     setNoticeError(false);
     try {
-      let error: { message: string } | null = null;
+      let error: unknown = null;
       if (target === "program") {
         ({ error } = await supabase
           .from("academic_programs")
@@ -586,14 +588,14 @@ export default function AcademicCatalogPage() {
           .eq("id", id)
           .eq("district_id", selectedDistrictId));
       }
-      if (error) throw new Error(error.message);
+      if (error) throw error;
       await loadCatalog(selectedDistrictId);
       setNotice(
         `El estado cambió a ${statusLabel(status).toLocaleLowerCase("es")} y quedó registrado en la auditoría.`,
       );
       setNoticeError(false);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "No fue posible actualizar el estado.");
+      setNotice(friendlyError(error, "No fue posible actualizar el estado."));
       setNoticeError(true);
     } finally {
       setSaving(false);
@@ -843,6 +845,13 @@ export default function AcademicCatalogPage() {
                           {course.description || "Sin descripción"} · {course.modules.length}{" "}
                           módulos
                         </span>
+                        {isNationalAdmin &&
+                          course.status === "draft" &&
+                          !courseReadiness(course).ready && (
+                            <span className="mt-1 block text-[11px] text-amber-700">
+                              {courseReadiness(course).reason}
+                            </span>
+                          )}
                       </button>
                       <div className="flex items-center gap-2">
                         <span
@@ -860,7 +869,8 @@ export default function AcademicCatalogPage() {
                         {isNationalAdmin && course.status === "draft" && (
                           <button
                             type="button"
-                            disabled={saving}
+                            disabled={saving || !courseReadiness(course).ready}
+                            title={courseReadiness(course).reason || undefined}
                             onClick={() => void changeStatus("course", course.id, "published")}
                             className="text-[11px] font-bold text-decom-blue-text disabled:opacity-40"
                           >
