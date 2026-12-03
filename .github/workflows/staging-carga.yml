@@ -77,6 +77,29 @@ jobs:
             cat tabla.md
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Uso realista - 100 estudiantes, una visita cada 10 s
+        run: |
+          set -eo pipefail
+          cd resultados
+          rm -f pgbench_log.*
+          pgbench "$TX_URL" -n -M simple -c 100 -j 4 -T 60 -l -f ../supabase/tests/carga/visita_con_pausa.pgbench | tee salida_pausa.txt
+          # El registro incluye los 10 s de pausa: se restan para dejar solo lo que tarda la visita.
+          cat pgbench_log.* | awk '{print ($3-10000000)}' | sort -n > lat_pausa.txt
+          n=$(wc -l < lat_pausa.txt)
+          p50=$(awk -v n="$n" 'NR==int(n*0.50)+1{print $1/1000; exit}' lat_pausa.txt)
+          p95=$(awk -v n="$n" 'NR==int(n*0.95)+1{print $1/1000; exit}' lat_pausa.txt)
+          p99=$(awk -v n="$n" 'NR==int(n*0.99)+1{print $1/1000; exit}' lat_pausa.txt)
+          max=$(tail -1 lat_pausa.txt | awk '{print $1/1000}')
+          fallidas=$(grep -E "number of failed transactions" salida_pausa.txt | head -1 | sed 's/.*: //')
+          {
+            echo ""
+            echo "### Uso realista: 100 estudiantes a la vez, una visita cada 10 s (60 s)"
+            echo ""
+            echo "| Visitas completadas | Mediana | p95 | p99 | Máximo | Fallidas |"
+            echo "|---|---|---|---|---|---|"
+            echo "| $n | ${p50} ms | ${p95} ms | ${p99} ms | ${max} ms | ${fallidas:-0} |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Referencia - la misma visita en 12 viajes (incluye latencia de red del ejecutor)
         run: |
           cd resultados
