@@ -149,27 +149,34 @@ export default function TutorAssessmentWorkflowPage() {
       }
       userIdRef.current = user.id;
       setUserId(user.id);
-      const { data: roleRows, error: roleError } = await supabase
-        .from("user_role_assignments")
-        .select("role_id")
-        .eq("user_id", user.id);
-      if (roleError) throw roleError;
-      const roleIds = [...new Set((roleRows ?? []).map((x) => x.role_id))];
-      const { data: roles, error: rolesError } = await supabase
-        .from("roles")
-        .select("role_key")
-        .in("id", roleIds);
-      if (rolesError) throw rolesError;
-      const roleKeys = (roles ?? []).map((x) => x.role_key);
-      if (!roleKeys.includes("tutor") && !roleKeys.includes("national_admin")) {
-        setAccess("denied");
-        return;
-      }
-      const { data: assignmentRows, error: assignmentError } = await supabase
+      // Etapa 1: roles y cursos asignados no dependen entre sí, se consultan a la vez.
+      const rolesPromise = (async () => {
+        const { data: roleRows, error: roleError } = await supabase
+          .from("user_role_assignments")
+          .select("role_id")
+          .eq("user_id", user.id);
+        if (roleError) throw roleError;
+        const roleIds = [...new Set((roleRows ?? []).map((x) => x.role_id))];
+        const { data: roles, error: rolesError } = await supabase
+          .from("roles")
+          .select("role_key")
+          .in("id", roleIds);
+        if (rolesError) throw rolesError;
+        return (roles ?? []).map((x) => x.role_key);
+      })();
+      const assignmentsPromise = supabase
         .from("academic_course_tutor_assignments")
         .select("course_id")
         .eq("tutor_user_id", user.id)
         .eq("status", "active");
+      const [roleKeys, { data: assignmentRows, error: assignmentError }] = await Promise.all([
+        rolesPromise,
+        assignmentsPromise,
+      ]);
+      if (!roleKeys.includes("tutor") && !roleKeys.includes("national_admin")) {
+        setAccess("denied");
+        return;
+      }
       if (assignmentError) throw assignmentError;
       const courseIds = [...new Set((assignmentRows ?? []).map((x) => x.course_id))];
       if (!courseIds.length) {
@@ -181,8 +188,17 @@ export default function TutorAssessmentWorkflowPage() {
         setAccess("allowed");
         return;
       }
-      const { data: rosterRows, error: rosterError } =
-        await supabase.rpc("get_tutor_course_roster");
+      // Etapa 2: el listado de estudiantes y las entregas se piden a la vez.
+      const [{ data: rosterRows, error: rosterError }, rows] = await Promise.all([
+        supabase.rpc("get_tutor_course_roster"),
+        loadSubmittedWithActivities(supabase, {
+          submissionSelect:
+            "id,activity_id,assignment_id,district_id,user_id,attempt_number,response_text,external_url,status,submitted_at,awarded_points,feedback,rubric_scores",
+          activitySelect:
+            "id,title,total_points,due_at,course_id,courses(title),course_modules(title)",
+          courseIds,
+        }),
+      ]);
       if (rosterError) throw rosterError;
       const studentNames = new Map(
         ((rosterRows ?? []) as TutorRosterRow[]).map((x) => [
@@ -190,24 +206,29 @@ export default function TutorAssessmentWorkflowPage() {
           x.student_name || "Estudiante",
         ]),
       );
-      const rows = await loadSubmittedWithActivities(supabase, {
-        submissionSelect:
-          "id,activity_id,assignment_id,district_id,user_id,attempt_number,response_text,external_url,status,submitted_at,awarded_points,feedback,rubric_scores",
-        activitySelect:
-          "id,title,total_points,due_at,course_id,courses(title),course_modules(title)",
-        courseIds,
-      });
       const raw = rows as unknown as Omit<Submission, "studentName" | "effectiveDueAt">[];
-      // Plazo de la asignación (puede sobrescribir el de la actividad). Si no se puede leer, se usa el de la actividad.
+      // Etapa 3: plazos de las asignaciones y rúbricas se piden a la vez.
+      // El plazo de la asignación puede sobrescribir el de la actividad; si no se puede leer, se usa el de la actividad.
       const assignmentDue = new Map<string, string | null>();
       const assignmentIds = [...new Set(raw.map((x) => x.assignment_id))];
-      if (assignmentIds.length) {
-        const { data: dueRows, error: dueError } = await supabase
-          .from("academic_activity_assignments")
-          .select("id,due_at")
-          .in("id", assignmentIds);
-        if (!dueError) for (const d of dueRows ?? []) assignmentDue.set(d.id, d.due_at);
-      }
+      const rubricActivityIds = [...new Set(raw.map((x) => x.activity_id))];
+      const [dueResult, rubricResult] = await Promise.all([
+        assignmentIds.length
+          ? supabase
+              .from("academic_activity_assignments")
+              .select("id,due_at")
+              .in("id", assignmentIds)
+          : Promise.resolve({ data: [], error: null }),
+        rubricActivityIds.length
+          ? supabase
+              .from("academic_activity_rubric_criteria")
+              .select("id,activity_id,title,description,max_points,sort_order")
+              .in("activity_id", rubricActivityIds)
+              .order("sort_order")
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (!dueResult.error) for (const d of dueResult.data ?? []) assignmentDue.set(d.id, d.due_at);
+      if (rubricResult.error) throw rubricResult.error;
       const next: Submission[] = raw.map((x) => ({
         ...x,
         studentName: studentNames.get(x.user_id) ?? "Estudiante",
@@ -219,16 +240,7 @@ export default function TutorAssessmentWorkflowPage() {
         applyForm(next[0] ?? null);
       }
       const submissionIds = next.map((x) => x.id);
-      const activityIds = [...new Set(next.map((x) => x.activity_id))];
-      if (activityIds.length) {
-        const { data: rubrics, error: rubricError } = await supabase
-          .from("academic_activity_rubric_criteria")
-          .select("id,activity_id,title,description,max_points,sort_order")
-          .in("activity_id", activityIds)
-          .order("sort_order");
-        if (rubricError) throw rubricError;
-        setCriteria((rubrics ?? []) as Criterion[]);
-      } else setCriteria([]);
+      setCriteria((rubricResult.data ?? []) as Criterion[]);
       if (submissionIds.length) {
         const [fileResult, historyResult] = await Promise.all([
           supabase
