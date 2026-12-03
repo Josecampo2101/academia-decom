@@ -262,12 +262,11 @@ test.describe("Activación de invitación", () => {
 });
 
 test.describe("Recuperación de contraseña", () => {
-  test("el enlace sin sesión explica que no es válido", async ({ page }) => {
+  test("el enlace sin sesión no muestra el formulario y explica qué hacer", async ({ page }) => {
     test.skip(!PASSWORD, "Falta E2E_PASSWORD");
     await page.goto("/actualizar-contrasena");
-    await page.locator('input[type="password"]').first().fill("ClaveNueva-12345");
-    await page.locator('input[type="password"]').nth(1).fill("ClaveNueva-12345");
-    await page.locator('button[type="submit"]').click();
-    await expect(page.getByText(/enlace no es válido o venció/i)).toBeVisible();
+    await expect(page.getByText(/No se encontró una sesión válida/i)).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Volver al inicio de sesión/i })).toBeVisible();
   });
 });
