@@ -580,9 +580,9 @@ export default function StudentActivityClient({
               role="alert"
               className="mt-5 rounded-xl bg-red-50 p-4 text-xs leading-5 text-red-700"
             >
-              El plazo de esta actividad ya venció. El sistema no recibe entregas fuera de plazo:
-              habla con tu tutor para que te habilite una nueva oportunidad. Lo que escribas queda
-              guardado en este dispositivo.
+              El plazo de esta actividad ya venció. Todavía puedes entregarla: tu entrega quedará
+              marcada como «fuera de plazo» y tu tutor la verá así al revisarla. Lo que escribas
+              queda guardado en este dispositivo.
             </p>
           )}
           {editable && (
