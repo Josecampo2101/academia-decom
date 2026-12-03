@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAIL_CONFIG_ERROR, resolveMailConfig } from "../../lib/invitations/mailer.mjs";
+import { MAIL_CONFIG_ERROR, htmlToText, resolveMailConfig } from "../../lib/invitations/mailer.mjs";
 
 test("sin variables de correo no hay proveedor", () => {
   assert.equal(resolveMailConfig({}), null);
@@ -33,4 +33,15 @@ test("Resend se usa solo si no está Gmail", () => {
 test("el mensaje de configuración nombra las dos opciones", () => {
   assert.match(MAIL_CONFIG_ERROR, /GMAIL_USER/);
   assert.match(MAIL_CONFIG_ERROR, /RESEND_API_KEY/);
+});
+
+test("htmlToText deja el mensaje legible y conserva el enlace del botón", () => {
+  const text = htmlToText(
+    "<div><h1>¡Tu solicitud fue aprobada!</h1><p>Hola, <strong>Ana &amp; Co</strong>.</p>" +
+      '<p><a href="https://app.test/activar?t=1" style="x">Activar mi cuenta</a></p></div>',
+  );
+  assert.match(text, /¡Tu solicitud fue aprobada!/);
+  assert.match(text, /Hola, Ana & Co\./);
+  assert.match(text, /Activar mi cuenta: https:\/\/app\.test\/activar\?t=1/);
+  assert.doesNotMatch(text, /[<>]/);
 });
