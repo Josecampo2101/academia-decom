@@ -572,7 +572,7 @@ test.describe.serial("Biblioteca: el editor publica y el estudiante lo abre", ()
     const formulario = page.getByRole("region", { name: "Formulario de recurso" });
     await formulario.getByLabel("Título").fill(TITULO);
     await formulario.getByLabel("Descripción").fill("Recurso de prueba creado desde la pantalla.");
-    await formulario.getByLabel("Categoría").selectOption({ label: "Pantallas general" });
+    await formulario.locator("#res-category").selectOption({ label: "Pantallas general" });
     await formulario.getByLabel("Tipo").selectOption({ label: "Guía" });
     await formulario.getByLabel(/texto del recurso/).fill(TEXTO);
     await formulario.getByRole("button", { name: "Guardar como borrador" }).click();
