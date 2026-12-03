@@ -10,6 +10,7 @@ declare
   coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid();
   prog2 uuid; crs2 uuid; modl2 uuid; lsn2 uuid; asm uuid; qid uuid;
   r record; pw text := current_setting('app.e2e_pw');
+  inv uuid; invitee uuid := gen_random_uuid(); member_role uuid;
 begin
   insert into public.districts(name, code) values ('Pantallas (prueba)', 'PANT') returning id into d;
   insert into public.congregations(district_id, name, code) values (d, 'Pantallas C1', 'PANT1') returning id into cg;
@@ -73,6 +74,23 @@ begin
   insert into public.course_enrollments(district_id,course_id,user_id,status) values (d,crs2,est2,'active');
   insert into public.academic_course_tutor_assignments(district_id,course_id,tutor_user_id,assigned_by,status) values (d,crs2,tut,coord,'active');
   insert into public.academic_course_tutor_assignments(district_id,course_id,tutor_user_id,assigned_by,status) values (d,crs,tut,coord,'active');
+  -- Activación de invitación (T57): una persona con cuenta confirmada pero SIN rol ni membresía, y tres solicitudes con
+  -- identificadores fijos para que la prueba de navegador las use: aprobada (a1), pendiente (a2) y aprobada a otro correo (a3).
+  select id into member_role from public.roles where role_key='member';
+  insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,
+    raw_app_meta_data,raw_user_meta_data,created_at,updated_at,confirmation_token,recovery_token,email_change,email_change_token_new)
+  values('00000000-0000-0000-0000-000000000000',invitee,'authenticated','authenticated','invitado@pantallas.test',
+    crypt(pw, gen_salt('bf')),now(),'{"provider":"email","providers":["email"]}'::jsonb,
+    jsonb_build_object('full_name','Pantallas Invitado'),now(),now(),'','','','');
+  insert into auth.identities(id,user_id,provider_id,provider,identity_data,last_sign_in_at,created_at,updated_at)
+  values(gen_random_uuid(),invitee,invitee::text,'email',
+    jsonb_build_object('sub',invitee::text,'email','invitado@pantallas.test','email_verified',true),now(),now(),now());
+  insert into public.invitations(email,role_id,district_id,token_hash,expires_at,invited_by,invitation_type)
+    values (null,member_role,d,md5(random()::text),now()+interval '7 days',coord,'guest') returning id into inv;
+  insert into public.invitation_requests(id,invitation_id,full_name,email,status,reviewed_by,reviewed_at,requested_congregation_id,requested_role_id)
+    values ('a0000000-0000-4000-8000-0000000000a1',inv,'Pantallas Invitado','invitado@pantallas.test','approved',coord,now(),cg,member_role),
+           ('a0000000-0000-4000-8000-0000000000a2',inv,'Pantallas Pendiente','estudiante@pantallas.test','pending',null,null,cg,member_role),
+           ('a0000000-0000-4000-8000-0000000000a3',inv,'Pantallas Otro Correo','otro@pantallas.test','approved',coord,now(),cg,member_role);
 end $$;
 commit;
 alter table public.academic_programs enable trigger user;

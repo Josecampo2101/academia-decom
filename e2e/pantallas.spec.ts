@@ -216,3 +216,58 @@ test.describe.serial("Archivos y evaluación (estudiante dos)", () => {
     await expect(page.getByText(/100\s*%|Aprobad/i).first()).toBeVisible();
   });
 });
+
+// --- T57: activación de invitación ---
+// Identificadores fijos sembrados en sembrar.sql: a1 aprobada, a2 pendiente, a3 aprobada para otro correo.
+const SOLICITUD_APROBADA = "a0000000-0000-4000-8000-0000000000a1";
+const SOLICITUD_PENDIENTE = "a0000000-0000-4000-8000-0000000000a2";
+const SOLICITUD_OTRO_CORREO = "a0000000-0000-4000-8000-0000000000a3";
+
+async function iniciarSesionEnActivacion(page: Page, solicitud: string, correo: string) {
+  await page.goto(`/activar?request_id=${solicitud}`);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await page.getByPlaceholder("El mismo correo de tu solicitud").fill(correo);
+  await page.getByPlaceholder("Tu contraseña").fill(PASSWORD);
+  await page.getByRole("button", { name: "Ingresar y activar" }).click();
+}
+
+test.describe("Activación de invitación", () => {
+  test("un enlace con identificador inválido se explica", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await page.goto("/activar?request_id=no-es-un-id");
+    await expect(page.getByText(/enlace de activación no es válido/i)).toBeVisible();
+  });
+
+  test("una solicitud pendiente no activa la cuenta", async ({ page }) => {
+    await iniciarSesionEnActivacion(page, SOLICITUD_PENDIENTE, "estudiante@pantallas.test");
+    await expect(page.getByText(/todavía no ha sido aprobada/i)).toBeVisible();
+  });
+
+  test("una solicitud de otro correo no activa la cuenta", async ({ page }) => {
+    await iniciarSesionEnActivacion(page, SOLICITUD_OTRO_CORREO, "estudiante@pantallas.test");
+    await expect(page.getByText(/correo de tu cuenta no coincide/i)).toBeVisible();
+  });
+
+  test("la solicitud aprobada activa la cuenta y entra al panel", async ({ page }) => {
+    await iniciarSesionEnActivacion(page, SOLICITUD_APROBADA, "invitado@pantallas.test");
+    await page.waitForURL(/\/dashboard/, { timeout: 45_000 });
+    await expect(page.getByText(/Algo salió mal|Application error/i)).toHaveCount(0);
+    // Ya tiene su membresía: puede ver sus pantallas de estudiante.
+    await page.goto("/dashboard/estudiante");
+    await expect(page.locator("h1").first()).toBeVisible();
+    // Reintentar con la misma solicitud es seguro (idempotente) y vuelve al panel.
+    await page.goto(`/activar?request_id=${SOLICITUD_APROBADA}`);
+    await page.waitForURL(/\/dashboard/, { timeout: 45_000 });
+  });
+});
+
+test.describe("Recuperación de contraseña", () => {
+  test("el enlace sin sesión explica que no es válido", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await page.goto("/actualizar-contrasena");
+    await page.locator('input[type="password"]').first().fill("ClaveNueva-12345");
+    await page.locator('input[type="password"]').nth(1).fill("ClaveNueva-12345");
+    await page.locator('button[type="submit"]').click();
+    await expect(page.getByText(/enlace no es válido o venció/i)).toBeVisible();
+  });
+});
