@@ -128,6 +128,9 @@ test.describe.serial("Flujo estudiante ↔ tutor", () => {
     await login(page, "estudiante");
     await page.goto("/dashboard/estudiante/reconocimientos");
     await expectHealthy(page);
+    // T56: el modo de datos de ejemplo es solo de la administración nacional.
+    await expect(page.getByRole("heading", { name: "Reconocimientos" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ver con datos de ejemplo" })).toHaveCount(0);
   });
 });
 

@@ -44,6 +44,8 @@ export default function StudentAchievementsPage() {
   const [access, setAccess] = useState<AccessState>("checking");
   const [progressState, setProgressState] = useState<ProgressState>({ status: "loading" });
   const [demo, setDemo] = useState(false);
+  // T56: los datos de ejemplo solo los puede abrir la administración nacional (demostraciones); el estudiante ve solo su progreso real.
+  const [canDemo, setCanDemo] = useState(false);
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [earnedAt, setEarnedAt] = useState<Record<string, string>>({});
@@ -123,6 +125,7 @@ export default function StudentAchievementsPage() {
           setAccess("denied");
           return;
         }
+        setCanDemo(keys.includes("national_admin"));
         setAccess("allowed");
 
         // El progreso se lee aparte: si falla, el acceso sigue siendo válido y se avisa en pantalla.
@@ -208,18 +211,20 @@ export default function StudentAchievementsPage() {
               Cada avance refleja tu compromiso con una comunicación responsable y con propósito.
             </p>
           </div>
-          <button
-            type="button"
-            aria-pressed={demo}
-            onClick={() => setDemo((value) => !value)}
-            className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
-              demo
-                ? "border-decom-blue bg-decom-blue text-white"
-                : "border-line bg-surface text-muted-fg hover:bg-surface-muted"
-            }`}
-          >
-            {demo ? "Ver mi progreso real" : "Ver con datos de ejemplo"}
-          </button>
+          {canDemo ? (
+            <button
+              type="button"
+              aria-pressed={demo}
+              onClick={() => setDemo((value) => !value)}
+              className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                demo
+                  ? "border-decom-blue bg-decom-blue text-white"
+                  : "border-line bg-surface text-muted-fg hover:bg-surface-muted"
+              }`}
+            >
+              {demo ? "Ver mi progreso real" : "Ver con datos de ejemplo"}
+            </button>
+          ) : null}
         </section>
 
         {demo ? (
