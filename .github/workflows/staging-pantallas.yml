@@ -87,6 +87,9 @@ jobs:
           cat servidor.log; exit 1
 
       - name: Probar pantallas
+        env:
+          # La revisión de accesibilidad (axe) falla si hay hallazgos graves o críticos.
+          E2E_AXE_ESTRICTO: "1"
         run: npx playwright test
 
       - name: Recorrido de análisis como estudiante (informe en el registro)

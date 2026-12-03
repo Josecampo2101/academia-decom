@@ -378,7 +378,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </p>
               <div
                 title="Administración"
-                className={`${itemBase} ${permissions.isNationalAdmin ? "font-semibold text-decom-blue-text" : "font-medium text-muted-fg opacity-50"}`}
+                className={`${itemBase} ${permissions.isNationalAdmin ? "font-semibold text-decom-blue-text" : "font-medium text-muted-fg"}`}
               >
                 <Settings className="h-5 w-5 shrink-0" aria-hidden="true" />
                 {label("Administración")}

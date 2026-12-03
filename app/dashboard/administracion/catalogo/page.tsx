@@ -662,6 +662,7 @@ export default function AcademicCatalogPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
+              aria-label="Distrito"
               value={selectedDistrictId}
               onChange={(event) => setSelectedDistrictId(event.target.value)}
               className="rounded-xl border border-line bg-surface px-3 py-3 text-sm"
@@ -811,10 +812,12 @@ export default function AcademicCatalogPage() {
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
+                  aria-label="Buscar curso"
                   placeholder="Buscar curso..."
                   className="rounded-xl border border-line px-3 py-2.5 text-sm outline-none focus:border-decom-blue"
                 />
                 <select
+                  aria-label="Filtrar cursos por estado"
                   value={statusFilter}
                   onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
                   className="rounded-xl border border-line bg-surface px-3 py-2.5 text-xs"
