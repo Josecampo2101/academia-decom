@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 
 // Flujo de punta a punta con navegador (T15-T19): el estudiante entrega, el tutor pide ajustes,
 // el estudiante corrige y reenvía, el tutor califica y el estudiante ve la nota.
@@ -593,4 +594,98 @@ test.describe.serial("Biblioteca: el editor publica y el estudiante lo abre", ()
     await page.getByRole("button", { name: new RegExp(`Leer ${TITULO}`) }).click();
     await expect(page.getByRole("dialog")).toContainText(TEXTO);
   });
+});
+
+// Prueba 8 del PRD: las cifras de Reportes coinciden con los datos reales.
+// El "oráculo" es una consulta SQL independiente (por conjuntos, directo en la base de Staging) que no usa el código del reporte.
+test("las cifras de Reportes coinciden con un conteo directo en la base (prueba 8 del PRD)", async ({
+  page,
+}) => {
+  test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+  test.skip(!process.env.SESSION_URL, "Falta SESSION_URL (conexión directa a Staging)");
+  const sql = `
+    with d as (select id from public.districts where code = 'PANT'),
+    c as (select c.id, c.name from public.congregations c join d on d.id = c.district_id),
+    m as (select user_id, min(congregation_id::text)::uuid as cid
+          from public.memberships where member_status = 'active' group by user_id),
+    e as (select e.user_id, e.status, m.cid from public.course_enrollments e join m on m.user_id = e.user_id),
+    s as (select s.status, m.cid from public.academic_activity_submissions s join m on m.user_id = s.user_id)
+    select c.name,
+      (select count(*) from m where m.cid = c.id),
+      (select count(distinct e.user_id) from e where e.cid = c.id and e.status <> 'withdrawn'),
+      (select count(*) from e where e.cid = c.id and e.status = 'active'),
+      (select count(*) from e where e.cid = c.id and e.status = 'completed'),
+      (select count(*) from s where s.cid = c.id and s.status = 'submitted'),
+      (select count(*) from s where s.cid = c.id and s.status = 'changes_requested'),
+      (select count(*) from s where s.cid = c.id and s.status = 'graded')
+    from c order by c.name`;
+  const salida = execFileSync("psql", [process.env.SESSION_URL!, "-At", "-F", "|", "-c", sql], {
+    encoding: "utf8",
+  });
+  const esperadas = salida
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .map((linea) => {
+      const [nombre, ...numeros] = linea.split("|");
+      return { nombre, numeros: numeros.map(Number) };
+    });
+  expect(esperadas.length).toBeGreaterThanOrEqual(2);
+
+  await loginComo(page, "coordinador");
+  await page.goto("/dashboard/reportes");
+  await expect(page.getByRole("heading", { name: "Reportes" })).toBeVisible();
+
+  for (const { nombre, numeros } of esperadas) {
+    const fila = page
+      .getByRole("row")
+      .filter({ has: page.getByRole("rowheader", { name: nombre }) });
+    await expect(fila, `fila de ${nombre}`).toHaveCount(1);
+    const celdas = await fila.getByRole("cell").allInnerTexts();
+    const [miembros, matriculados, activas, completadas, pct, porRevisar, conCambios, calificadas] =
+      celdas;
+    const [
+      eMiembros,
+      eMatriculados,
+      eActivas,
+      eCompletadas,
+      ePorRevisar,
+      eConCambios,
+      eCalificadas,
+    ] = numeros;
+    const base = eActivas + eCompletadas;
+    const ePct = base > 0 ? `${Math.round((eCompletadas / base) * 100)}%` : "—";
+    expect(
+      [miembros, matriculados, activas, completadas, pct, porRevisar, conCambios, calificadas],
+      `cifras de ${nombre}`,
+    ).toEqual(
+      [
+        eMiembros,
+        eMatriculados,
+        eActivas,
+        eCompletadas,
+        ePct,
+        ePorRevisar,
+        eConCambios,
+        eCalificadas,
+      ].map(String),
+    );
+  }
+
+  // Las tarjetas de arriba son la suma de las filas.
+  const suma = (i: number) => esperadas.reduce((total, f) => total + f.numeros[i], 0);
+  const tarjeta = async (etiqueta: string) =>
+    (
+      await page
+        .locator("article")
+        .filter({ hasText: etiqueta })
+        .first()
+        .locator("p")
+        .nth(1)
+        .innerText()
+    ).trim();
+  expect(await tarjeta("Miembros activos")).toBe(String(suma(0)));
+  expect(await tarjeta("Matrículas activas")).toBe(String(suma(2)));
+  expect(await tarjeta("Matrículas completadas")).toBe(String(suma(3)));
+  expect(await tarjeta("Entregas por revisar")).toBe(String(suma(4)));
 });
