@@ -37,7 +37,6 @@ begin
     -- Los certificados no se borran por la vía normal (guardia): solo aquí, en Staging, sin disparadores.
     set local session_replication_role = replica;
     delete from public.certificates where district_id = d;
-    -- Traslados de congregación (T57): historial y revisiones de responsabilidades, también sin disparadores.
     set local session_replication_role = origin;
     delete from public.academic_library_resources where district_id = d;
     delete from public.academic_library_categories where district_id = d;
