@@ -70,6 +70,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
   Mail,
   ArrowLeftRight,
   ScrollText,
+  Award,
 };
 
 type RoleRow = { role_key: string; name: string };

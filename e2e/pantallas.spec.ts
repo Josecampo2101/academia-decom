@@ -328,3 +328,70 @@ test.describe("Biblioteca", () => {
     await expect(page.getByText("Borrador oculto de pantallas")).toHaveCount(0);
   });
 });
+
+// --- T57: certificados emitidos por DECOM · Distrito 34 (emitir, ver, verificar y revocar) ---
+test.describe.serial("Certificados", () => {
+  let codigo = "";
+
+  test("el coordinador emite un certificado desde la pantalla de gestión", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/administracion/certificados");
+    await expect(page.getByRole("heading", { name: "Certificados" })).toBeVisible();
+    await expect(page.getByText(/Emitidos por DECOM · Distrito 34/)).toBeVisible();
+    await page
+      .getByRole("button", { name: /Emitir certificado a Pantallas Estudiante Dos/ })
+      .click();
+    await expect(page.getByText("Certificado emitido a Pantallas Estudiante Dos.")).toBeVisible();
+    await expect(page.getByText("Vigente").first()).toBeVisible();
+  });
+
+  test("la estudiante ve su certificado, descarga el PDF y lo verifica", async ({ page }) => {
+    await loginComo(page, "estudiante2");
+    await page.goto("/dashboard/estudiante/reconocimientos");
+    const item = page.getByRole("listitem").filter({ hasText: "Curso de pantallas" });
+    await expect(item).toContainText("Emitido por DECOM · Distrito 34");
+    codigo = ((await item.locator(".font-mono").first().textContent()) ?? "").trim();
+    expect(codigo).toMatch(/^[A-Z0-9]{8,32}$/);
+
+    const pdf = await page.request.get(`/api/certificados/${codigo}/pdf`);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toContain("application/pdf");
+
+    // La verificación es pública: se abre sin sesión.
+    const publico = await page.context().browser()!.newContext();
+    const abierta = await publico.newPage();
+    await abierta.goto(`/verificar/${codigo}`);
+    await expect(abierta.getByRole("heading", { name: "Certificado válido" })).toBeVisible();
+    await expect(abierta.getByText("DECOM · Distrito 34").first()).toBeVisible();
+    // Nombre abreviado: nunca el nombre completo.
+    await expect(abierta.getByText("Pantallas Estudiante Dos")).toHaveCount(0);
+    await publico.close();
+  });
+
+  test("el coordinador revoca el certificado y deja de ser válido", async ({ page }) => {
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/administracion/certificados");
+    await page
+      .getByRole("button", { name: /Revocar/ })
+      .first()
+      .click();
+    await page.getByLabel("Motivo de la revocación").fill("Emitido por error en la prueba");
+    await page.getByRole("button", { name: "Confirmar revocación" }).click();
+    await expect(page.getByText("Certificado revocado.")).toBeVisible();
+
+    const publico = await page.context().browser()!.newContext();
+    const abierta = await publico.newPage();
+    await abierta.goto(`/verificar/${codigo}`);
+    await expect(abierta.getByRole("heading", { name: "Certificado revocado" })).toBeVisible();
+    await publico.close();
+    const pdf = await page.request.get(`/api/certificados/${codigo}/pdf`);
+    expect(pdf.status()).toBe(404);
+  });
+
+  test("el estudiante no puede entrar a la gestión de certificados", async ({ page }) => {
+    await loginComo(page, "estudiante");
+    await page.goto("/dashboard/administracion/certificados");
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+});

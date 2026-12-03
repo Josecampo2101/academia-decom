@@ -7,6 +7,7 @@ import {
   normalizeCertificateCode,
   verifyCertificate,
 } from "@/lib/certificates/verify";
+import { CERTIFICATE_ISSUER } from "@/lib/certificates/issuer";
 
 // Página pública: no se indexa y siempre consulta el estado actual (un certificado puede revocarse).
 export const metadata: Metadata = {
@@ -46,6 +47,10 @@ async function CertificateResult({ params }: { params: Promise<{ codigo: string 
               <div>
                 <dt className="text-xs text-muted-fg">Fecha de emisión</dt>
                 <dd className="font-semibold">{formatCertificateDate(result.issuedAt)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-fg">Emitido por</dt>
+                <dd className="font-semibold">{CERTIFICATE_ISSUER}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-fg">Código</dt>
