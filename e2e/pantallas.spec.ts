@@ -36,6 +36,11 @@ test.describe.serial("Flujo estudiante ↔ tutor", () => {
   test("el estudiante entra y recorre sus pantallas", async ({ page }) => {
     test.skip(!PASSWORD, "Falta E2E_PASSWORD");
     await login(page, "estudiante");
+    // El estudiante no ve los bloques técnicos de perfil y permisos de gestión.
+    // Espera a que el panel cargue del todo (módulo del estudiante) antes de comprobar que los bloques no están.
+    await expect(page.getByText("Mi formación").first()).toBeVisible();
+    await expect(page.getByText(/Verificación de Administración nacional/i)).toHaveCount(0);
+    await expect(page.getByText(/Tu perfil institucional/i)).toHaveCount(0);
     for (const path of [
       "/dashboard/estudiante",
       "/dashboard/estudiante/actividades",

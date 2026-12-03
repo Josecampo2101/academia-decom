@@ -111,6 +111,8 @@ export default function DashboardPage() {
 
   // Reglas de navegación compartidas con el menú lateral (lib/dashboard/navigation.mjs).
   const { isNationalAdmin } = permissionsFor(roleKeys);
+  // Quien solo es Integrante (estudiante) no necesita ver los bloques técnicos de perfil y permisos.
+  const showAccountBlocks = roleKeys.some((key) => key !== "member");
 
   function openAcademicModule(moduleName: string) {
     const destination = academicDestination(moduleName, roleKeys);
@@ -570,62 +572,66 @@ export default function DashboardPage() {
           <p className="mt-2 text-sm font-bold text-decom-blue-text">{dailyVerse.reference}</p>
         </section>
 
-        {/* PERFIL */}
-        <section className={`${surface} mt-7 rounded-2xl border ${borderColor} p-5`}>
-          <p className={`text-xs font-semibold uppercase tracking-wider ${secondaryText}`}>
-            Tu perfil institucional
-          </p>
+        {/* PERFIL (solo roles de gestión) */}
+        {showAccountBlocks && (
+          <section className={`${surface} mt-7 rounded-2xl border ${borderColor} p-5`}>
+            <p className={`text-xs font-semibold uppercase tracking-wider ${secondaryText}`}>
+              Tu perfil institucional
+            </p>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-bold">{roleName}</h2>
-              <p className={`mt-1 text-sm ${secondaryText}`}>Permisos asociados a tu cuenta.</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-bold">{roleName}</h2>
+                <p className={`mt-1 text-sm ${secondaryText}`}>Permisos asociados a tu cuenta.</p>
+              </div>
+
+              {isNationalAdmin && (
+                <span className="rounded-full bg-decom-blue/10 px-3 py-2 text-xs font-bold text-decom-blue-text">
+                  Administración nacional
+                </span>
+              )}
             </div>
+          </section>
+        )}
 
-            {isNationalAdmin && (
-              <span className="rounded-full bg-decom-blue/10 px-3 py-2 text-xs font-bold text-decom-blue-text">
-                Administración nacional
-              </span>
-            )}
-          </div>
-        </section>
+        {/* SEGURIDAD (solo roles de gestión) */}
+        {showAccountBlocks && (
+          <section className={`${surface} mt-5 rounded-2xl border ${borderColor} p-5`}>
+            <p className={`text-xs font-semibold uppercase tracking-wider ${secondaryText}`}>
+              Seguridad y permisos
+            </p>
 
-        {/* SEGURIDAD */}
-        <section className={`${surface} mt-5 rounded-2xl border ${borderColor} p-5`}>
-          <p className={`text-xs font-semibold uppercase tracking-wider ${secondaryText}`}>
-            Seguridad y permisos
-          </p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-bold">Verificación de Administración nacional</h2>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-bold">Verificación de Administración nacional</h2>
+                <p className={`mt-1 text-sm ${secondaryText}`}>
+                  Comprobación de permisos mediante Supabase.
+                </p>
+              </div>
 
-              <p className={`mt-1 text-sm ${secondaryText}`}>
-                Comprobación de permisos mediante Supabase.
-              </p>
-            </div>
-
-            <span
-              className={`rounded-full px-3 py-2 text-xs font-bold ${
-                permissionResult === "authorized"
-                  ? "bg-emerald-100 text-emerald-700"
+              <span
+                className={`rounded-full px-3 py-2 text-xs font-bold ${
+                  permissionResult === "authorized"
+                    ? "bg-emerald-100 text-emerald-700"
+                    : permissionResult === "denied"
+                      ? "bg-red-100 text-red-700"
+                      : permissionResult === "error"
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-surface-muted text-muted-fg"
+                }`}
+              >
+                {permissionResult === "authorized"
+                  ? "Autorizado"
                   : permissionResult === "denied"
-                    ? "bg-red-100 text-red-700"
+                    ? "Sin autorización"
                     : permissionResult === "error"
-                      ? "bg-amber-100 text-amber-700"
-                      : "bg-surface-muted text-muted-fg"
-              }`}
-            >
-              {permissionResult === "authorized"
-                ? "Autorizado"
-                : permissionResult === "denied"
-                  ? "Sin autorización"
-                  : permissionResult === "error"
-                    ? "Error de verificación"
-                    : "Verificando..."}
-            </span>
-          </div>
-        </section>
+                      ? "Error de verificación"
+                      : "Verificando..."}
+              </span>
+            </div>
+          </section>
+        )}
 
         {/* GESTIÓN DE ÁREAS */}
         {isNationalAdmin && (
