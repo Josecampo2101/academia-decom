@@ -17,6 +17,7 @@ on:
         fase1-e2e-revision-academica,
         fase1-t56-demo,
         fase2-t55-mi-formacion,
+        fase1-e2e-biblioteca-admin,
       ]
     paths: [".github/pantallas-trigger.txt"]
 
