@@ -7,7 +7,7 @@ begin;
 do $$
 declare
   d uuid; cg uuid; prog uuid; crs uuid; modl uuid; lsn uuid;
-  coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid(); est3 uuid := gen_random_uuid();
+  coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid(); est3 uuid := gen_random_uuid(); tut2 uuid := gen_random_uuid(); crs3 uuid;
   prog2 uuid; crs2 uuid; modl2 uuid; lsn2 uuid; asm uuid; qid uuid;
   r record; pw text := current_setting('app.e2e_pw');
   inv uuid; invitee uuid := gen_random_uuid(); member_role uuid; cat uuid;
@@ -18,6 +18,7 @@ begin
   for r in select * from (values
     (coord,'district_coordinator','coordinador','Pantallas Coordinador',null::uuid),
     (tut,'tutor','tutor','Pantallas Tutor',null),
+    (tut2,'tutor','tutor2','Pantallas Tutor Dos',null),
     (est,'member','estudiante','Pantallas Estudiante',cg),
     (est2,'member','estudiante2','Pantallas Estudiante Dos',cg),
     (est3,'member','estudiante3','Pantallas Estudiante Tres',cg)) t(uid,rk,mail,nombre,cid) loop
@@ -36,7 +37,7 @@ begin
       insert into public.memberships(user_id,congregation_id,member_status) values (r.uid,cg,'active');
     end if;
   end loop;
-  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,est,est2,est3);
+  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,tut2,est,est2,est3);
 
   alter table public.academic_programs disable trigger user;
   alter table public.courses disable trigger user;
@@ -75,6 +76,8 @@ begin
   insert into public.course_enrollments(district_id,course_id,user_id,status) values (d,crs2,est2,'active');
   insert into public.academic_course_tutor_assignments(district_id,course_id,tutor_user_id,assigned_by,status) values (d,crs2,tut,coord,'active');
   insert into public.academic_course_tutor_assignments(district_id,course_id,tutor_user_id,assigned_by,status) values (d,crs,tut,coord,'active');
+  -- Tercer curso publicado SIN tutor ni matrículas: la prueba del coordinador le asigna y le revoca al tutor dos.
+  insert into public.courses(district_id,program_id,code,title,status,published_at) values (d,prog,'PANT3','Curso de pantallas tres','published',now()) returning id into crs3;
   -- Activación de invitación (T57): una persona con cuenta confirmada pero SIN rol ni membresía, y tres solicitudes con
   -- identificadores fijos para que la prueba de navegador las use: aprobada (a1), pendiente (a2) y aprobada a otro correo (a3).
   select id into member_role from public.roles where role_key='member';

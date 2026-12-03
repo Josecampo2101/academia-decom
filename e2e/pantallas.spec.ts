@@ -430,3 +430,41 @@ test.describe.serial("Matrículas (coordinador)", () => {
     await expect(fila).toContainText("Activa");
   });
 });
+
+test.describe.serial("Tutores (coordinador)", () => {
+  test("el aviso de curso sin tutor se resuelve al asignar uno", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/administracion/tutores");
+    await expect(page.getByText("1 curso publicado no tiene tutor:")).toBeVisible();
+    await page.getByRole("button", { name: "Curso de pantallas tres" }).click();
+    await page
+      .getByLabel("Tutor disponible en el distrito")
+      .selectOption({ label: "Pantallas Tutor Dos · +57 300 000 0000" });
+    await page.getByRole("button", { name: "Asignar tutor al curso" }).click();
+    await expect(page.getByText("Tutor asignado al curso.")).toBeVisible();
+    await expect(
+      page.getByText("Todos los cursos publicados tienen al menos un tutor."),
+    ).toBeVisible();
+    const tarjeta = page.locator("article").filter({ hasText: "Pantallas Tutor Dos" });
+    await expect(tarjeta).toContainText("Activa");
+  });
+
+  test("revoca la asignación y el curso vuelve a quedar sin tutor", async ({ page }) => {
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/administracion/tutores");
+    await page
+      .getByLabel("Curso", { exact: true })
+      .selectOption({ label: "Curso de pantallas tres · 1 tutor" });
+    page.once("dialog", (d) => void d.accept());
+    await page
+      .locator("article")
+      .filter({ hasText: "Pantallas Tutor Dos" })
+      .getByRole("button", { name: "Revocar" })
+      .click();
+    await expect(
+      page.getByText("Asignación revocada; el registro histórico permanece."),
+    ).toBeVisible();
+    await expect(page.getByText("1 curso publicado no tiene tutor:")).toBeVisible();
+  });
+});
