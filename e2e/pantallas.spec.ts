@@ -20,6 +20,18 @@ async function expectHealthy(page: Page) {
   await expect(page.locator("h1").first()).toBeVisible();
 }
 
+// Si una prueba falla, imprime en el registro el texto visible de la pantalla (las capturas no se pueden bajar desde el CI).
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const text = await page
+    .locator("body")
+    .innerText()
+    .catch(() => "(sin texto)");
+  console.log(
+    `\n--- Pantalla al fallar: ${testInfo.title} (${page.url()}) ---\n${text.slice(0, 1800)}\n---`,
+  );
+});
+
 test.describe.serial("Flujo estudiante ↔ tutor", () => {
   test("el estudiante entra y recorre sus pantallas", async ({ page }) => {
     test.skip(!PASSWORD, "Falta E2E_PASSWORD");
