@@ -236,7 +236,6 @@ body {
   --color-emerald-100: rgb(16 185 129 / 18%);
   --color-red-100: rgb(239 68 68 / 18%);
   --color-sky-100: rgb(14 165 233 / 18%);
-  --color-blue-100: rgb(59 130 246 / 18%);
   --color-teal-100: rgb(20 184 166 / 18%);
   --color-green-100: rgb(34 197 94 / 18%);
   --color-amber-200: rgb(245 158 11 / 35%);
@@ -247,6 +246,7 @@ body {
   --color-teal-200: rgb(20 184 166 / 35%);
   --color-amber-700: #fcd34d;
   --color-amber-800: #fcd34d;
+  --color-red-600: #fca5a5;
   --color-red-700: #fca5a5;
   --color-red-800: #fca5a5;
   --color-rose-700: #fda4af;
