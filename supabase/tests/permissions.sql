@@ -15,6 +15,16 @@ begin
   return n;
 end $f$;
 
+-- Igual que cnt, pero con una condición (para comprobar que NO se ve una congregación concreta).
+create or replace function pg_temp.cntw(uid text, tbl text, cond text) returns bigint language plpgsql as $f$
+declare n bigint;
+begin
+  execute 'set local role authenticated'; perform set_config('request.jwt.claims', json_build_object('sub',uid,'role','authenticated')::text, true);
+  begin execute format('select count(*) from %s where %s', tbl, cond) into n; exception when others then n := -1; end;
+  execute 'reset role';
+  return n;
+end $f$;
+
 -- Filas que una sentencia de escritura logra afectar (0 = bloqueada por permiso o por reglas de fila). Siempre se revierte.
 create or replace function pg_temp.wr(uid text, stmt text) returns bigint language plpgsql as $f$
 declare rc bigint := 0;
@@ -32,11 +42,11 @@ end $f$;
 do $$
 declare
   fails text[] := '{}'; total int := 0;
-  d34 uuid; d35 uuid; c34a uuid; c35a uuid; prog uuid; crs uuid; modl uuid; lsn uuid; act uuid; enr uuid; asg uuid; sid uuid;
+  d34 uuid; d35 uuid; c34a uuid; c34b uuid; c35a uuid; prog uuid; crs uuid; modl uuid; lsn uuid; act uuid; enr uuid; asg uuid; sid uuid;
   asm uuid; cat uuid; lib_pub uuid; lib_draft uuid; q uuid;
   u_admin text := gen_random_uuid()::text; u_c34 text := gen_random_uuid()::text; u_c35 text := gen_random_uuid()::text;
   u_area text := gen_random_uuid()::text; u_edit text := gen_random_uuid()::text; u_tut text := gen_random_uuid()::text;
-  u_tut2 text := gen_random_uuid()::text; u_loc text := gen_random_uuid()::text; u_m34 text := gen_random_uuid()::text; u_m35 text := gen_random_uuid()::text;
+  u_tut2 text := gen_random_uuid()::text; u_loc text := gen_random_uuid()::text; u_m34 text := gen_random_uuid()::text; u_m34b text := gen_random_uuid()::text; u_m35 text := gen_random_uuid()::text;
   r record;
   v_edit_blocked bigint := 0; v_del_blocked bigint := 0;
 begin
@@ -45,6 +55,8 @@ begin
   insert into public.districts(name,code) values ('T-D35','T35') returning id into d35;
   insert into public.congregations(district_id,name,code) values (d34,'T-C34A','T34A') returning id into c34a;
   insert into public.congregations(district_id,name,code) values (d35,'T-C35A','T35A') returning id into c35a;
+  -- Segunda congregación del MISMO distrito, para probar el aislamiento entre congregaciones (prueba 4 del PRD).
+  insert into public.congregations(district_id,name,code) values (d34,'T-C34B','T34B') returning id into c34b;
   for r in select * from (values
     (u_admin,'national_admin',null::uuid,null::uuid),(u_c34,'district_coordinator',d34,null),(u_c35,'district_coordinator',d35,null),
     (u_area,'area_coordinator',d34,null),(u_edit,'academic_editor',d34,null),(u_tut,'tutor',d34,null),(u_tut2,'tutor',d34,null),
@@ -58,6 +70,11 @@ begin
     end if;
   end loop;
 
+  -- Persona de la otra congregación (sin asignación de rol, para no alterar los conteos del registro de acciones).
+  insert into auth.users(instance_id,id,aud,role,email,raw_user_meta_data,created_at,updated_at)
+  values('00000000-0000-0000-0000-000000000000',u_m34b::uuid,'authenticated','authenticated',u_m34b||'@prueba.test',jsonb_build_object('full_name','Prueba otra congregacion'),now(),now());
+  insert into public.memberships(user_id,congregation_id,member_status) values (u_m34b::uuid,c34b,'active');
+
   alter table public.academic_programs disable trigger user; alter table public.courses disable trigger user;
   alter table public.course_modules disable trigger user; alter table public.lessons disable trigger user;
   alter table public.academic_activities disable trigger user; alter table public.academic_assessments disable trigger user;
@@ -70,6 +87,7 @@ begin
     values (d34,crs,modl,lsn,'Actividad de prueba','Instrucciones de prueba: escribe una respuesta breve sobre la leccion para comprobar el flujo completo.','text',100,3,now()+interval '2 days','published',now(),u_c34::uuid) returning id into act;
   insert into public.course_enrollments(district_id,course_id,user_id,status) values (d34,crs,u_m34::uuid,'active') returning id into enr;
   select id into asg from public.academic_activity_assignments where enrollment_id=enr;
+  insert into public.course_enrollments(district_id,course_id,user_id,status) values (d34,crs,u_m34b::uuid,'active');
   insert into public.academic_course_tutor_assignments(district_id,course_id,tutor_user_id,assigned_by,status) values (d34,crs,u_tut::uuid,u_c34::uuid,'active');
   -- entrega real del estudiante (por las funciones oficiales)
   execute 'set local role authenticated'; perform set_config('request.jwt.claims', json_build_object('sub',u_m34,'role','authenticated')::text, true);
@@ -134,6 +152,13 @@ begin
    ('tutor no lee claves de respuesta', pg_temp.cnt(u_tut,'private.academic_assessment_answer_keys'), -1),
    -- responsable local
    ('local ve matriculas de su congregacion', pg_temp.cnt(u_loc,'public.course_enrollments'), 1),
+   ('local no ve membresias de otra congregacion del distrito', pg_temp.cntw(u_loc,'public.memberships', format('congregation_id = %L', c34b)), 0),
+   ('local no ve matriculas de personas de otra congregacion', pg_temp.cntw(u_loc,'public.course_enrollments', format('user_id = %L', u_m34b)), 0),
+   ('local si ve membresias de su congregacion', (pg_temp.cntw(u_loc,'public.memberships', format('congregation_id = %L', c34a)) > 0)::int, 1),
+   ('member34 no ve membresias de otra congregacion', pg_temp.cntw(u_m34,'public.memberships', format('congregation_id = %L', c34b)), 0),
+   ('member34 no ve matricula de otra persona', pg_temp.cntw(u_m34,'public.course_enrollments', format('user_id = %L', u_m34b)), 0),
+   ('coord34 ve membresias de ambas congregaciones del distrito', pg_temp.cntw(u_c34,'public.memberships', format('congregation_id = %L', c34b)), 1),
+   ('coord34 ve la matricula de la otra congregacion', pg_temp.cntw(u_c34,'public.course_enrollments', format('user_id = %L', u_m34b)), 1),
    ('local no edita membresias', pg_temp.wr(u_loc,'update public.memberships set member_status=member_status'), 0),
    ('local no ve entregas', pg_temp.cnt(u_loc,'public.academic_activity_submissions'), 0),
    -- editor
