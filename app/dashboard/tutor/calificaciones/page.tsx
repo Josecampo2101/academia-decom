@@ -14,6 +14,8 @@ import {
 } from "@/lib/academic/review-form.mjs";
 import { buildDraftKey, createDraftStore } from "@/lib/drafts/local-draft.mjs";
 import { friendlyError } from "@/lib/errors/friendly-error.mjs";
+import { CourseGradeCard } from "@/components/academic/CourseGradeCard";
+import { parseCourseGrade, type CourseGrade } from "@/lib/academic/course-grade.mjs";
 // Copia local de la retroalimentación y los puntajes que el tutor va escribiendo.
 const draftStore = createDraftStore(() =>
   typeof window === "undefined" ? null : window.localStorage,
@@ -39,6 +41,7 @@ type Submission = {
   id: string;
   activity_id: string;
   assignment_id: string;
+  enrollment_id: string;
   district_id: string;
   user_id: string;
   attempt_number: number;
@@ -96,6 +99,9 @@ export default function TutorAssessmentWorkflowPage() {
   const [criteria, setCriteria] = useState<Criterion[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [history, setHistory] = useState<Review[]>([]);
+  const [courseGrade, setCourseGrade] = useState<CourseGrade | null>(null);
+  const [gradeLoading, setGradeLoading] = useState(false);
+  const [gradeError, setGradeError] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [overall, setOverall] = useState("0");
@@ -193,7 +199,7 @@ export default function TutorAssessmentWorkflowPage() {
         supabase.rpc("get_tutor_course_roster"),
         loadSubmittedWithActivities(supabase, {
           submissionSelect:
-            "id,activity_id,assignment_id,district_id,user_id,attempt_number,response_text,external_url,status,submitted_at,awarded_points,feedback,rubric_scores",
+            "id,activity_id,assignment_id,enrollment_id,district_id,user_id,attempt_number,response_text,external_url,status,submitted_at,awarded_points,feedback,rubric_scores",
           activitySelect:
             "id,title,total_points,due_at,course_id,courses(title),course_modules(title)",
           courseIds,
@@ -280,6 +286,31 @@ export default function TutorAssessmentWorkflowPage() {
     };
   }, [load]);
   const selected = items.find((x) => x.id === selectedId) ?? null;
+  // Nota del curso del estudiante cuya entrega se revisa (la calcula la base de datos).
+  const selectedEnrollmentId = selected?.enrollment_id ?? null;
+  useEffect(() => {
+    if (!selectedEnrollmentId) return;
+    let active = true;
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setGradeLoading(true);
+      setGradeError("");
+      const { data, error: gradeLoadError } = await supabase.rpc("get_course_grade", {
+        p_enrollment_id: selectedEnrollmentId,
+      });
+      if (!active) return;
+      if (gradeLoadError) {
+        setCourseGrade(null);
+        setGradeError("No fue posible consultar la nota del curso.");
+      } else {
+        setCourseGrade(parseCourseGrade(data));
+      }
+      setGradeLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedEnrollmentId, supabase]);
   const selectedCriteria = criteria.filter((x) => x.activity_id === selected?.activity_id);
   const visible = items.filter(
     (x) =>
@@ -686,6 +717,15 @@ export default function TutorAssessmentWorkflowPage() {
                       : "Enviar solicitud de ajustes"}
                 </button>
               </section>
+              <div className="[&>section]:mt-0">
+                <CourseGradeCard
+                  grade={courseGrade}
+                  loading={gradeLoading}
+                  error={gradeError}
+                  audience="tutor"
+                  title="Nota del curso del estudiante"
+                />
+              </div>
               <section className="rounded-3xl border border-line bg-surface p-5">
                 <h3 className="text-sm font-bold">Historial de revisiones</h3>
                 {history.filter((x) => x.submission_id === selected.id).length ? (

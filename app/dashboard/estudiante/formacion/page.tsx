@@ -5,6 +5,8 @@ import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { CourseGradeCard } from "@/components/academic/CourseGradeCard";
+import { parseCourseGrade, type CourseGrade } from "@/lib/academic/course-grade.mjs";
 
 type Enrollment = { id: string; course_id: string; status: string };
 type Course = { id: string; title: string; description: string | null };
@@ -78,6 +80,9 @@ export default function FormationPage() {
   const [selectedEnrollmentId, setSelectedEnrollmentId] = useState("");
   const [selectedLessonId, setSelectedLessonId] = useState("");
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [courseGrade, setCourseGrade] = useState<CourseGrade | null>(null);
+  const [gradeLoading, setGradeLoading] = useState(false);
+  const [gradeError, setGradeError] = useState("");
   const enrollment = enrollments.find((item) => item.id === selectedEnrollmentId);
   const course = courses.find((item) => item.id === enrollment?.course_id);
   const courseModules = modules.filter((item) => item.course_id === enrollment?.course_id);
@@ -202,6 +207,31 @@ export default function FormationPage() {
         setSelectedLessonId(availableLessons[0]?.id ?? "");
     });
   }, [selectedEnrollmentId, enrollments, modules, lessons, selectedLessonId]);
+
+  // La nota final la calcula la base de datos; aquí solo se consulta la de la matrícula elegida.
+  useEffect(() => {
+    if (!selectedEnrollmentId) return;
+    let active = true;
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setGradeLoading(true);
+      setGradeError("");
+      const { data, error: gradeLoadError } = await supabase.rpc("get_course_grade", {
+        p_enrollment_id: selectedEnrollmentId,
+      });
+      if (!active) return;
+      if (gradeLoadError) {
+        setCourseGrade(null);
+        setGradeError("No fue posible consultar la nota en este momento.");
+      } else {
+        setCourseGrade(parseCourseGrade(data));
+      }
+      setGradeLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedEnrollmentId, supabase]);
 
   useEffect(() => {
     if (selectedLessonId)
@@ -348,6 +378,13 @@ export default function FormationPage() {
                 <p className="mt-4 text-sm leading-6 text-muted-fg">{course.description}</p>
               )}
             </section>
+            <CourseGradeCard
+              grade={courseGrade}
+              loading={gradeLoading}
+              error={gradeError}
+              audience="student"
+              title="Mi nota del curso"
+            />
             <div className="mt-6 grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
               <aside className="space-y-4">
                 {courseModules.map((courseModule) => (

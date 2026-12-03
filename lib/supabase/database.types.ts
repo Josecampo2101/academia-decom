@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       academic_activities: {
         Row: {
+          grade_weight: number
           activity_type: string
           course_id: string
           created_at: string
@@ -37,6 +38,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          grade_weight?: number
           activity_type?: string
           course_id: string
           created_at?: string
@@ -57,6 +59,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          grade_weight?: number
           activity_type?: string
           course_id?: string
           created_at?: string
@@ -591,6 +594,7 @@ export type Database = {
       }
       academic_assessments: {
         Row: {
+          grade_weight: number
           assessment_type: string
           course_id: string
           created_at: string
@@ -609,6 +613,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          grade_weight?: number
           assessment_type: string
           course_id: string
           created_at?: string
@@ -626,6 +631,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          grade_weight?: number
           assessment_type?: string
           course_id?: string
           created_at?: string
@@ -1415,6 +1421,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          prerequisite_codes: string[]
           archived_at: string | null
           code: string
           created_at: string
@@ -1434,6 +1441,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          prerequisite_codes?: string[]
           archived_at?: string | null
           code: string
           created_at?: string
@@ -1452,6 +1460,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          prerequisite_codes?: string[]
           archived_at?: string | null
           code?: string
           created_at?: string
@@ -2423,6 +2432,11 @@ export type Database = {
               isSetofReturn: false
             }
           }
+      get_course_assessment_answer_keys: {
+        Args: { p_course_id: string }
+        Returns: Json
+      }
+      get_course_grade: { Args: { p_enrollment_id: string }; Returns: Json }
       get_course_tutor_candidates: {
         Args: { p_district_id: string }
         Returns: {
