@@ -93,6 +93,7 @@ begin
            ('a0000000-0000-4000-8000-0000000000a3',inv,'Pantallas Otro Correo','otro@pantallas.test','approved',coord,now(),cg,member_role);
   -- Biblioteca (T57): una categoría y cuatro recursos: lectura publicada, enlace publicado, borrador (oculto al estudiante)
   -- y un recurso publicado solo para quienes cursan el curso dos (lo ve estudiante2, no estudiante).
+  alter table public.academic_library_resources disable trigger user;
   insert into public.academic_library_categories(district_id,name,slug,created_by) values (d,'Pantallas general','pantallas-general',coord) returning id into cat;
   insert into public.academic_library_resources(district_id,category_id,course_id,title,description,resource_type,content,external_url,status,created_by,published_at)
   values (d,cat,null,'Lectura de pantallas','Texto de lectura para comprobar la biblioteca del estudiante.','reading','Contenido de la lectura de pantallas: aprender comunicación con propósito.',null,'published',coord,now()),
@@ -112,3 +113,4 @@ alter table public.academic_assessment_attempts enable trigger user;
 alter table public.academic_assessment_responses enable trigger user;
 alter table public.academic_activity_submission_files enable trigger user;
 alter table public.academic_activity_submissions enable trigger user;
+alter table public.academic_library_resources enable trigger user;
