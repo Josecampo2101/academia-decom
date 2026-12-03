@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isNotificationStateCompatible } from "@/lib/invitations/notifications.mjs";
+import { MAIL_CONFIG_ERROR, resolveMailConfig, sendMail } from "@/lib/invitations/mailer.mjs";
 
 type ClaimedNotification = {
   notification_id: string;
@@ -127,15 +128,11 @@ async function processNotifications(request: NextRequest) {
     return response({ error: "No autorizado." }, 401);
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
+  const mailConfig = resolveMailConfig(process.env);
   const appUrl = process.env.APP_URL;
 
-  if (!apiKey || !from || !appUrl) {
-    return response(
-      { error: "Falta configurar RESEND_API_KEY, RESEND_FROM_EMAIL o APP_URL." },
-      503,
-    );
+  if (!mailConfig || !appUrl) {
+    return response({ error: MAIL_CONFIG_ERROR }, 503);
   }
 
   let parsedAppUrl: URL;
@@ -182,40 +179,18 @@ async function processNotifications(request: NextRequest) {
       }
 
       const email = buildEmail(notification, record, parsedAppUrl.toString());
-      const resendResponse = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "Idempotency-Key": `academia-decom/invitation-notification/${notification.notification_id}`,
-        },
-        body: JSON.stringify({
-          from,
-          to: [notification.recipient_email],
-          subject: email.subject,
-          html: email.html,
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000),
+      const providerMessageId = await sendMail(mailConfig, {
+        to: notification.recipient_email,
+        subject: email.subject,
+        html: email.html,
+        idempotencyKey: `academia-decom/invitation-notification/${notification.notification_id}`,
       });
-
-      const resendBody = (await resendResponse.json().catch(() => ({}))) as {
-        id?: string;
-        message?: string;
-        name?: string;
-      };
-
-      if (!resendResponse.ok || !resendBody.id) {
-        throw new Error(
-          `Resend rechazó el envío (${resendResponse.status}): ${resendBody.message ?? resendBody.name ?? "error del proveedor"}`,
-        );
-      }
 
       const { error: updateError } = await supabase
         .from("invitation_notifications")
         .update({
           status: "sent",
-          provider_message_id: resendBody.id,
+          provider_message_id: providerMessageId,
           sent_at: new Date().toISOString(),
           processing_started_at: null,
           error_message: null,
@@ -226,7 +201,7 @@ async function processNotifications(request: NextRequest) {
 
       if (updateError) {
         // El proveedor ya aceptó el correo. Dejar que la recuperación de
-        // procesos atascados vuelva a reclamarlo usando la misma clave idempotente.
+        // procesos atascados vuelva a reclamarlo (con Resend, usando la misma clave idempotente).
         throw new Error("El correo fue aceptado, pero no se pudo actualizar la cola.");
       }
 
