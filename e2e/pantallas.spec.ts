@@ -93,7 +93,7 @@ test.describe.serial("Flujo estudiante ↔ tutor", () => {
     ).toBeVisible();
   });
 
-  test("el tutor califica y el estudiante ve la nota", async ({ page }) => {
+  test("el tutor califica la entrega", async ({ page }) => {
     await login(page, "tutor");
     await page.goto("/dashboard/tutor/calificaciones");
     await page
@@ -104,9 +104,10 @@ test.describe.serial("Flujo estudiante ↔ tutor", () => {
     await page.getByPlaceholder(/Describe los logros/).fill("Buen trabajo");
     await page.getByRole("button", { name: "Calificar entrega" }).click();
     await page.getByRole("button", { name: "Guardar calificación" }).click();
-    await expect(page.getByText(/Buen trabajo/).first()).toBeVisible();
+    await expect(page.getByText(/Calificación guardada/).first()).toBeVisible();
+  });
 
-    await page.context().clearCookies();
+  test("el estudiante ve su nota y el comentario", async ({ page }) => {
     await login(page, "estudiante");
     await page.goto("/dashboard/estudiante/actividades");
     await page
