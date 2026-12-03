@@ -43,6 +43,7 @@ begin
     delete from public.academic_course_tutor_assignments where district_id = d;
     delete from public.course_enrollments where district_id = d;
     delete from public.academic_activities where district_id = d;
+    delete from public.academic_lesson_plans where district_id = d;
     delete from public.lessons where district_id = d;
     delete from public.course_modules where district_id = d;
     delete from public.courses where district_id = d;

@@ -515,3 +515,34 @@ test.describe.serial("Invitaciones y solicitudes (coordinador)", () => {
     await expect(page.getByRole("row").nth(1)).not.toContainText("Pendiente de uso");
   });
 });
+
+test.describe.serial("Revisión de planificaciones (editor académico)", () => {
+  test("aprueba una planificación del tutor", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await loginComo(page, "editor");
+    await page.goto("/dashboard/revision-academica");
+    const plan = page.locator("article").filter({ hasText: "Pantallas Plan Por Aprobar" });
+    await expect(plan).toBeVisible();
+    await plan.getByRole("button", { name: "Aprobar planificación" }).click();
+    await expect(page.getByText("Planificación aprobada.")).toBeVisible();
+    await expect(
+      page.locator("article").filter({ hasText: "Pantallas Plan Por Aprobar" }),
+    ).toHaveCount(0);
+  });
+
+  test("devolver una planificación exige escribir observaciones", async ({ page }) => {
+    await loginComo(page, "editor");
+    await page.goto("/dashboard/revision-academica");
+    const plan = page.locator("article").filter({ hasText: "Pantallas Plan Por Devolver" });
+    await plan.getByRole("button", { name: "Solicitar ajustes" }).click();
+    await expect(
+      page.getByText("Escribe las observaciones que debe corregir el tutor."),
+    ).toBeVisible();
+    await plan.getByRole("textbox").fill("Falta detallar la actividad de cierre.");
+    await plan.getByRole("button", { name: "Solicitar ajustes" }).click();
+    await expect(page.getByText("Planificación devuelta con observaciones.")).toBeVisible();
+    await expect(
+      page.locator("article").filter({ hasText: "Pantallas Plan Por Devolver" }),
+    ).toHaveCount(0);
+  });
+});

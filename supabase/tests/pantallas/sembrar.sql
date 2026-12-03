@@ -10,6 +10,7 @@ declare
   coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid(); est3 uuid := gen_random_uuid(); tut2 uuid := gen_random_uuid(); crs3 uuid; trasl uuid := gen_random_uuid(); cg2 uuid;
   prog2 uuid; crs2 uuid; modl2 uuid; lsn2 uuid; asm uuid; qid uuid;
   r record; pw text := current_setting('app.e2e_pw');
+  edi uuid := gen_random_uuid(); lp1 uuid; lp2 uuid;
   inv uuid; invitee uuid := gen_random_uuid(); member_role uuid; cat uuid;
 begin
   insert into public.districts(name, code) values ('Pantallas (prueba)', 'PANT') returning id into d;
@@ -20,6 +21,7 @@ begin
     (coord,'district_coordinator','coordinador','Pantallas Coordinador',null::uuid),
     (tut,'tutor','tutor','Pantallas Tutor',null),
     (tut2,'tutor','tutor2','Pantallas Tutor Dos',null),
+    (edi,'academic_editor','editor','Pantallas Editor Academico',null),
     (est,'member','estudiante','Pantallas Estudiante',cg),
     (est2,'member','estudiante2','Pantallas Estudiante Dos',cg),
     (est3,'member','estudiante3','Pantallas Estudiante Tres',cg),
@@ -39,7 +41,7 @@ begin
       insert into public.memberships(user_id,congregation_id,member_status) values (r.uid,cg,'active');
     end if;
   end loop;
-  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,tut2,est,est2,est3,trasl);
+  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,tut2,edi,est,est2,est3,trasl);
 
   alter table public.academic_programs disable trigger user;
   alter table public.courses disable trigger user;
@@ -112,6 +114,14 @@ begin
          (d,cat,crs2,'Recurso del curso dos','Recurso publicado solo para quienes cursan el curso dos de pantallas.','reading','Contenido exclusivo del curso dos.',null,'published',coord,now());
   -- Certificados (T57): un curso completado sin certificado. La prueba de navegador emite uno desde la pantalla de gestión.
   insert into public.course_enrollments(district_id,course_id,user_id,status,completed_at) values (d,crs,est2,'completed',now());
+  -- Revisión de planificaciones: dos planificaciones del tutor esperando al editor académico (una se aprueba, otra se devuelve).
+  -- La base exige una planificación por lección y que la lección esté en borrador, por eso van en dos lecciones nuevas en borrador.
+  insert into public.lessons(district_id,module_id,title,sort_order,status) values (d,modl2,'Leccion en borrador uno',2,'draft') returning id into lp1;
+  insert into public.lessons(district_id,module_id,title,sort_order,status) values (d,modl2,'Leccion en borrador dos',3,'draft') returning id into lp2;
+  insert into public.academic_lesson_plans(district_id,lesson_id,session_title,topic,description,target_audience,learning_outcomes,teaching_method,status,created_by)
+  values
+    (d,lp1,'Pantallas Plan Por Aprobar','Tema de prueba uno','Descripción de prueba','Estudiantes de prueba',array['Aprender lo básico'],'Taller','review',tut),
+    (d,lp2,'Pantallas Plan Por Devolver','Tema de prueba dos','Descripción de prueba','Estudiantes de prueba',array['Aprender lo básico'],'Taller','review',tut);
 end $$;
 commit;
 alter table public.academic_programs enable trigger user;
