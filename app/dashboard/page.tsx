@@ -87,6 +87,8 @@ export default function DashboardPage() {
   const [roleName, setRoleName] = useState("Consultando permisos...");
   const [roleKeys, setRoleKeys] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  // Aviso cuando el sistema redirige desde una pantalla de gestión a la que el rol no tiene acceso.
+  const [restrictedNotice, setRestrictedNotice] = useState(false);
 
   const [permissionResult, setPermissionResult] = useState<
     "checking" | "authorized" | "denied" | "error"
@@ -120,6 +122,15 @@ export default function DashboardPage() {
   }
 
   // Saludo y versículo del día (hora de Colombia).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("acceso") !== "restringido") return;
+    // Se difiere un instante para no actualizar el estado dentro del propio efecto.
+    queueMicrotask(() => setRestrictedNotice(true));
+    // Limpia la dirección para que el aviso no reaparezca al recargar.
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
   useEffect(() => {
     const updateDailyContent = () => {
       const now = new Date();
@@ -504,6 +515,15 @@ export default function DashboardPage() {
 
   return (
     <main id="contenido" className="bg-background text-foreground">
+      {restrictedNotice ? (
+        <div
+          role="status"
+          className="mx-auto mb-4 max-w-7xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          Esa pantalla es de gestión y tu rol actual no tiene acceso. Si crees que deberías tenerlo,
+          pídele a tu coordinador que revise tu rol.
+        </div>
+      ) : null}
       <div className="mx-auto max-w-7xl p-5 md:p-8">
         {/* BIENVENIDA */}
         <section className="relative overflow-hidden rounded-2xl bg-decom-navy p-7 text-white md:p-10">

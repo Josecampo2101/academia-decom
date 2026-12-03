@@ -141,6 +141,8 @@ test("el estudiante no ve las pantallas de gestión (guardia del servidor, T54)"
     await page.goto(path);
     // Redirige en el servidor: nunca se alcanza a pintar la interfaz de gestión.
     await expect(page).toHaveURL(/\/dashboard$/);
+    // En lugar de una redirección silenciosa, se explica por qué no puede entrar.
+    await expect(page.getByText(/tu rol actual no tiene acceso/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /Asignar curso|Nuevo traslado/ })).toHaveCount(0);
   }
 });

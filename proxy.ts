@@ -102,7 +102,8 @@ export async function proxy(request: NextRequest) {
         ) {
           const redirectUrl = request.nextUrl.clone();
           redirectUrl.pathname = "/dashboard";
-          redirectUrl.search = "";
+          // La página de inicio muestra un aviso claro en lugar de una redirección silenciosa.
+          redirectUrl.search = "?acceso=restringido";
 
           return NextResponse.redirect(redirectUrl);
         }
