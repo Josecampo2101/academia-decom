@@ -95,6 +95,10 @@ begin
     values ('a0000000-0000-4000-8000-0000000000a1',inv,'Pantallas Invitado','invitado@pantallas.test','approved',coord,now(),cg,member_role),
            ('a0000000-0000-4000-8000-0000000000a2',inv,'Pantallas Pendiente','estudiante@pantallas.test','pending',null,null,cg,member_role),
            ('a0000000-0000-4000-8000-0000000000a3',inv,'Pantallas Otro Correo','otro@pantallas.test','approved',coord,now(),cg,member_role);
+  -- Dos solicitudes pendientes más para que el coordinador pruebe aprobar (a4) y rechazar (a5) desde la pantalla.
+  insert into public.invitation_requests(id,invitation_id,full_name,email,status,requested_congregation_id,requested_role_id)
+    values ('a0000000-0000-4000-8000-0000000000a4',inv,'Pantallas Por Aprobar','aprobar@pantallas.test','pending',cg,member_role),
+           ('a0000000-0000-4000-8000-0000000000a5',inv,'Pantallas Por Rechazar','rechazar@pantallas.test','pending',cg,member_role);
   -- Biblioteca (T57): una categoría y cuatro recursos: lectura publicada, enlace publicado, borrador (oculto al estudiante)
   -- y un recurso publicado solo para quienes cursan el curso dos (lo ve estudiante2, no estudiante).
   alter table public.academic_library_resources disable trigger user;

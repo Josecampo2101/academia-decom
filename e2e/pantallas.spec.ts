@@ -468,3 +468,51 @@ test.describe.serial("Tutores (coordinador)", () => {
     await expect(page.getByText("1 curso publicado no tiene tutor:")).toBeVisible();
   });
 });
+
+test.describe.serial("Invitaciones y solicitudes (coordinador)", () => {
+  test("aprueba una solicitud pendiente", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/invitaciones");
+    const tarjeta = page.locator("article").filter({ hasText: "Pantallas Por Aprobar" });
+    await expect(tarjeta).toContainText("Pendiente");
+    page.once("dialog", (d) => void d.accept());
+    await tarjeta.getByRole("button", { name: "Aprobar" }).click();
+    await expect(page.getByText(/Solicitud aprobada\./)).toBeVisible();
+    await page.getByLabel("Filtrar solicitudes").selectOption("approved");
+    await expect(
+      page.locator("article").filter({ hasText: "Pantallas Por Aprobar" }),
+    ).toContainText("Aprobada");
+  });
+
+  test("rechaza una solicitud pendiente con una observación", async ({ page }) => {
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/invitaciones");
+    const tarjeta = page.locator("article").filter({ hasText: "Pantallas Por Rechazar" });
+    await tarjeta
+      .getByPlaceholder("Escribe una observación si es necesaria.")
+      .fill("Datos incompletos");
+    page.once("dialog", (d) => void d.accept());
+    await tarjeta.getByRole("button", { name: "Rechazar" }).click();
+    await expect(page.getByText(/Solicitud rechazada\./)).toBeVisible();
+    await page.getByLabel("Filtrar solicitudes").selectOption("rejected");
+    const rechazada = page.locator("article").filter({ hasText: "Pantallas Por Rechazar" });
+    await expect(rechazada).toContainText("Rechazada");
+    await expect(rechazada).toContainText("Datos incompletos");
+  });
+
+  test("crea un enlace de invitación y lo revoca", async ({ page }) => {
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/invitaciones");
+    await page.getByRole("button", { name: "Generar invitación" }).click();
+    await expect(page.getByText("Enlace generado")).toBeVisible();
+    await expect(page.getByText(/Invitación creada\./)).toBeVisible();
+    // La más reciente queda en la primera fila de la tabla.
+    const primera = page.getByRole("row").nth(1);
+    await expect(primera).toContainText("Pendiente de uso");
+    page.once("dialog", (d) => void d.accept());
+    await primera.getByRole("button", { name: "Revocar" }).click();
+    await expect(page.getByText("La invitación fue revocada.")).toBeVisible();
+    await expect(page.getByRole("row").nth(1)).not.toContainText("Pendiente de uso");
+  });
+});
