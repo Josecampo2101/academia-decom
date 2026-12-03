@@ -141,7 +141,20 @@ test("recorrido del estudiante", async ({ page }) => {
   await login(page);
 
   // 1) Descubrir pantallas: se parte del panel y se siguen los enlaces internos del área de estudiante.
-  const queue = ["/dashboard", "/dashboard/estudiante"];
+  const queue = [
+    "/dashboard",
+    "/dashboard/estudiante",
+    "/dashboard/estudiante/formacion",
+    "/dashboard/estudiante/biblioteca",
+    "/dashboard/estudiante/evaluaciones",
+    "/dashboard/estudiante/actividades",
+    "/dashboard/estudiante/seguimiento",
+    "/dashboard/estudiante/reconocimientos",
+    "/dashboard/perfil",
+    "/dashboard/biblioteca",
+    "/dashboard/ayuda",
+    "/dashboard/formacion",
+  ];
   const seen = new Set<string>();
   const desktop: PageReport[] = [];
   while (queue.length && seen.size < MAX_PAGES) {
