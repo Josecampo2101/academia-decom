@@ -15,6 +15,7 @@ on:
         fase1-coordinador-2,
         fase1-coordinador-3,
         fase1-e2e-revision-academica,
+        fase1-t56-demo,
       ]
     paths: [".github/pantallas-trigger.txt"]
 
