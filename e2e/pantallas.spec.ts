@@ -125,6 +125,25 @@ test.describe.serial("Flujo estudiante ↔ tutor", () => {
   });
 });
 
+test("el estudiante no ve las pantallas de gestión (guardia del servidor, T54)", async ({
+  page,
+}) => {
+  test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+  await login(page, "estudiante");
+  for (const path of [
+    "/dashboard/matriculas",
+    "/dashboard/invitaciones",
+    "/dashboard/reubicaciones",
+    "/dashboard/planificador",
+    "/dashboard/revision-academica",
+  ]) {
+    await page.goto(path);
+    // Redirige en el servidor: nunca se alcanza a pintar la interfaz de gestión.
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByRole("button", { name: /Asignar curso|Nuevo traslado/ })).toHaveCount(0);
+  }
+});
+
 test("el coordinador recorre sus pantallas", async ({ page }) => {
   test.skip(!PASSWORD, "Falta E2E_PASSWORD");
   await login(page, "coordinador");

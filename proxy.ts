@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { shouldBlockManagementPath, isManagementPath } from "@/lib/dashboard/route-guard.mjs";
 import { needsProfileRedirect } from "@/lib/profile/profile-rules.mjs";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -78,6 +79,34 @@ export async function proxy(request: NextRequest) {
       redirectUrl.search = "";
 
       return NextResponse.redirect(redirectUrl);
+    }
+
+    // Pantallas de gestión: quien no tiene ningún rol de gestión no llega ni a ver la interfaz.
+    // Si no se pueden leer los roles se deja pasar: cada pantalla y la base aplican su propia regla.
+    if (isManagementPath(pathname)) {
+      const { data: assignments, error: assignmentsError } = await supabase
+        .from("user_role_assignments")
+        .select("role_id")
+        .eq("user_id", user.id);
+      if (!assignmentsError) {
+        const roleIds = [...new Set((assignments ?? []).map((a) => a.role_id))];
+        const { data: roleRows, error: rolesError } = roleIds.length
+          ? await supabase.from("roles").select("role_key").in("id", roleIds)
+          : { data: [], error: null };
+        if (
+          !rolesError &&
+          shouldBlockManagementPath(
+            pathname,
+            (roleRows ?? []).map((r) => r.role_key),
+          )
+        ) {
+          const redirectUrl = request.nextUrl.clone();
+          redirectUrl.pathname = "/dashboard";
+          redirectUrl.search = "";
+
+          return NextResponse.redirect(redirectUrl);
+        }
+      }
     }
 
     // Los usuarios activos no necesitan ver esta página.
