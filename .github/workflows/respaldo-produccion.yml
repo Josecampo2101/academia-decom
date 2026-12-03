@@ -1,0 +1,93 @@
+# Respaldo nocturno de la base de datos de producción (Supabase Free no incluye copias automáticas).
+# - Vuelca los esquemas public, private, auth, storage y supabase_migrations con pg_dump.
+# - Cifra la copia con una clave (el repositorio es público: una copia sin cifrar sería descargable por cualquiera).
+# - La guarda como artefacto de GitHub durante 30 días.
+# NO incluye los archivos de Storage (entregas adjuntas y biblioteca): solo sus registros.
+# Secretos requeridos (Settings > Secrets and variables > Actions):
+#   SUPABASE_DB_URL    dirección "Session pooler" de la base de producción, con la contraseña puesta
+#   BACKUP_PASSPHRASE  clave de cifrado; guárdala también en tu gestor de contraseñas o no podrás abrir las copias
+name: Respaldo de producción
+
+on:
+  schedule:
+    - cron: "17 8 * * *" # 03:17 hora de Colombia
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: respaldo-produccion
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Verificar secretos
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Faltan los secretos SUPABASE_DB_URL y/o BACKUP_PASSPHRASE en el repositorio."
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::BACKUP_PASSPHRASE debe tener al menos 20 caracteres."
+            exit 1
+          fi
+
+      - name: Instalar cliente de PostgreSQL 17
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl ca-certificates gnupg lsb-release
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Volcar la base de datos
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGCONNECT_TIMEOUT: "30"
+        run: |
+          /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" \
+            --format=custom --no-owner --no-privileges \
+            --schema=public --schema=private --schema=auth --schema=storage --schema=supabase_migrations \
+            --file=respaldo.dump
+          ls -l respaldo.dump
+
+      - name: Comprobar que la copia es legible
+        run: |
+          size=$(stat -c %s respaldo.dump)
+          if [ "$size" -lt 20000 ]; then
+            echo "::error::La copia pesa solo ${size} bytes: algo salió mal."
+            exit 1
+          fi
+          entries=$(/usr/lib/postgresql/17/bin/pg_restore --list respaldo.dump | grep -c . || true)
+          echo "Entradas en el índice de la copia: ${entries}"
+          if [ "$entries" -lt 50 ]; then
+            echo "::error::El índice de la copia tiene muy pocas entradas."
+            exit 1
+          fi
+
+      - name: Cifrar la copia
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          stamp=$(date -u +%Y-%m-%d_%H%M)
+          echo "STAMP=${stamp}" >> "$GITHUB_ENV"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 --output "respaldo-produccion-${stamp}.dump.gpg" respaldo.dump
+          rm -f respaldo.dump
+          ls -l respaldo-produccion-*.dump.gpg
+
+      - name: Guardar la copia cifrada (30 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-produccion-${{ env.STAMP }}
+          path: respaldo-produccion-*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
