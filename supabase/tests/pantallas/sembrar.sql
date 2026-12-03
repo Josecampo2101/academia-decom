@@ -7,7 +7,8 @@ begin;
 do $$
 declare
   d uuid; cg uuid; prog uuid; crs uuid; modl uuid; lsn uuid;
-  coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid();
+  coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid();
+  prog2 uuid; crs2 uuid; modl2 uuid; lsn2 uuid; asm uuid; qid uuid;
   r record; pw text := current_setting('app.e2e_pw');
 begin
   insert into public.districts(name, code) values ('Pantallas (prueba)', 'PANT') returning id into d;
@@ -16,7 +17,8 @@ begin
   for r in select * from (values
     (coord,'district_coordinator','coordinador','Pantallas Coordinador',null::uuid),
     (tut,'tutor','tutor','Pantallas Tutor',null),
-    (est,'member','estudiante','Pantallas Estudiante',cg)) t(uid,rk,mail,nombre,cid) loop
+    (est,'member','estudiante','Pantallas Estudiante',cg),
+    (est2,'member','estudiante2','Pantallas Estudiante Dos',cg)) t(uid,rk,mail,nombre,cid) loop
     insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,
       raw_app_meta_data,raw_user_meta_data,created_at,updated_at,
       confirmation_token,recovery_token,email_change,email_change_token_new)
@@ -32,13 +34,19 @@ begin
       insert into public.memberships(user_id,congregation_id,member_status) values (r.uid,cg,'active');
     end if;
   end loop;
-  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,est);
+  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,est,est2);
 
   alter table public.academic_programs disable trigger user;
   alter table public.courses disable trigger user;
   alter table public.course_modules disable trigger user;
   alter table public.lessons disable trigger user;
   alter table public.academic_activities disable trigger user;
+  alter table public.academic_assessments disable trigger user;
+  alter table public.academic_assessment_questions disable trigger user;
+  alter table public.academic_assessment_attempts disable trigger user;
+  alter table public.academic_assessment_responses disable trigger user;
+  alter table public.academic_activity_submission_files disable trigger user;
+  alter table public.academic_activity_submissions disable trigger user;
   insert into public.academic_programs(district_id,code,title,status,published_at) values (d,'PANT','Programa de pantallas','published',now()) returning id into prog;
   insert into public.courses(district_id,program_id,code,title,status,published_at) values (d,prog,'PANT1','Curso de pantallas','published',now()) returning id into crs;
   insert into public.course_modules(district_id,course_id,title,status,published_at) values (d,crs,'Modulo de pantallas','published',now()) returning id into modl;
@@ -46,6 +54,24 @@ begin
   insert into public.academic_activities(district_id,course_id,module_id,lesson_id,title,instructions,response_type,total_points,max_attempts,due_at,status,published_at,created_by)
     values (d,crs,modl,lsn,'Actividad de pantallas','Instrucciones de prueba: escribe una respuesta breve para comprobar el flujo completo.','text',100,3,now()+interval '5 days','published',now(),coord);
   insert into public.course_enrollments(district_id,course_id,user_id,status) values (d,crs,est,'active');
+
+  -- Segundo curso solo para la estudiante dos: actividad con archivo y una evaluación (no interfiere con el flujo principal).
+  insert into public.academic_programs(district_id,code,title,status,published_at) values (d,'PANT2','Programa de pantallas dos','published',now()) returning id into prog2;
+  insert into public.courses(district_id,program_id,code,title,status,published_at) values (d,prog2,'PANT2C','Curso de pantallas dos','published',now()) returning id into crs2;
+  insert into public.course_modules(district_id,course_id,title,status,published_at) values (d,crs2,'Modulo dos','published',now()) returning id into modl2;
+  insert into public.lessons(district_id,module_id,title,sort_order,status,published_at) values (d,modl2,'Leccion dos',1,'published',now()) returning id into lsn2;
+  insert into public.academic_activities(district_id,course_id,module_id,lesson_id,title,instructions,response_type,total_points,max_attempts,due_at,status,published_at,created_by)
+    values (d,crs2,modl2,lsn2,'Entrega con archivo','Adjunta un archivo de prueba para comprobar la subida.','file',100,3,now()+interval '6 days','published',now(),coord);
+  insert into public.academic_assessments(district_id,course_id,lesson_id,title,instructions,assessment_type,status,passing_score,max_attempts,published_at,created_by)
+    values (d,crs2,lsn2,'Evaluación de pantallas','Responde las dos preguntas.','lesson','published',70,2,now(),coord) returning id into asm;
+  insert into public.academic_assessment_questions(assessment_id,district_id,question_type,prompt,options,points,sort_order)
+    values (asm,d,'single_choice','¿De qué color es el cielo despejado?','["Azul","Verde"]'::jsonb,1,0) returning id into qid;
+  insert into private.academic_assessment_answer_keys(question_id,assessment_id,district_id,answer_key) values (qid,asm,d,'"Azul"'::jsonb);
+  insert into public.academic_assessment_questions(assessment_id,district_id,question_type,prompt,options,points,sort_order)
+    values (asm,d,'true_false','El agua hierve a 100 °C al nivel del mar.','["Verdadero","Falso"]'::jsonb,1,1) returning id into qid;
+  insert into private.academic_assessment_answer_keys(question_id,assessment_id,district_id,answer_key) values (qid,asm,d,'"Verdadero"'::jsonb);
+  insert into public.course_enrollments(district_id,course_id,user_id,status) values (d,crs2,est2,'active');
+  insert into public.academic_course_tutor_assignments(district_id,course_id,tutor_user_id,assigned_by,status) values (d,crs2,tut,coord,'active');
   insert into public.academic_course_tutor_assignments(district_id,course_id,tutor_user_id,assigned_by,status) values (d,crs,tut,coord,'active');
 end $$;
 commit;
@@ -54,3 +80,9 @@ alter table public.courses enable trigger user;
 alter table public.course_modules enable trigger user;
 alter table public.lessons enable trigger user;
 alter table public.academic_activities enable trigger user;
+alter table public.academic_assessments enable trigger user;
+alter table public.academic_assessment_questions enable trigger user;
+alter table public.academic_assessment_attempts enable trigger user;
+alter table public.academic_assessment_responses enable trigger user;
+alter table public.academic_activity_submission_files enable trigger user;
+alter table public.academic_activity_submissions enable trigger user;
