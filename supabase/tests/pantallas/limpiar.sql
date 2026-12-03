@@ -50,6 +50,8 @@ begin
 
   delete from public.student_badges where user_id in (select id from auth.users where email like '%@pantallas.test');
   delete from public.user_access_days where user_id in (select id from auth.users where email like '%@pantallas.test');
+  delete from public.invitation_requests where email like '%@pantallas.test';
+  delete from public.invitations where district_id = d;
   delete from auth.identities where user_id in (select id from auth.users where email like '%@pantallas.test');
   delete from auth.users where email like '%@pantallas.test';
   if d is not null then
