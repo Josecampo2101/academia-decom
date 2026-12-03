@@ -18,6 +18,8 @@ begin
   alter table public.course_enrollments disable trigger user;
 
   if d is not null then
+    -- Storage no deja borrar objetos por SQL salvo con este permiso explícito de la sesión (solo Staging).
+    perform set_config('storage.allow_delete_query', 'true', true);
     delete from storage.objects where bucket_id = 'academic-activity-submissions' and name in (
       select f.storage_path from public.academic_activity_submission_files f where f.district_id = d);
     delete from public.academic_activity_submission_files where district_id = d;

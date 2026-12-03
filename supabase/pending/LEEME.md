@@ -13,3 +13,4 @@ El flujo de Staging las copia a `supabase/migrations/` al reconstruir. Al aproba
 - 20270101000008 T32: verificación pública de certificados (única función abierta a visitantes). PROVISIONAL hasta decidir T30
 - 20270101000009 T34: entradas por día (un registro por persona y día) y conteo semanal por alcance
 - 20270101000010 T08: enlace de solicitud de ingreso reutilizable (solo invitados; cada solicitud sigue aprobándose)
+- 20270101000011 T58: corrige el envío de evaluaciones (`submit_academic_assessment` fallaba siempre por un alias; **también roto en producción hoy**)
