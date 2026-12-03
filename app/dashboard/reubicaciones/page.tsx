@@ -678,6 +678,7 @@ export default function ReubicacionesPage() {
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
+                  aria-label="Buscar por nombre o teléfono"
                   placeholder="Nombre o número de teléfono..."
                   className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-foreground outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900"
                 />

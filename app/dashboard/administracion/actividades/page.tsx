@@ -566,6 +566,7 @@ export default function AcademicActivitiesAdminPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Buscar actividad, curso o lección"
               placeholder="Buscar actividad, curso o lección..."
               className="rounded-xl border border-line px-3 py-3 text-sm"
             />

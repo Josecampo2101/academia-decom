@@ -448,6 +448,7 @@ export default function TutorAssessmentWorkflowPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Buscar estudiante o actividad"
               placeholder="Buscar estudiante o actividad..."
               className="mt-4 w-full rounded-xl border border-line px-3 py-2.5 text-sm"
             />

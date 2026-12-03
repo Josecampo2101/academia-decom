@@ -332,6 +332,7 @@ export default function CourseTutorAssignmentsPage() {
                   maxLength={1000}
                   rows={3}
                   className="mt-2 w-full rounded-xl border border-line px-3 py-2 text-sm"
+                  aria-label="Responsabilidades o alcance de la tutoría"
                   placeholder="Responsabilidades o alcance de la tutoría"
                 />
                 <button

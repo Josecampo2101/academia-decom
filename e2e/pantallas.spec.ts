@@ -74,7 +74,8 @@ test.describe.serial("Flujo estudiante ↔ tutor", () => {
     await page.getByPlaceholder(/Describe los logros/).fill("Falta detalle, amplía la respuesta.");
     await page.getByRole("button", { name: "Solicitar ajustes" }).click();
     await page.getByRole("button", { name: "Enviar solicitud de ajustes" }).click();
-    await expect(page.getByText(/Falta detalle/).first()).toBeVisible();
+    // Se espera el aviso de la pantalla: sin él la prueba podía terminar antes de que se guardara.
+    await expect(page.getByText(/Se solicitaron ajustes/).first()).toBeVisible();
   });
 
   test("el estudiante ve el comentario, corrige y reenvía", async ({ page }) => {
