@@ -34,9 +34,9 @@ function referenceDestination(moduleName, roleKeys) {
   const isTutor = roleKeys.includes("tutor");
   const adminDestination =
     moduleName === "Mi formación"
-      ? "/dashboard/formacion"
+      ? "/dashboard/administracion/catalogo"
       : moduleName === "Biblioteca"
-        ? "/dashboard/biblioteca"
+        ? "/dashboard/administracion/biblioteca"
         : null;
   if (adminDestination && canOpenAdminModule) return adminDestination;
   if (moduleName === "Seguimiento" && isTutor) return "/dashboard/tutor";

@@ -38,7 +38,6 @@ const RUTAS: Record<string, string[]> = {
     "/dashboard/tutor/evaluaciones",
     "/dashboard/tutor/evaluaciones/crear",
     "/dashboard/tutor/planificaciones",
-    "/dashboard/biblioteca",
     "/dashboard/ayuda",
     "/dashboard/perfil",
   ],
@@ -187,9 +186,7 @@ test(`recorrido: ${ROL}`, async ({ page }) => {
         "/dashboard/estudiante/seguimiento",
         "/dashboard/estudiante/reconocimientos",
         "/dashboard/perfil",
-        "/dashboard/biblioteca",
         "/dashboard/ayuda",
-        "/dashboard/formacion",
       ];
   const seen = new Set<string>();
   const desktop: PageReport[] = [];

@@ -124,6 +124,16 @@ test.describe.serial("Flujo estudiante ↔ tutor", () => {
     await expect(page.getByText(/Buen trabajo/).first()).toBeVisible();
   });
 
+  test("las rutas antiguas de formación y biblioteca llevan a las reales (T55)", async ({
+    page,
+  }) => {
+    await login(page, "estudiante");
+    await page.goto("/dashboard/formacion");
+    await expect(page).toHaveURL(/\/dashboard\/estudiante\/formacion$/);
+    await page.goto("/dashboard/biblioteca");
+    await expect(page).toHaveURL(/\/dashboard\/estudiante\/biblioteca$/);
+  });
+
   test("el estudiante ve sus reconocimientos tras la entrega", async ({ page }) => {
     await login(page, "estudiante");
     await page.goto("/dashboard/estudiante/reconocimientos");

@@ -351,7 +351,7 @@ export default function RoleWorkspacePage() {
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
               <button
-                onClick={() => router.push("/dashboard/formacion")}
+                onClick={() => router.push("/dashboard/estudiante/formacion")}
                 className="rounded-xl bg-decom-blue px-5 py-3 text-sm font-semibold text-white hover:bg-decom-blue-hover"
               >
                 Abrir mi formación
