@@ -262,12 +262,13 @@ export default function StudentActivityClient({
     setNotice("");
     const keptLocally = persistLocal();
     try {
+      // Solo se envían columnas que el estudiante puede editar (response_text y external_url): la base
+      // rechaza con 42501 cualquier otra, como updated_at.
       const { error: e } = await supabase
         .from("academic_activity_submissions")
         .update({
           response_text: answer.trim() || null,
           external_url: link.trim() || null,
-          updated_at: new Date().toISOString(),
         })
         .eq("id", submission.id)
         .eq("status", "draft");
@@ -390,7 +391,6 @@ export default function StudentActivityClient({
         .update({
           response_text: answer.trim() || null,
           external_url: link.trim() || null,
-          updated_at: new Date().toISOString(),
         })
         .eq("id", submission.id)
         .eq("status", "draft");
