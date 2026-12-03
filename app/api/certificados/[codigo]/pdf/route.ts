@@ -8,6 +8,8 @@ import {
 
 // PDF público del certificado: solo contiene lo mismo que la página de verificación (nombre abreviado).
 // Un certificado revocado no se descarga. Diseño PROVISIONAL hasta decidir T30.
+// Espacios reservados (T30): dos firmas a la derecha del QR y una zona de logo arriba.
+// Cuando haya diseño y firmas finales, basta con reemplazar los bloques marcados «ESPACIO».
 
 export async function GET(request: Request, { params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = await params;
@@ -36,6 +38,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ codi
   };
 
   page.drawRectangle({ x: 24, y: 24, width: 794, height: 547, borderColor: blue, borderWidth: 3 });
+  // ESPACIO LOGO: reservado arriba a la izquierda para el logo institucional (≈ 90 × 60 pt).
+  // Se deja vacío a propósito; no se dibuja ningún marco para que no se vea un hueco.
   center("ACADEMIA DECOM · IPUC DISTRITO 34", 510, 14, bold, blue);
   center("Certificado de aprobación", 460, 34, bold);
   center("Se certifica que", 410, 14, regular, gray);
@@ -56,6 +60,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ codi
   });
   page.drawText(verifyUrl, { x: 185, y: 124, size: 9, font: regular, color: gray });
   page.drawText(`Código: ${code}`, { x: 185, y: 108, size: 10, font: bold, color: gray });
+
+  // ESPACIO FIRMAS: dos líneas con su rótulo; el nombre y el cargo se completan cuando se definan.
+  const signatureLine = (x: number, label: string) => {
+    page.drawLine({
+      start: { x, y: 120 },
+      end: { x: x + 190, y: 120 },
+      thickness: 0.8,
+      color: gray,
+    });
+    const width = regular.widthOfTextAtSize(label, 9);
+    page.drawText(label, { x: x + (190 - width) / 2, y: 106, size: 9, font: regular, color: gray });
+  };
+  signatureLine(430, "Firma · Nombre y cargo");
+  signatureLine(630, "Firma · Nombre y cargo");
 
   const bytes = await pdf.save();
   return new Response(Buffer.from(bytes), {
