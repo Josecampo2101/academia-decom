@@ -10,7 +10,7 @@ declare
   coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid();
   prog2 uuid; crs2 uuid; modl2 uuid; lsn2 uuid; asm uuid; qid uuid;
   r record; pw text := current_setting('app.e2e_pw');
-  inv uuid; invitee uuid := gen_random_uuid(); member_role uuid;
+  inv uuid; invitee uuid := gen_random_uuid(); member_role uuid; cat uuid;
 begin
   insert into public.districts(name, code) values ('Pantallas (prueba)', 'PANT') returning id into d;
   insert into public.congregations(district_id, name, code) values (d, 'Pantallas C1', 'PANT1') returning id into cg;
@@ -91,6 +91,14 @@ begin
     values ('a0000000-0000-4000-8000-0000000000a1',inv,'Pantallas Invitado','invitado@pantallas.test','approved',coord,now(),cg,member_role),
            ('a0000000-0000-4000-8000-0000000000a2',inv,'Pantallas Pendiente','estudiante@pantallas.test','pending',null,null,cg,member_role),
            ('a0000000-0000-4000-8000-0000000000a3',inv,'Pantallas Otro Correo','otro@pantallas.test','approved',coord,now(),cg,member_role);
+  -- Biblioteca (T57): una categoría y cuatro recursos: lectura publicada, enlace publicado, borrador (oculto al estudiante)
+  -- y un recurso publicado solo para quienes cursan el curso dos (lo ve estudiante2, no estudiante).
+  insert into public.academic_library_categories(district_id,name,slug,created_by) values (d,'Pantallas general','pantallas-general',coord) returning id into cat;
+  insert into public.academic_library_resources(district_id,category_id,course_id,title,description,resource_type,content,external_url,status,created_by,published_at)
+  values (d,cat,null,'Lectura de pantallas','Texto de lectura para comprobar la biblioteca del estudiante.','reading','Contenido de la lectura de pantallas: aprender comunicación con propósito.',null,'published',coord,now()),
+         (d,cat,null,'Enlace de pantallas','Enlace externo de prueba para comprobar la biblioteca del estudiante.','link',null,'https://example.com/recurso','published',coord,now()),
+         (d,cat,null,'Borrador oculto de pantallas','Recurso en borrador que el estudiante no debe ver nunca.','guide','Contenido en borrador.',null,'draft',coord,null),
+         (d,cat,crs2,'Recurso del curso dos','Recurso publicado solo para quienes cursan el curso dos de pantallas.','reading','Contenido exclusivo del curso dos.',null,'published',coord,now());
 end $$;
 commit;
 alter table public.academic_programs enable trigger user;

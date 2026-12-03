@@ -33,6 +33,8 @@ begin
     delete from public.academic_activity_submissions where enrollment_id in (select id from public.course_enrollments where district_id = d);
     delete from public.lesson_progress where enrollment_id in (select id from public.course_enrollments where district_id = d);
     delete from public.academic_activity_assignments where enrollment_id in (select id from public.course_enrollments where district_id = d);
+    delete from public.academic_library_resources where district_id = d;
+    delete from public.academic_library_categories where district_id = d;
     delete from public.academic_course_tutor_assignments where district_id = d;
     delete from public.course_enrollments where district_id = d;
     delete from public.academic_activities where district_id = d;
