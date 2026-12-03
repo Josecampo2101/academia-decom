@@ -287,7 +287,7 @@ test.describe("Biblioteca", () => {
     // Una lectura se abre en una ventana dentro de la misma página.
     await page.getByRole("button", { name: /Leer Lectura de pantallas/ }).click();
     await expect(page.getByRole("dialog")).toContainText("aprender comunicación con propósito");
-    await page.getByRole("button", { name: "Cerrar" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // Un enlace se abre en otra pestaña (sin dejar pasar la ventana de origen).
@@ -314,10 +314,12 @@ test.describe("Biblioteca", () => {
     await expect(page.getByText("Borrador oculto de pantallas")).toHaveCount(0);
   });
 
-  test("el coordinador ve el borrador en la administración de la biblioteca", async ({ page }) => {
+  test("el coordinador no administra la biblioteca: se le explica quién sí", async ({ page }) => {
     await loginComo(page, "coordinador");
     await page.goto("/dashboard/administracion/biblioteca");
-    await expect(page.getByText("Borrador oculto de pantallas").first()).toBeVisible();
-    await expect(page.getByText("Lectura de pantallas").first()).toBeVisible();
+    await expect(
+      page.getByText(/disponible para Administración nacional y Editores académicos/i),
+    ).toBeVisible();
+    await expect(page.getByText("Borrador oculto de pantallas")).toHaveCount(0);
   });
 });
