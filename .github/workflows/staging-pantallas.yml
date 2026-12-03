@@ -74,6 +74,13 @@ jobs:
       - name: Probar pantallas
         run: npx playwright test
 
+      - name: Recorrido de análisis como estudiante (informe en el registro)
+        if: always()
+        continue-on-error: true
+        env:
+          E2E_RECORRIDO: "1"
+        run: npx playwright test e2e/recorrido.spec.ts
+
       - name: Subir capturas y reporte
         if: always()
         uses: actions/upload-artifact@v4
