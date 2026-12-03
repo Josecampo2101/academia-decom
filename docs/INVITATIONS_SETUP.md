@@ -55,7 +55,9 @@ Añadir estas variables de entorno:
 | Variable | Exposición | Uso |
 |---|---|---|
 | `CRON_SECRET` | Solo servidor | Autorización Bearer para el worker |
-| `RESEND_API_KEY` | Solo servidor | Envío por Resend |
+| `GMAIL_USER` | Solo servidor | Correo de Gmail que envía (por ejemplo `rsdistrito34@gmail.com`). Tiene prioridad sobre Resend |
+| `GMAIL_APP_PASSWORD` | Solo servidor | Contraseña de aplicación de Google (16 letras; requiere verificación en dos pasos). Marcar como Sensitive |
+| `RESEND_API_KEY` | Solo servidor | Envío por Resend (alternativa si no se configura Gmail; requiere dominio verificado) |
 | `RESEND_FROM_EMAIL` | Solo servidor | Remitente verificado, por ejemplo `Academia DECOM <notificaciones@tu-dominio>` |
 | `APP_URL` | Solo servidor | URL HTTPS pública para construir el enlace de activación |
 

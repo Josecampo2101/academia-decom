@@ -5,7 +5,16 @@ name: Staging - prueba de pantallas
 on:
   workflow_dispatch:
   push:
-    branches: [sprints-1b-a-12, fase1-invitaciones, fase1-biblioteca, fase1-certificados, fase1-coordinador, fase1-coordinador-2, fase1-coordinador-3, fase1-coordinador-4]
+    branches:
+      [
+        sprints-1b-a-12,
+        fase1-invitaciones,
+        fase1-biblioteca,
+        fase1-certificados,
+        fase1-coordinador,
+        fase1-coordinador-2,
+        fase1-coordinador-3,
+      ]
     paths: [".github/pantallas-trigger.txt"]
 
 permissions:
