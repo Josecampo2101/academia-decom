@@ -7,7 +7,7 @@ begin;
 do $$
 declare
   d uuid; cg uuid; prog uuid; crs uuid; modl uuid; lsn uuid;
-  coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid();
+  coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid(); est3 uuid := gen_random_uuid();
   prog2 uuid; crs2 uuid; modl2 uuid; lsn2 uuid; asm uuid; qid uuid;
   r record; pw text := current_setting('app.e2e_pw');
   inv uuid; invitee uuid := gen_random_uuid(); member_role uuid; cat uuid;
@@ -19,7 +19,8 @@ begin
     (coord,'district_coordinator','coordinador','Pantallas Coordinador',null::uuid),
     (tut,'tutor','tutor','Pantallas Tutor',null),
     (est,'member','estudiante','Pantallas Estudiante',cg),
-    (est2,'member','estudiante2','Pantallas Estudiante Dos',cg)) t(uid,rk,mail,nombre,cid) loop
+    (est2,'member','estudiante2','Pantallas Estudiante Dos',cg),
+    (est3,'member','estudiante3','Pantallas Estudiante Tres',cg)) t(uid,rk,mail,nombre,cid) loop
     insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,
       raw_app_meta_data,raw_user_meta_data,created_at,updated_at,
       confirmation_token,recovery_token,email_change,email_change_token_new)
@@ -35,7 +36,7 @@ begin
       insert into public.memberships(user_id,congregation_id,member_status) values (r.uid,cg,'active');
     end if;
   end loop;
-  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,est,est2);
+  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,est,est2,est3);
 
   alter table public.academic_programs disable trigger user;
   alter table public.courses disable trigger user;

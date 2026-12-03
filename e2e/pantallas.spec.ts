@@ -395,3 +395,38 @@ test.describe.serial("Certificados", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 });
+
+// --- T57: acciones de escritura del coordinador: matricular, retirar y reactivar ---
+test.describe.serial("Matrículas (coordinador)", () => {
+  test("asigna un curso a una persona sin matrícula", async ({ page }) => {
+    test.skip(!PASSWORD, "Falta E2E_PASSWORD");
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/matriculas");
+    await page
+      .getByLabel("Estudiante", { exact: true })
+      .selectOption({ label: "Pantallas Estudiante Tres · Pantallas C1" });
+    await page.getByLabel("Curso publicado").selectOption({ label: "Curso de pantallas" });
+    await page.getByRole("button", { name: "Asignar curso" }).click();
+    await expect(page.getByText("Matrícula registrada o reactivada correctamente.")).toBeVisible();
+    const fila = page.getByRole("row").filter({ hasText: "Pantallas Estudiante Tres" });
+    await expect(fila).toContainText("Activa");
+  });
+
+  test("la persona matriculada recibe las actividades ya publicadas (T44)", async ({ page }) => {
+    await loginComo(page, "estudiante3");
+    await page.goto("/dashboard/estudiante/actividades");
+    await expect(page.getByText("Actividad de pantallas").first()).toBeVisible();
+  });
+
+  test("retira y reactiva la matrícula", async ({ page }) => {
+    await loginComo(page, "coordinador");
+    await page.goto("/dashboard/matriculas");
+    const fila = page.getByRole("row").filter({ hasText: "Pantallas Estudiante Tres" });
+    await fila.getByRole("button", { name: "Retirar" }).click();
+    await expect(page.getByText("Matrícula retirada.")).toBeVisible();
+    await expect(fila).toContainText("Retirada");
+    await fila.getByRole("button", { name: "Reactivar" }).click();
+    await expect(page.getByText("Matrícula reactivada.")).toBeVisible();
+    await expect(fila).toContainText("Activa");
+  });
+});
