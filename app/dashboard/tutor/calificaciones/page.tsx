@@ -1,4 +1,5 @@
 "use client";
+import { loadSubmittedWithActivities } from "@/lib/academic/submission-activities";
 import { StatusScreen } from "@/components/ui/StatusScreen";
 import { Spinner } from "@/components/ui/Spinner";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -189,16 +190,14 @@ export default function TutorAssessmentWorkflowPage() {
           x.student_name || "Estudiante",
         ]),
       );
-      const { data: rows, error: queryError } = await supabase
-        .from("academic_activity_submissions")
-        .select(
-          "id,activity_id,assignment_id,district_id,user_id,attempt_number,response_text,external_url,status,submitted_at,awarded_points,feedback,rubric_scores,academic_activities!inner(id,title,total_points,due_at,course_id,courses(title),course_modules(title))",
-        )
-        .eq("status", "submitted")
-        .in("academic_activities.course_id", courseIds)
-        .order("submitted_at", { ascending: true });
-      if (queryError) throw queryError;
-      const raw = (rows ?? []) as unknown as Omit<Submission, "studentName" | "effectiveDueAt">[];
+      const rows = await loadSubmittedWithActivities(supabase, {
+        submissionSelect:
+          "id,activity_id,assignment_id,district_id,user_id,attempt_number,response_text,external_url,status,submitted_at,awarded_points,feedback,rubric_scores",
+        activitySelect:
+          "id,title,total_points,due_at,course_id,courses(title),course_modules(title)",
+        courseIds,
+      });
+      const raw = rows as unknown as Omit<Submission, "studentName" | "effectiveDueAt">[];
       // Plazo de la asignación (puede sobrescribir el de la actividad). Si no se puede leer, se usa el de la actividad.
       const assignmentDue = new Map<string, string | null>();
       const assignmentIds = [...new Set(raw.map((x) => x.assignment_id))];

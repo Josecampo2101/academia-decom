@@ -1,4 +1,5 @@
 "use client";
+import { loadSubmittedWithActivities } from "@/lib/academic/submission-activities";
 import { StatusScreen } from "@/components/ui/StatusScreen";
 import { Spinner } from "@/components/ui/Spinner";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -70,16 +71,12 @@ export default function PendingSubmissionsPage() {
         setAccess("denied");
         return;
       }
-      const { data: submissionRows, error: submissionError } = await supabase
-        .from("academic_activity_submissions")
-        .select(
-          "id,user_id,attempt_number,submitted_at,academic_activities!inner(title,course_id,courses(title))",
-        )
-        .eq("status", "submitted")
-        .order("submitted_at", { ascending: true })
-        .limit(500);
-      if (submissionError) throw submissionError;
-      const raw = (submissionRows ?? []) as unknown as Array<
+      const submissionRows = await loadSubmittedWithActivities(supabase, {
+        submissionSelect: "id,activity_id,user_id,attempt_number,submitted_at",
+        activitySelect: "id,title,course_id,courses(title)",
+        limit: 500,
+      });
+      const raw = submissionRows as unknown as Array<
         Omit<Row, "studentName" | "tutorNames" | "courseId">
       >;
 

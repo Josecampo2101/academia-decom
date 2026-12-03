@@ -1,5 +1,6 @@
 "use client";
 
+import { loadSubmittedWithActivities } from "@/lib/academic/submission-activities";
 import { Spinner } from "@/components/ui/Spinner";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -169,17 +170,13 @@ export default function TutorDashboardPage() {
         })),
       );
 
-      const { data: submissionRows, error: submissionError } = await supabase
-        .from("academic_activity_submissions")
-        .select(
-          "id,activity_id,user_id,status,submitted_at,academic_activities!inner(title,course_id,due_at,courses(title))",
-        )
-        .eq("status", "submitted")
-        .in("academic_activities.course_id", courseIds)
-        .order("submitted_at", { ascending: true });
-      if (submissionError) throw submissionError;
+      const submissionRows = await loadSubmittedWithActivities(supabase, {
+        submissionSelect: "id,activity_id,user_id,status,submitted_at",
+        activitySelect: "id,title,course_id,due_at,courses(title)",
+        courseIds,
+      });
 
-      const rawReviews = (submissionRows ?? []) as unknown as Array<{
+      const rawReviews = submissionRows as unknown as Array<{
         id: string;
         activity_id: string;
         user_id: string;
