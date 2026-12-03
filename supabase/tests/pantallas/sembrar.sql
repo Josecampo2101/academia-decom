@@ -7,13 +7,14 @@ begin;
 do $$
 declare
   d uuid; cg uuid; prog uuid; crs uuid; modl uuid; lsn uuid;
-  coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid(); est3 uuid := gen_random_uuid(); tut2 uuid := gen_random_uuid(); crs3 uuid;
+  coord uuid := gen_random_uuid(); tut uuid := gen_random_uuid(); est uuid := gen_random_uuid(); est2 uuid := gen_random_uuid(); est3 uuid := gen_random_uuid(); tut2 uuid := gen_random_uuid(); crs3 uuid; trasl uuid := gen_random_uuid(); cg2 uuid;
   prog2 uuid; crs2 uuid; modl2 uuid; lsn2 uuid; asm uuid; qid uuid;
   r record; pw text := current_setting('app.e2e_pw');
   inv uuid; invitee uuid := gen_random_uuid(); member_role uuid; cat uuid;
 begin
   insert into public.districts(name, code) values ('Pantallas (prueba)', 'PANT') returning id into d;
   insert into public.congregations(district_id, name, code) values (d, 'Pantallas C1', 'PANT1') returning id into cg;
+  insert into public.congregations(district_id, name, code) values (d, 'Pantallas C2', 'PANT9') returning id into cg2;
 
   for r in select * from (values
     (coord,'district_coordinator','coordinador','Pantallas Coordinador',null::uuid),
@@ -21,7 +22,8 @@ begin
     (tut2,'tutor','tutor2','Pantallas Tutor Dos',null),
     (est,'member','estudiante','Pantallas Estudiante',cg),
     (est2,'member','estudiante2','Pantallas Estudiante Dos',cg),
-    (est3,'member','estudiante3','Pantallas Estudiante Tres',cg)) t(uid,rk,mail,nombre,cid) loop
+    (est3,'member','estudiante3','Pantallas Estudiante Tres',cg),
+    (trasl,'member','traslado','Pantallas Para Trasladar',cg)) t(uid,rk,mail,nombre,cid) loop
     insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,
       raw_app_meta_data,raw_user_meta_data,created_at,updated_at,
       confirmation_token,recovery_token,email_change,email_change_token_new)
@@ -37,7 +39,7 @@ begin
       insert into public.memberships(user_id,congregation_id,member_status) values (r.uid,cg,'active');
     end if;
   end loop;
-  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,tut2,est,est2,est3);
+  update public.profiles set phone='+57 300 000 0000' where id in (coord,tut,tut2,est,est2,est3,trasl);
 
   alter table public.academic_programs disable trigger user;
   alter table public.courses disable trigger user;
