@@ -91,3 +91,30 @@ test("sin videos publicados o con todo visto no se bloquea a nadie", () => {
   assert.deepEqual(onboardingProgress([]), { done: 0, total: 0, percent: 100, finished: true });
   assert.equal(mustWatchOnboarding([{ id: "a", completed: true }]), false);
 });
+
+test("la puerta solo redirige dentro del panel y deja libres bienvenida y ayuda", async () => {
+  const { shouldRedirectToWelcome, WELCOME_PATH } = await import("../../lib/onboarding/gate.mjs");
+  assert.equal(WELCOME_PATH, "/dashboard/bienvenida");
+  for (const path of [
+    "/dashboard",
+    "/dashboard/",
+    "/dashboard/estudiante",
+    "/dashboard/estudiante/biblioteca",
+    "/dashboard/administracion/induccion",
+  ]) {
+    assert.equal(shouldRedirectToWelcome(path), true, path);
+  }
+  for (const path of [
+    "/dashboard/bienvenida",
+    "/dashboard/bienvenida/",
+    "/dashboard/ayuda",
+    "/dashboard/ayuda/otra",
+    "/",
+    "/conexion",
+    "/dashboardx",
+    "",
+    null,
+  ]) {
+    assert.equal(shouldRedirectToWelcome(path), false, String(path));
+  }
+});

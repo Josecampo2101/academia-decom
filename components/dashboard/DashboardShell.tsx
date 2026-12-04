@@ -38,6 +38,7 @@ import {
   permissionsFor,
 } from "@/lib/dashboard/navigation.mjs";
 import { createClient } from "@/lib/supabase/client";
+import { useOnboardingGate } from "@/components/onboarding/useOnboardingGate";
 
 type Theme = "light" | "dark" | "system";
 
@@ -95,6 +96,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [roleKeys, setRoleKeys] = useState<string[]>([]);
   const [roleName, setRoleName] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  // Inducción en video: lleva a la bienvenida a quien tenga videos publicados sin ver (nunca bloquea si falla).
+  useOnboardingGate(pathname, supabase, router.replace);
   const asideRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef(false);

@@ -9,6 +9,7 @@ export interface LibraryFilterInput {
 export const RESOURCE_TYPES: Record<string, string>;
 export function typeLabel(type: string): string;
 export function safeExternalUrl(value: unknown): string;
+export function youtubeVideoId(value: unknown): string;
 export function youtubeEmbedUrl(value: unknown): string;
 export function resourceOpenMode(resource: {
   resource_type?: string | null;
