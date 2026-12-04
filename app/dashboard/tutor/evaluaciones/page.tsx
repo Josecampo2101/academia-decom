@@ -1,5 +1,6 @@
 "use client";
 
+import { canReview } from "@/lib/academic/reviewer-courses";
 import { StatusScreen } from "@/components/ui/StatusScreen";
 import { Spinner } from "@/components/ui/Spinner";
 import { useEffect, useMemo, useState } from "react";
@@ -45,11 +46,7 @@ export default function TutorManualAssessmentReviewsPage() {
         if (rolesError) throw rolesError;
         if (!active) return;
         const keys = (roles ?? []).map((role) => role.role_key);
-        if (
-          keys.includes("tutor") ||
-          keys.includes("academic_editor") ||
-          keys.includes("national_admin")
-        ) {
+        if (canReview(keys)) {
           setAccess("allowed");
         } else {
           setAccess("denied");

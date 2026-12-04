@@ -31,7 +31,9 @@ function referenceDestination(moduleName, roleKeys) {
   const canOpenAdminModule =
     roleKeys.includes("national_admin") || roleKeys.includes("academic_editor");
   const isStudent = roleKeys.includes("member");
-  const isTutor = roleKeys.includes("tutor");
+  const isTutor = roleKeys.some((r) =>
+    ["tutor", "district_coordinator", "area_coordinator", "academic_editor"].includes(r),
+  );
   const adminDestination =
     moduleName === "Mi formación"
       ? "/dashboard/administracion/catalogo"
@@ -65,7 +67,9 @@ function referenceCanOpen(moduleName, roleKeys) {
   const canOpenAdminModule =
     roleKeys.includes("national_admin") || roleKeys.includes("academic_editor");
   const isStudent = roleKeys.includes("member");
-  const isTutor = roleKeys.includes("tutor");
+  const isTutor = roleKeys.some((r) =>
+    ["tutor", "district_coordinator", "area_coordinator", "academic_editor"].includes(r),
+  );
   const hasManagementRole = roleKeys.some((r) =>
     [
       "national_admin",
@@ -132,7 +136,6 @@ test("adminNavItems respeta permisos y orden del menú", () => {
   assert.deepEqual(
     adminNavItems(["national_admin"]).map((i) => i.id),
     [
-      "tutors",
       "pending",
       "activities",
       "catalog",
@@ -145,11 +148,11 @@ test("adminNavItems respeta permisos y orden del menú", () => {
   );
   assert.deepEqual(
     adminNavItems(["district_coordinator"]).map((i) => i.id),
-    ["tutors", "pending", "invitations", "reports", "certificates", "audit"],
+    ["pending", "invitations", "reports", "certificates", "audit"],
   );
   assert.deepEqual(
     adminNavItems(["academic_editor"]).map((i) => i.id),
-    ["tutors", "pending", "activities", "catalog", "library"],
+    ["pending", "activities", "catalog", "library"],
   );
   assert.deepEqual(
     adminNavItems(["member"]).map((i) => i.id),

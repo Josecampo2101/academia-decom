@@ -1,4 +1,5 @@
 "use client";
+import { loadReviewerAccess } from "@/lib/academic/reviewer-courses";
 import { loadSubmittedWithActivities } from "@/lib/academic/submission-activities";
 import { StatusScreen } from "@/components/ui/StatusScreen";
 import { Spinner } from "@/components/ui/Spinner";
@@ -155,36 +156,13 @@ export default function TutorAssessmentWorkflowPage() {
       }
       userIdRef.current = user.id;
       setUserId(user.id);
-      // Etapa 1: roles y cursos asignados no dependen entre sí, se consultan a la vez.
-      const rolesPromise = (async () => {
-        const { data: roleRows, error: roleError } = await supabase
-          .from("user_role_assignments")
-          .select("role_id")
-          .eq("user_id", user.id);
-        if (roleError) throw roleError;
-        const roleIds = [...new Set((roleRows ?? []).map((x) => x.role_id))];
-        const { data: roles, error: rolesError } = await supabase
-          .from("roles")
-          .select("role_key")
-          .in("id", roleIds);
-        if (rolesError) throw rolesError;
-        return (roles ?? []).map((x) => x.role_key);
-      })();
-      const assignmentsPromise = supabase
-        .from("academic_course_tutor_assignments")
-        .select("course_id")
-        .eq("tutor_user_id", user.id)
-        .eq("status", "active");
-      const [roleKeys, { data: assignmentRows, error: assignmentError }] = await Promise.all([
-        rolesPromise,
-        assignmentsPromise,
-      ]);
-      if (!roleKeys.includes("tutor") && !roleKeys.includes("national_admin")) {
+      // Etapa 1: quién revisa y qué cursos (tutor asignado, coordinador de distrito o administración nacional).
+      const reviewer = await loadReviewerAccess(supabase, user.id);
+      if (!reviewer.allowed) {
         setAccess("denied");
         return;
       }
-      if (assignmentError) throw assignmentError;
-      const courseIds = [...new Set((assignmentRows ?? []).map((x) => x.course_id))];
+      const courseIds = reviewer.courses.map((course) => course.id);
       if (!courseIds.length) {
         setItems([]);
         setCriteria([]);

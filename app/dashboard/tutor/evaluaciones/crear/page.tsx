@@ -129,7 +129,12 @@ export default function CreateAssessmentPage() {
         const hasCatalogRole = (assignments ?? []).some(
           (item) =>
             item.congregation_id === null &&
-            ["academic_editor", "national_admin"].includes(roleMap.get(item.role_id) ?? ""),
+            [
+              "academic_editor",
+              "district_coordinator",
+              "area_coordinator",
+              "national_admin",
+            ].includes(roleMap.get(item.role_id) ?? ""),
         );
         if (!hasTutorRole && !hasCatalogRole) {
           if (active) setAccess("denied");
@@ -146,7 +151,12 @@ export default function CreateAssessmentPage() {
                 (item) =>
                   item.district_id &&
                   item.congregation_id === null &&
-                  ["academic_editor", "national_admin"].includes(roleMap.get(item.role_id) ?? ""),
+                  [
+                    "academic_editor",
+                    "district_coordinator",
+                    "area_coordinator",
+                    "national_admin",
+                  ].includes(roleMap.get(item.role_id) ?? ""),
               )
               .map((item) => item.district_id as string),
           ),
