@@ -16,7 +16,7 @@ Cada una dice qué hay **probado**, dónde, y qué falta. Estados: ✅ terminado
 | 7   | Se emite un certificado y alguien lo verifica con su código         | ✅     | Probado en Staging: emitir, ver, descargar PDF, verificar con código (página pública) y revocar. **Provisional:** diseño y firmas (T30) y si la verificación pública muestra nombre completo o abreviado (T53).                                                                                                                  |
 | 8   | Los reportes muestran cifras que coinciden con los datos reales     | ✅     | Probado en Staging: una prueba de navegador compara cada fila y las tarjetas de Reportes con un conteo SQL independiente. **Falta solo** que revises 2 o 3 congregaciones reales a mano cuando haya datos del piloto. |
 | 9   | Con ~100 personas a la vez no hay lentitud notable                  | 🟡     | Hay prueba de carga (`supabase/tests/carga`, 100 estudiantes simulados). Resultado registrado: ráfagas de 100 visitas simultáneas tardan **varios segundos** con la base pequeña actual (T51). **Falta:** decidir el tamaño de la base antes del piloto y repetir la prueba.                                                      |
-| 10  | Se restauró una copia de seguridad de prueba y los datos volvieron  | ⏳     | Bloqueado en T36: el PR #75 (respaldo nocturno cifrado) espera los secretos `SUPABASE_DB_URL` y `BACKUP_PASSPHRASE`. Después hay que **restaurar una copia en Staging y comparar conteos**; esa prueba aún no está escrita.                                                                                                       |
+| 10  | Se restauró una copia de seguridad de prueba y los datos volvieron  | ✅     | Hecha el 4 dic 2026 con el flujo `restaurar-prueba.yml`: 0 errores, 79 de 79 tablas y 3065 de 3065 filas, idéntico a producción. Se repite cada domingo. No cubre los archivos de Storage. |
 | 11  | Todo se ve bien en celular y computador, en claro y oscuro          | 🟡     | Hecho: revisión automática de accesibilidad (axe) en 4 roles, escritorio y celular, claro y oscuro (96 pantallas, 0 hallazgos graves) y revisión de desbordes en celular. **Falta:** prueba con lector de pantalla real y celulares físicos (T40, tuya). |
 
 **Resumen:** 6 terminadas (2, 3, 4, 6, 7, 8) · 3 parciales (1, 9, 11) · 1 pendiente (10) · 1 retirada (5).
@@ -38,7 +38,7 @@ Cada una dice qué hay **probado**, dónde, y qué falta. Estados: ✅ terminado
 
 Orden sugerido; cada paso lo marcas al terminar.
 
-1. **Copia de seguridad:** ejecutar el respaldo a mano, confirmar que se generó y restaurarlo en Staging (prueba 10).
+1. **Copia de seguridad:** ejecutar el respaldo a mano, confirmar que se generó y restaurarlo con el flujo de prueba de restauración (prueba 10, ya hecha).
 2. **Variables de Vercel (producción):** confirmar `CRON_SECRET`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `SUPABASE_SECRET_KEY`, `APP_URL`, `NEXT_PUBLIC_SITE_URL`, `TURNSTILE_EXPECTED_HOSTNAME`. Redesplegar si cambió alguna.
 3. **Rotar `CRON_SECRET`** en Vercel y en los secretos de GitHub a la vez, y probar el cron a mano.
 4. **Supabase Auth:** SMTP propio y plantillas en español; revisar que `/activar` esté entre las URL de redirección permitidas.
@@ -53,5 +53,4 @@ Orden sugerido; cada paso lo marcas al terminar.
 
 - Prueba 1: ver el correo de aprobación real y el recorrido desde un celular (tuyo).
 - Prueba 9: decidir el tamaño de la base (T51) y repetir la prueba de carga.
-- Prueba 10: escribir y correr la restauración en Staging cuando existan los secretos de T36.
 - Prueba 11: lector de pantalla real y celulares físicos (T40, tuyo).

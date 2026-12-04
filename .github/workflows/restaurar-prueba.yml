@@ -12,8 +12,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "37 9 * * 0" # domingos 04:37 hora de Colombia
-  push:
-    branches: [test/prueba-restauracion] # SOLO mientras se desarrolla; se quita antes de fusionar
 
 permissions:
   actions: read
