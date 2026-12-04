@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   Clock3,
   CircleHelp,
+  CirclePlay,
   Home,
   Library,
   LogOut,
@@ -63,6 +64,7 @@ const MODULE_HINTS: Record<string, string> = {
 };
 
 const ADMIN_ICONS: Record<string, LucideIcon> = {
+  CirclePlay,
   Users,
   ClipboardCheck,
   BookOpen,
