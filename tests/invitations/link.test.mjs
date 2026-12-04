@@ -67,3 +67,14 @@ test("el mensaje incluye el enlace y el WhatsApp lo codifica correctamente", () 
   assert.ok(share.startsWith("https://wa.me/?text="));
   assert.equal(decodeURIComponent(share.slice("https://wa.me/?text=".length)), message);
 });
+
+test("el mensaje de enlace reutilizable no dice 'personal' ni 'uso único'", () => {
+  const link = `https://academia-decom.vercel.app/invitacion/${TOKEN}`;
+  const reusable = buildInvitationMessage(link, "Distrito 34", { reusable: true });
+  assert.ok(reusable.includes(link));
+  assert.doesNotMatch(reusable, /personal|uso único/);
+  assert.match(reusable, /aprobada/);
+  const single = buildInvitationMessage(link, "Distrito 34");
+  assert.match(single, /uso único/);
+  assert.match(single, /personal/);
+});
