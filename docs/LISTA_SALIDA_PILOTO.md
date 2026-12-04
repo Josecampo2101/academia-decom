@@ -15,7 +15,7 @@ Cada una dice qué hay **probado**, dónde, y qué falta. Estados: ✅ terminado
 | 6   | El administrador publica un recurso y un estudiante lo abre         | ✅     | Probado en Staging de punta a punta: el editor académico crea el recurso en la pantalla de administración, queda en borrador, lo publica y el estudiante lo abre en su biblioteca (además de borradores ocultos, búsqueda y recursos de otro curso). |
 | 7   | Se emite un certificado y alguien lo verifica con su código         | ✅     | Probado en Staging: emitir, ver, descargar PDF, verificar con código (página pública) y revocar. **Provisional:** diseño y firmas (T30) y si la verificación pública muestra nombre completo o abreviado (T53).                                                                                                                  |
 | 8   | Los reportes muestran cifras que coinciden con los datos reales     | ✅     | Probado en Staging: una prueba de navegador compara cada fila y las tarjetas de Reportes con un conteo SQL independiente. **Falta solo** que revises 2 o 3 congregaciones reales a mano cuando haya datos del piloto. |
-| 9   | Con ~100 personas a la vez no hay lentitud notable                  | 🟡     | Hay prueba de carga (`supabase/tests/carga`, 100 estudiantes simulados). Resultado registrado: ráfagas de 100 visitas simultáneas tardan **varios segundos** con la base pequeña actual (T51). **Falta:** decidir el tamaño de la base antes del piloto y repetir la prueba.                                                      |
+| 9   | Con ~100 personas a la vez no hay lentitud notable                  | 🟡     | Prueba de carga repetida el 4 dic 2026 contra Staging (`staging-carga.yml`, plan gratuito, 100 estudiantes simulados). **Uso realista** (100 estudiantes, una visita completa cada 10 s): mediana 158 ms, p95 4,8 s, máximo 6,2 s, 0 fallidas. **Ráfaga continua** (todos sin pausa): en una corrida 100 simultáneos terminaron sin fallos pero con mediana de 8,7 s; en la otra, algunos no consiguieron conexión en 60 s (`ECHECKOUTTIMEOUT`, límite de 60 conexiones). Con 20 y 50 simultáneos la primera visita de cada uno tardó 20 a 50 s (conexiones en frío), así que esa parte de la prueba no es concluyente. **Causa del techo:** dos consultas del estudiante (actividades asignadas y lecciones del curso) tardan ~85 ms cada una con datos diminutos porque las políticas de seguridad ejecutan una función por fila; sirven unas 8 visitas completas por segundo. **Falta:** optimizar esas dos políticas (requiere autorización y prueba en Staging) y abrir de forma escalonada (20 a 30 personas primero). |
 | 10  | Se restauró una copia de seguridad de prueba y los datos volvieron  | ✅     | Hecha el 4 dic 2026 con el flujo `restaurar-prueba.yml`: 0 errores, 79 de 79 tablas y 3065 de 3065 filas, idéntico a producción. Se repite cada domingo. No cubre los archivos de Storage. |
 | 11  | Todo se ve bien en celular y computador, en claro y oscuro          | 🟡     | Hecho: revisión automática de accesibilidad (axe) en 4 roles, escritorio y celular, claro y oscuro (96 pantallas, 0 hallazgos graves) y revisión de desbordes en celular. **Falta:** prueba con lector de pantalla real y celulares físicos (T40, tuya). |
 
@@ -25,12 +25,10 @@ Cada una dice qué hay **probado**, dónde, y qué falta. Estados: ✅ terminado
 
 | Tema                                                  | Qué necesito                                                                                      |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| T36 copia de seguridad                                | Crear los dos secretos del PR #75 (o decidir pasar a Supabase Pro)                                |
-| T39 correos de acceso                                 | Pegar SMTP y plantillas en el panel de Supabase (`docs/CORREOS_AUTH.md`, PR #79)                  |
 | T35 consentimiento de datos                           | Texto revisado por la parte jurídica de la IPUC                                                   |
 | T38 soporte                                           | Canal real de ayuda (correo, WhatsApp o persona) para escribirlo en la guía                       |
 | T30 y T53 certificado                                 | Diseño y firmas finales; si la verificación muestra el nombre completo                            |
-| T51 tamaño de la base de datos                        | Decidir antes de abrir (afecta la prueba 9)                                                       |
+| T51 capacidad de la base de datos                     | Seguimos en el plan gratuito: abrir escalonado (20 a 30 personas) y optimizar 2 políticas (prueba 9) |
 | T27 contenido de los cursos                           | Entregar el contenido (vas por asignatura, empezando por el Nivel I, FDC-101)                     |
 | Decisiones abiertas del PRD (sección 10)              | Fecha de inicio, congregaciones, quién da soporte, cuántos cursos al arrancar, metas numéricas    |
 
@@ -52,5 +50,6 @@ Orden sugerido; cada paso lo marcas al terminar.
 ## Qué queda por cerrar
 
 - Prueba 1: ver el correo de aprobación real y el recorrido desde un celular (tuyo).
-- Prueba 9: decidir el tamaño de la base (T51) y repetir la prueba de carga.
+- Prueba 9: optimizar las dos políticas lentas del estudiante, repetir la carga y abrir de forma escalonada.
+- Resueltos (ya no bloquean): T36 copia de seguridad cifrada cada 12 horas y T39 correos de acceso propios en español.
 - Prueba 11: lector de pantalla real y celulares físicos (T40, tuyo).
