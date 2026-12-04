@@ -92,6 +92,8 @@ export default function InvitationsPage() {
   // T08: enlace que varias personas pueden usar para PEDIR ingreso (cada una sigue necesitando aprobación).
   const [reusableLink, setReusableLink] = useState(false);
   const [createdLink, setCreatedLink] = useState("");
+  // Si el enlace recién creado es reutilizable (el mensaje para compartir cambia de texto).
+  const [createdReusable, setCreatedReusable] = useState(false);
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -215,7 +217,7 @@ export default function InvitationsPage() {
   const publicSiteUrl = normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL) || currentOrigin;
   const usingTemporaryAddress = isTemporaryDeploymentUrl(publicSiteUrl);
   const districtName = districts.find((district) => district.id === selectedDistrict)?.name;
-  const shareMessage = createdLink ? buildInvitationMessage(createdLink, districtName) : "";
+  const shareMessage = createdLink ? buildInvitationMessage(createdLink, districtName, { reusable: createdReusable }) : "";
 
   async function createInvitation() {
     if (!userId || !memberRoleId || !selectedDistrict || saving) return;
@@ -224,6 +226,7 @@ export default function InvitationsPage() {
     setMessage("");
     setErrorMessage("");
     setCreatedLink("");
+    setCreatedReusable(false);
 
     try {
       const token = randomToken();
@@ -250,6 +253,7 @@ export default function InvitationsPage() {
 
       // Dirección estable (NEXT_PUBLIC_SITE_URL) para que el enlace no dependa del despliegue actual.
       setCreatedLink(buildInvitationLink(token, publicSiteUrl));
+      setCreatedReusable(invitationType === "guest" && reusableLink);
       setMessage(
         "Invitación creada. Copia el enlace y compártelo; el token no volverá a mostrarse.",
       );
