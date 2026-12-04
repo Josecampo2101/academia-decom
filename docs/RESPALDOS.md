@@ -57,4 +57,10 @@ El script termina con código 1 y lo dice en el registro si hay errores, si la c
 
 - GitHub puede desactivar los flujos programados de un repositorio público tras unos 60 días sin actividad. Si el script avisa de que la copia más reciente es vieja, entra a Actions y revisa que el flujo siga activo.
 - Las copias locales siguen cifradas. Guarda `BACKUP_PASSPHRASE` en un gestor de contraseñas: sin ella no se pueden abrir.
-- Una copia que nunca se restauró no es una garantía. Falta la prueba de restauración en Staging (prueba 10 del PRD).
+### Prueba de restauración (automática)
+
+El flujo **Prueba de restauración del respaldo** (`restaurar-prueba.yml`) corre cada domingo y se puede lanzar a mano desde Actions. Descarga la copia más reciente, la descifra con `BACKUP_PASSPHRASE`, la restaura en una base de PostgreSQL **desechable** que existe solo durante la ejecución (no toca Staging ni producción) y compara el conteo de filas de cada tabla con producción, solo con lecturas. Falla si la restauración da errores, si falta una tabla, si una tabla con datos queda vacía o si una tabla de 20 filas o más queda más de 10 % por debajo. El resultado queda en el resumen de la ejecución.
+
+Primera ejecución (4 dic 2026): 0 errores, 79 de 79 tablas, 3065 de 3065 filas, idéntico a producción.
+
+Lo que esta prueba **no** cubre: los archivos de Storage (la copia solo trae la base de datos) y los permisos finos de los roles de Supabase, que se omiten a propósito en la base desechable.

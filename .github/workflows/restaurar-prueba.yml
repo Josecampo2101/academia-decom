@@ -1,0 +1,212 @@
+# Prueba de restauración del respaldo (prueba 10 del PRD): una copia que nunca se restauró no es una garantía.
+# - Descarga la copia cifrada más reciente del flujo "Respaldo de producción" y la descifra.
+# - La restaura en una base de PostgreSQL DESECHABLE que vive solo dentro de esta ejecución (no toca Staging
+#   ni producción) y reporta los errores de la restauración.
+# - Compara el conteo de filas de cada tabla con producción (solo SELECT). La copia puede tener hasta 12 horas
+#   de antigüedad, así que se toleran diferencias pequeñas por la actividad desde entonces.
+# - La copia descifrada nunca se sube ni se guarda: desaparece al terminar la ejecución.
+# Secretos (los mismos del respaldo): SUPABASE_DB_URL y BACKUP_PASSPHRASE.
+name: Prueba de restauración del respaldo
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "37 9 * * 0" # domingos 04:37 hora de Colombia
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: restaurar-prueba
+  cancel-in-progress: false
+
+jobs:
+  restaurar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: prueba-desechable
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGPASSWORD: prueba-desechable
+      PG17: /usr/lib/postgresql/17/bin
+      # Errores de pg_restore tolerados (0 = ninguno). Se ajusta si aparece algún error benigno conocido.
+      MAX_ERRORES_RESTAURACION: "0"
+    steps:
+      - name: Verificar secretos
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Faltan los secretos SUPABASE_DB_URL y/o BACKUP_PASSPHRASE."
+            exit 1
+          fi
+
+      - name: Instalar cliente de PostgreSQL 17
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl ca-certificates gnupg lsb-release
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Descargar la copia cifrada más reciente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow respaldo-produccion.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+            echo "::error::No hay ninguna ejecución exitosa del respaldo para restaurar."
+            exit 1
+          fi
+          echo "Ejecución del respaldo usada: ${run_id}"
+          gh run download "$run_id" -R "$GITHUB_REPOSITORY" -D copia -p 'respaldo-produccion-*'
+          file=$(find copia -name 'respaldo-produccion-*.dump.gpg' | head -n 1)
+          if [ -z "$file" ]; then echo "::error::La ejecución no trajo ningún archivo de copia."; exit 1; fi
+          echo "ARCHIVO_COPIA=${file}" >> "$GITHUB_ENV"
+          echo "Copia: $(basename "$file") ($(stat -c %s "$file") bytes)"
+
+      - name: Descifrar
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --output respaldo.dump --decrypt "$ARCHIVO_COPIA"
+          size=$(stat -c %s respaldo.dump)
+          echo "Copia descifrada: ${size} bytes"
+          if [ "$size" -lt 20000 ]; then echo "::error::La copia descifrada es demasiado pequeña."; exit 1; fi
+
+      - name: Preparar la base desechable (roles y extensiones de Supabase)
+        run: |
+          PSQL="$PG17/psql -h localhost -U postgres -v ON_ERROR_STOP=1"
+          $PSQL -c "create database restaurada"
+          $PSQL -d restaurada <<'SQL'
+          -- Roles que las políticas y permisos de Supabase mencionan; en la base desechable no tienen contraseña.
+          do $$
+          declare r text;
+          begin
+            foreach r in array array['anon','authenticated','service_role','authenticator','supabase_auth_admin',
+                                      'supabase_storage_admin','supabase_admin','dashboard_user','pgbouncer'] loop
+              if not exists (select 1 from pg_roles where rolname = r) then
+                execute format('create role %I nologin', r);
+              end if;
+            end loop;
+          end $$;
+          -- La copia trae su propio esquema public: se elimina el vacío que crea PostgreSQL por defecto.
+          drop schema if exists public cascade;
+          create schema if not exists extensions;
+          create extension if not exists pgcrypto with schema extensions;
+          create extension if not exists "uuid-ossp" with schema extensions;
+          SQL
+
+      - name: Restaurar la copia
+        run: |
+          set +e
+          "$PG17/pg_restore" --no-owner --no-privileges \
+            --dbname "postgresql://postgres:${PGPASSWORD}@localhost:5432/restaurada" respaldo.dump 2> restauracion.err
+          rc=$?
+          set -e
+          errores=$(grep -c '^pg_restore: error' restauracion.err || true)
+          echo "Código de salida de pg_restore: ${rc} · errores: ${errores}"
+          if [ "$errores" -gt 0 ]; then
+            echo "Primeros errores:"
+            grep -A2 '^pg_restore: error' restauracion.err | head -n 60
+          fi
+          echo "ERRORES_RESTAURACION=${errores}" >> "$GITHUB_ENV"
+          if [ "$errores" -gt "$MAX_ERRORES_RESTAURACION" ]; then
+            echo "::error::La restauración tuvo ${errores} errores (máximo tolerado: ${MAX_ERRORES_RESTAURACION})."
+            exit 1
+          fi
+
+      - name: Comparar conteos de filas con producción (solo lectura)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          cat > conteo.sql <<'SQL'
+          select table_schema || '.' || table_name || '|' ||
+                 (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I', table_schema, table_name), false, true, '')))[1]::text
+          from information_schema.tables
+          where table_type = 'BASE TABLE'
+            and table_schema in ('public', 'private', 'auth', 'storage', 'supabase_migrations')
+          order by 1;
+          SQL
+          "$PG17/psql" "postgresql://postgres:${PGPASSWORD}@localhost:5432/restaurada" -At -f conteo.sql > conteo_restaurada.txt
+          PGCONNECT_TIMEOUT=30 "$PG17/psql" "$SUPABASE_DB_URL" -At -f conteo.sql > conteo_produccion.txt
+          wc -l conteo_restaurada.txt conteo_produccion.txt
+          python3 - <<'PY'
+          import os, sys
+
+          # Tablas que cambian solas todo el tiempo (sesiones, tokens, registros de auditoría): solo informativas.
+          VOLATILES = ("auth.refresh_tokens", "auth.sessions", "auth.audit_log_entries", "auth.flow_state",
+                       "auth.one_time_tokens", "auth.mfa_amr_claims", "auth.mfa_challenges", "auth.mfa_factors")
+          TOLERANCIA = 0.10  # una tabla con 20 filas o más no puede tener 10 % menos filas en la copia que en producción
+
+          def leer(ruta):
+              datos = {}
+              for linea in open(ruta, encoding="utf-8"):
+                  linea = linea.strip()
+                  if "|" in linea:
+                      nombre, n = linea.rsplit("|", 1)
+                      datos[nombre] = int(n)
+              return datos
+
+          prod, rest = leer("conteo_produccion.txt"), leer("conteo_restaurada.txt")
+          fallos, avisos, filas = [], [], []
+          for tabla in sorted(prod):
+              p = prod[tabla]
+              if tabla not in rest:
+                  fallos.append(f"Falta la tabla {tabla} en la copia restaurada")
+                  filas.append((tabla, p, "—", "FALTA"))
+                  continue
+              r = rest[tabla]
+              estado = "ok" if r == p else "difiere"
+              if tabla not in VOLATILES:
+                  if p > 0 and r == 0:
+                      fallos.append(f"{tabla}: producción tiene {p} filas y la copia 0"); estado = "FALLA"
+                  elif p >= 20 and r < p * (1 - TOLERANCIA):
+                      fallos.append(f"{tabla}: la copia tiene {r} filas y producción {p} (más de {int(TOLERANCIA*100)} % menos)"); estado = "FALLA"
+                  elif r > p:
+                      avisos.append(f"{tabla}: la copia tiene {r} filas y producción {p} (se borraron filas desde la copia)")
+              filas.append((tabla, p, r, estado))
+          for tabla in sorted(set(rest) - set(prod)):
+              avisos.append(f"La copia tiene la tabla {tabla}, que ya no existe en producción")
+
+          total_p = sum(v for k, v in prod.items() if k not in VOLATILES)
+          total_r = sum(v for k, v in rest.items() if k in prod and k not in VOLATILES)
+          lineas = ["## Prueba de restauración del respaldo", "",
+                    f"- Tablas en producción: **{len(prod)}** · en la copia restaurada: **{len(rest)}**",
+                    f"- Filas (sin tablas de sesiones): producción **{total_p}** · copia **{total_r}**",
+                    f"- Errores de pg_restore: **{os.environ.get('ERRORES_RESTAURACION', '?')}**", ""]
+          diferentes = [f for f in filas if f[3] != "ok"]
+          if diferentes:
+              lineas += ["| Tabla | Producción | Copia | Estado |", "|---|---:|---:|---|"]
+              lineas += [f"| {t} | {p} | {r} | {e} |" for t, p, r, e in diferentes]
+              lineas.append("")
+          for a in avisos: lineas.append(f"- Aviso: {a}")
+          for f in fallos: lineas.append(f"- **FALLA:** {f}")
+          lineas.append("**Resultado: " + ("FALLÓ" if fallos else "la copia se restauró y coincide con producción") + "**")
+          texto = "\n".join(lineas)
+          print(texto)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(texto + "\n")
+          if fallos:
+              print(f"::error::La restauración no coincide con producción ({len(fallos)} problema(s)).")
+              sys.exit(1)
+          PY
+
+      - name: Borrar la copia descifrada
+        if: always()
+        run: rm -f respaldo.dump restauracion.err conteo*.txt conteo.sql
