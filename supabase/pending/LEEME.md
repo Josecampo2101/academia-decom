@@ -1,7 +1,6 @@
 # Migraciones pendientes de producción
 
-Pendiente: `20270101000016_coordinador_revisa_como_tutor.sql` (el coordinador de distrito revisa como tutor; aplicada solo en Staging, falta orden para producción).
-
+Ahora mismo no hay ninguna: la 20270101000016 (el coordinador de distrito revisa como tutor) se aplicó en producción el 2026-12-03 (registrada como 20261204013825) con la orden expresa del responsable y se movió a `supabase/migrations/`.
 Antes: las migraciones 20270101000013 (prerrequisitos de cursos), 20270101000014 (claves de examen para tutores)
 y 20270101000015 (nota final ponderada) se aplicaron en producción el 2026-12-03 con la orden expresa del responsable y se movieron a `supabase/migrations/`.
 Antes, la 20270101000012 (quitar traslados de creyentes) y las 11 migraciones 20270101000001–20270101000011 (T18, T44, T45, T46, T07, T29, T31, T32, T34, T08 y T58)
