@@ -534,9 +534,13 @@ export default function RoleWorkspacePage() {
           </section>
         )}
 
-        {roles.some((r) => r.role_key === "tutor") && (
+        {roles.some((r) =>
+          ["tutor", "district_coordinator", "area_coordinator", "academic_editor"].includes(
+            r.role_key,
+          ),
+        ) && (
           <section className="mt-7 rounded-2xl border border-line bg-surface p-6">
-            <h2 className="text-xl font-bold">Acompañamiento tutorial</h2>
+            <h2 className="text-xl font-bold">Revisión y acompañamiento</h2>
             <p className="mt-2 text-sm text-muted-fg">
               Consulta tus planificaciones, identifica las que requieren ajustes y continúa
               preparando clases y materiales.
@@ -545,7 +549,7 @@ export default function RoleWorkspacePage() {
               onClick={() => router.push("/dashboard/tutor")}
               className="mt-4 rounded-xl bg-decom-blue px-5 py-3 text-sm font-semibold text-white"
             >
-              Abrir espacio del tutor
+              Abrir espacio de revisión
             </button>
           </section>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { loadReviewerAccess } from "@/lib/academic/reviewer-courses";
 import { loadSubmittedWithActivities } from "@/lib/academic/submission-activities";
 import { Spinner } from "@/components/ui/Spinner";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -82,49 +83,16 @@ export default function TutorDashboardPage() {
         "Tutor";
       setDisplayName(String(name));
 
-      const { data: roleRows, error: roleError } = await supabase
-        .from("user_role_assignments")
-        .select("role_id")
-        .eq("user_id", user.id);
-      if (roleError) throw roleError;
-      const roleIds = [...new Set((roleRows ?? []).map((row) => row.role_id))];
-      if (!roleIds.length) {
+      // Quién revisa: tutor asignado, coordinadores de distrito y administración nacional.
+      const reviewer = await loadReviewerAccess(supabase, user.id);
+      if (!reviewer.allowed) {
         setAccess("denied");
         return;
       }
-
-      const { data: roleRecords, error: rolesError } = await supabase
-        .from("roles")
-        .select("role_key")
-        .in("id", roleIds);
-      if (rolesError) throw rolesError;
-      const roleKeys = (roleRecords ?? []).map((role) => role.role_key);
-      if (!roleKeys.includes("tutor") && !roleKeys.includes("national_admin")) {
-        setAccess("denied");
-        return;
-      }
-
-      const { data: assignmentRows, error: assignmentError } = await supabase
-        .from("academic_course_tutor_assignments")
-        .select(
-          "course_id,district_id,courses!academic_course_tutor_assignments_course_district_fk(id,title,status)",
-        )
-        .eq("tutor_user_id", user.id)
-        .eq("status", "active");
-      if (assignmentError) throw assignmentError;
-
-      const assignedCourses = (assignmentRows ?? [])
-        .map((row) => {
-          const related = (
-            row as unknown as {
-              course_id: string;
-              district_id: string;
-              courses: { id: string; title: string; status: string } | null;
-            }
-          ).courses;
-          return related ? { ...related, district_id: row.district_id, studentCount: 0 } : null;
-        })
-        .filter((course): course is Course => Boolean(course));
+      const assignedCourses: Course[] = reviewer.courses.map((course) => ({
+        ...course,
+        studentCount: 0,
+      }));
       const courseIds = [...new Set(assignedCourses.map((course) => course.id))];
 
       if (!courseIds.length) {

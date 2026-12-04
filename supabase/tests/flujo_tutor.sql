@@ -71,6 +71,30 @@ begin
 
   create temp table _t(paso text, actual text, esperado text) on commit drop;
 
+  -- Migración 16: el coordinador de distrito revisa sin asignación por curso.
+  insert into _t values ('M16 el coordinador ve a los inscritos de su distrito sin asignación',
+    pg_temp.como(u_coord, 'select count(*)::text from public.get_tutor_course_roster()'), '1');
+  insert into _t values ('M16 un tutor sin asignación a ese curso no ve inscritos',
+    pg_temp.como(u_tut2, 'select count(*)::text from public.get_tutor_course_roster()'), '0');
+  insert into _t values ('M16 el tutor asignado (vía heredada) sigue viendo inscritos',
+    pg_temp.como(u_tut, 'select count(*)::text from public.get_tutor_course_roster()'), '1');
+  insert into _t values ('M16 el estudiante no ve la lista de revisión',
+    pg_temp.como(u_est, 'select count(*)::text from public.get_tutor_course_roster()'), '0');
+  insert into _t values ('M16 el coordinador abre la ficha del estudiante',
+    pg_temp.como(u_coord, format('select (public.get_tutor_student_academic_detail(%L)->''student''->>''name'') is not null', u_est::uuid)), 'true');
+  insert into _t values ('M16 el estudiante no abre la ficha de revisión',
+    case when pg_temp.como(u_est, format('select public.get_tutor_student_academic_detail(%L)::text', u_est::uuid)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('M16 el tutor sin asignación no abre la ficha',
+    case when pg_temp.como(u_tut2, format('select public.get_tutor_student_academic_detail(%L)::text', u_est::uuid)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('M16 el coordinador deja una nota',
+    case when pg_temp.como(u_coord, format('select public.add_tutor_student_note(%L,%L)::text', enr, 'Nota del coordinador')) like 'ERROR:%' then 'FALLO' else 'ok' end, 'ok');
+  insert into _t values ('M16 el coordinador lee la nota',
+    pg_temp.como(u_coord, format('select jsonb_array_length(public.get_tutor_student_notes(%L))::text', u_est::uuid)), '1');
+  insert into _t values ('M16 el tutor sin asignación no deja notas',
+    case when pg_temp.como(u_tut2, format('select public.add_tutor_student_note(%L,%L)::text', enr, 'No debe')) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
+  insert into _t values ('M16 el coordinador lee las claves de examen',
+    case when pg_temp.como(u_coord, format('select public.get_course_assessment_answer_keys(%L)::text', crs)) like 'ERROR:%' then 'FALLO' else 'ok' end, 'ok');
+
   -- T16: el estudiante entrega y la entrega aparece en la bandeja del tutor.
   v := pg_temp.como(u_est, format('select public.start_academic_activity_submission(%L)::text', asg));
   sid := v::uuid;

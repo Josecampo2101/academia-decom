@@ -1,5 +1,6 @@
 "use client";
 
+import { canReview } from "@/lib/academic/reviewer-courses";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -177,7 +178,7 @@ export default function TutorStudentDetailClient({ studentId }: { studentId: str
         if (rolesError) throw rolesError;
         if (!active) return;
         const keys = (roles ?? []).map((role) => role.role_key);
-        setAccess(keys.includes("tutor") || keys.includes("national_admin") ? "allowed" : "denied");
+        setAccess(canReview(keys) ? "allowed" : "denied");
       } catch (error) {
         console.error("No fue posible validar el acceso a la ficha:", error);
         if (active) setAccess("error");
