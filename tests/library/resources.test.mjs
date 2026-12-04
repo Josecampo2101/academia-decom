@@ -9,6 +9,7 @@ import {
   safeExternalUrl,
   typeLabel,
   youtubeEmbedUrl,
+  youtubeVideoId,
 } from "../../lib/library/resources.mjs";
 
 test("los ocho tipos de la base de datos tienen etiqueta en español", () => {
@@ -134,4 +135,12 @@ test("resourceOpenMode usa 'video' solo para enlaces de YouTube", () => {
     resourceOpenMode({ resource_type: "document", external_url: "https://youtu.be/dQw4w9WgXcQ" }),
     "none",
   );
+});
+
+test("youtubeVideoId devuelve solo el identificador de 11 caracteres", () => {
+  assert.equal(youtubeVideoId("https://youtu.be/dQw4w9WgXcQ?si=abc"), "dQw4w9WgXcQ");
+  assert.equal(youtubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3"), "dQw4w9WgXcQ");
+  assert.equal(youtubeVideoId("https://www.youtube.com/@canal"), "");
+  assert.equal(youtubeVideoId("http://youtu.be/dQw4w9WgXcQ"), "");
+  assert.equal(youtubeVideoId(undefined), "");
 });

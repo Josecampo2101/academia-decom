@@ -63,6 +63,21 @@ export default function HelpPage() {
             coordinación o a tu tutor contándole qué estabas haciendo y qué mensaje apareció.
           </p>
         </section>
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-5">
+          <div>
+            <h2 className="text-lg font-extrabold">Inducción en video</h2>
+            <p className="mt-1 text-xs text-muted-fg">
+              Vuelve a ver la bienvenida y la explicación de cada panel.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => router.push("/dashboard/bienvenida")}
+            className="rounded-xl bg-decom-blue px-5 py-3 text-sm font-bold text-white hover:bg-decom-blue-hover"
+          >
+            Ver inducción
+          </button>
+        </section>
         {guides.map((g) => (
           <section key={g.id} className="rounded-3xl border border-line bg-surface p-5">
             <h2 className="text-lg font-extrabold">{g.title}</h2>
