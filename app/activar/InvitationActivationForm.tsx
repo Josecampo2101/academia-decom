@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import {
+  PASSWORD_HINT,
+  PASSWORD_MIN_LENGTH,
+  describePasswordProblems,
+} from "@/lib/auth/password-policy.mjs";
 
 type Mode = "signup" | "signin";
 
@@ -86,8 +91,9 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
 
     try {
       if (mode === "signup") {
-        if (password.length < 8) {
-          setMessage("La contraseña debe tener al menos 8 caracteres.");
+        const passwordProblem = describePasswordProblems(password);
+        if (passwordProblem) {
+          setMessage(passwordProblem);
           return;
         }
         if (password !== confirmPassword) {
@@ -233,12 +239,12 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
                   <input
                     required
                     type="password"
-                    minLength={8}
+                    minLength={mode === "signup" ? PASSWORD_MIN_LENGTH : undefined}
                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-decom-blue focus:ring-2 focus:ring-decom-blue/10"
-                    placeholder={mode === "signup" ? "Mínimo 8 caracteres" : "Tu contraseña"}
+                    placeholder={mode === "signup" ? PASSWORD_HINT : "Tu contraseña"}
                   />
                 </label>
 
@@ -248,7 +254,7 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
                     <input
                       required
                       type="password"
-                      minLength={8}
+                      minLength={PASSWORD_MIN_LENGTH}
                       autoComplete="new-password"
                       value={confirmPassword}
                       onChange={(event) => setConfirmPassword(event.target.value)}
