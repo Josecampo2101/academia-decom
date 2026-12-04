@@ -687,6 +687,10 @@ export default function LibraryAdministrationPage() {
                     onChange={(e) => setForm({ ...form, externalUrl: e.target.value })}
                     className={fieldClass}
                   />
+                  <span className="mt-1 block text-xs font-normal text-muted-fg">
+                    Para un video, pega el enlace de YouTube (publícalo como «No listado»): el
+                    estudiante lo reproduce dentro de la plataforma.
+                  </span>
                 </label>
               ) : (
                 <>

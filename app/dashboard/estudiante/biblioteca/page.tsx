@@ -26,6 +26,7 @@ import {
   resourceOpenMode,
   safeExternalUrl,
   typeLabel,
+  youtubeEmbedUrl,
 } from "@/lib/library/resources.mjs";
 import { createClient } from "@/lib/supabase/client";
 
@@ -44,7 +45,12 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
   infographic: ImageIcon,
 };
 
-const ACTION_LABELS = { link: "Abrir enlace", file: "Abrir archivo", text: "Leer" } as const;
+const ACTION_LABELS = {
+  video: "Ver video",
+  link: "Abrir enlace",
+  file: "Abrir archivo",
+  text: "Leer",
+} as const;
 
 function formatDate(value: string | null) {
   if (!value) return "";
@@ -64,6 +70,7 @@ export default function StudentLibraryPage() {
   const [categoryId, setCategoryId] = useState("all");
   const [type, setType] = useState("all");
   const [reading, setReading] = useState<LibraryResource | null>(null);
+  const [watching, setWatching] = useState<LibraryResource | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
 
@@ -147,6 +154,10 @@ export default function StudentLibraryPage() {
     const mode = resourceOpenMode(resource);
     if (mode === "text") {
       setReading(resource);
+      return;
+    }
+    if (mode === "video") {
+      setWatching(resource);
       return;
     }
     if (mode === "link") {
@@ -382,6 +393,8 @@ export default function StudentLibraryPage() {
                           >
                             {openingId === resource.id ? (
                               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            ) : mode === "video" ? (
+                              <CirclePlay className="h-4 w-4" aria-hidden="true" />
                             ) : mode === "link" ? (
                               <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             ) : null}
@@ -424,6 +437,56 @@ export default function StudentLibraryPage() {
             type="button"
             onClick={(event) => event.currentTarget.closest("dialog")?.close()}
             className="mt-6 w-full rounded-xl bg-decom-blue px-4 py-3 text-sm font-semibold text-white hover:bg-decom-blue-hover"
+          >
+            Cerrar
+          </button>
+        </dialog>
+      ) : null}
+      {watching ? (
+        <dialog
+          ref={(element) => {
+            if (element && !element.open) element.showModal();
+          }}
+          onClose={() => setWatching(null)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}
+          aria-labelledby="video-title"
+          className="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-3xl border border-line bg-surface p-6 text-foreground shadow-2xl backdrop:bg-black/50"
+        >
+          <p className="text-xs font-semibold text-muted-fg">
+            {typeLabel(watching.resource_type)} · v{watching.version_label}
+          </p>
+          <h2 id="video-title" className="mt-1 text-lg font-bold">
+            {watching.title}
+          </h2>
+          <div className="mt-4 aspect-video w-full overflow-hidden rounded-2xl bg-black">
+            <iframe
+              src={youtubeEmbedUrl(watching.external_url)}
+              title={watching.title}
+              className="h-full w-full"
+              allow="encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+            />
+          </div>
+          <p className="mt-3 text-[11px] leading-5 text-muted-fg">
+            ¿No carga el video?{" "}
+            <a
+              href={safeExternalUrl(watching.external_url)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-decom-blue-text underline"
+            >
+              Ábrelo en YouTube
+            </a>
+            .
+          </p>
+          <button
+            type="button"
+            onClick={(event) => event.currentTarget.closest("dialog")?.close()}
+            className="mt-4 w-full rounded-xl bg-decom-blue px-4 py-3 text-sm font-semibold text-white hover:bg-decom-blue-hover"
           >
             Cerrar
           </button>
