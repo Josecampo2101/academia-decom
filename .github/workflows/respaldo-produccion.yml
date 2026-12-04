@@ -1,4 +1,4 @@
-# Respaldo nocturno de la base de datos de producción (Supabase Free no incluye copias automáticas).
+# Respaldo cada 12 horas de la base de datos de producción (Supabase Free no incluye copias automáticas).
 # - Vuelca los esquemas public, private, auth, storage y supabase_migrations con pg_dump.
 # - Cifra la copia con una clave (el repositorio es público: una copia sin cifrar sería descargable por cualquiera).
 # - La guarda como artefacto de GitHub durante 30 días.
@@ -10,7 +10,7 @@ name: Respaldo de producción
 
 on:
   schedule:
-    - cron: "17 8 * * *" # 03:17 hora de Colombia
+    - cron: "17 8,20 * * *" # 03:17 y 15:17 hora de Colombia (cada 12 horas)
   workflow_dispatch:
 
 permissions: {}
