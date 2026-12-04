@@ -192,7 +192,9 @@ export default function FormationPage() {
           const { data: lessonRows, error: lessonError } = moduleIds.length
             ? await supabase
                 .from("lessons")
-                .select("id,module_id,title,summary,objectives,content,estimated_minutes,sort_order")
+                .select(
+                  "id,module_id,title,summary,objectives,content,estimated_minutes,sort_order",
+                )
                 .in("module_id", moduleIds)
                 .eq("status", "published")
                 .order("sort_order")
