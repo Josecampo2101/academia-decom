@@ -95,6 +95,13 @@ export default function TutorManualAssessmentReviewsPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={() => router.push("/dashboard/tutor/evaluaciones/claves")}
+              className="rounded-xl border border-decom-blue px-4 py-2.5 text-xs font-semibold text-decom-blue-text"
+            >
+              Ver claves de respuesta
+            </button>
+            <button
+              type="button"
               onClick={() => router.push("/dashboard/tutor/evaluaciones/crear")}
               className="rounded-xl bg-decom-teal px-4 py-2.5 text-xs font-semibold text-decom-navy"
             >
