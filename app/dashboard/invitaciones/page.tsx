@@ -217,7 +217,9 @@ export default function InvitationsPage() {
   const publicSiteUrl = normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL) || currentOrigin;
   const usingTemporaryAddress = isTemporaryDeploymentUrl(publicSiteUrl);
   const districtName = districts.find((district) => district.id === selectedDistrict)?.name;
-  const shareMessage = createdLink ? buildInvitationMessage(createdLink, districtName, { reusable: createdReusable }) : "";
+  const shareMessage = createdLink
+    ? buildInvitationMessage(createdLink, districtName, { reusable: createdReusable })
+    : "";
 
   async function createInvitation() {
     if (!userId || !memberRoleId || !selectedDistrict || saving) return;
