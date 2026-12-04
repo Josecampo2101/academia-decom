@@ -107,6 +107,8 @@ jobs:
               end if;
             end loop;
           end $$;
+          -- La copia trae su propio esquema public: se elimina el vacío que crea PostgreSQL por defecto.
+          drop schema if exists public cascade;
           create schema if not exists extensions;
           create extension if not exists pgcrypto with schema extensions;
           create extension if not exists "uuid-ossp" with schema extensions;
