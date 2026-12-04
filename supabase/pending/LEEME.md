@@ -4,6 +4,8 @@ Pendiente ahora mismo:
 
 - **20270101000017_induccion_en_video.sql** (inducción en video: tablas `onboarding_videos` y `onboarding_video_views` y las funciones `get_my_onboarding` y `complete_my_onboarding_video`). Aplicada solo en **Staging** el 2026-12-04 con prueba de permisos (aislamiento por distrito y audiencia, anónimo bloqueado, estudiante sin lectura directa). **No** está en producción: espera la orden "aplícalo en producción".
 
+- **20270101000018_rls_estudiante_mas_rapida.sql** (rendimiento: reordena el OR de las políticas de LECTURA de asignaciones, actividades, programas, cursos, módulos y lecciones para que la rama barata del estudiante vaya primero; no cambia quién ve qué). Aplicada solo en **Staging** el 2026-12-04 (59 comprobaciones de permisos OK; carga a 100 clientes simultáneos: de ~8 a ~37–57 visitas/s). **No** está en producción: espera la orden "aplícalo en producción".
+
 Historial: la 20270101000016 (el coordinador de distrito revisa como tutor) se aplicó en producción el 2026-12-03 (registrada como 20261204013825) y se movió a `supabase/migrations/`.
 Antes: las migraciones 20270101000013 (prerrequisitos de cursos), 20270101000014 (claves de examen para tutores)
 y 20270101000015 (nota final ponderada) se aplicaron en producción el 2026-12-03 con la orden expresa del responsable y se movieron a `supabase/migrations/`.
