@@ -3,6 +3,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import {
+  PASSWORD_HINT,
+  PASSWORD_MIN_LENGTH,
+  describePasswordProblems,
+} from "@/lib/auth/password-policy.mjs";
 
 const inputClassName = "mt-2 w-full rounded-xl border border-line bg-background px-4 py-3";
 const buttonClassName =
@@ -54,8 +59,9 @@ export default function ActualizarContrasenaPage() {
       return;
     }
 
-    if (password.length < 8) {
-      setMessage("La contraseña debe tener al menos 8 caracteres.");
+    const passwordProblem = describePasswordProblems(password);
+    if (passwordProblem) {
+      setMessage(passwordProblem);
       return;
     }
 
@@ -130,13 +136,13 @@ export default function ActualizarContrasenaPage() {
                 <input
                   required
                   type="password"
-                  minLength={8}
+                  minLength={PASSWORD_MIN_LENGTH}
                   maxLength={72}
                   autoComplete="new-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   className={inputClassName}
-                  placeholder="Mínimo 8 caracteres"
+                  placeholder={PASSWORD_HINT}
                 />
               </label>
 
@@ -145,7 +151,7 @@ export default function ActualizarContrasenaPage() {
                 <input
                   required
                   type="password"
-                  minLength={8}
+                  minLength={PASSWORD_MIN_LENGTH}
                   maxLength={72}
                   autoComplete="new-password"
                   value={confirmPassword}
