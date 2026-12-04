@@ -2236,6 +2236,57 @@ export type Database = {
           },
         ]
       }
+      onboarding_videos: {
+        Row: {
+          audience: string
+          created_at: string
+          created_by: string
+          description: string | null
+          district_id: string
+          id: string
+          position: number
+          status: string
+          title: string
+          updated_at: string
+          youtube_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          created_at?: string
+          created_by: string
+          description?: string | null
+          district_id: string
+          id?: string
+          position?: number
+          status?: string
+          title: string
+          updated_at?: string
+          youtube_url: string
+        }
+        Update: {
+          audience?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          district_id?: string
+          id?: string
+          position?: number
+          status?: string
+          title?: string
+          updated_at?: string
+          youtube_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_videos_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -2432,6 +2483,10 @@ export type Database = {
               isSetofReturn: false
             }
           }
+      complete_my_onboarding_video: {
+        Args: { p_video_id: string }
+        Returns: undefined
+      }
       get_course_assessment_answer_keys: {
         Args: { p_course_id: string }
         Returns: Json
@@ -2511,6 +2566,17 @@ export type Database = {
           to_district_name: string
           total_area_reviews: number
           transfer_id: string
+        }[]
+      }
+      get_my_onboarding: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          completed: boolean
+          description: string
+          id: string
+          position: number
+          title: string
+          youtube_url: string
         }[]
       }
       get_tutor_course_roster: {
