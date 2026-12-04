@@ -1,4 +1,4 @@
-export type ResourceOpenMode = "link" | "file" | "text" | "none";
+export type ResourceOpenMode = "video" | "link" | "file" | "text" | "none";
 
 export interface LibraryFilterInput {
   query?: string;
@@ -9,6 +9,7 @@ export interface LibraryFilterInput {
 export const RESOURCE_TYPES: Record<string, string>;
 export function typeLabel(type: string): string;
 export function safeExternalUrl(value: unknown): string;
+export function youtubeEmbedUrl(value: unknown): string;
 export function resourceOpenMode(resource: {
   resource_type?: string | null;
   external_url?: string | null;

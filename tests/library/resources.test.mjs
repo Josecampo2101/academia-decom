@@ -8,6 +8,7 @@ import {
   resourceOpenMode,
   safeExternalUrl,
   typeLabel,
+  youtubeEmbedUrl,
 } from "../../lib/library/resources.mjs";
 
 test("los ocho tipos de la base de datos tienen etiqueta en español", () => {
@@ -89,4 +90,48 @@ test("formatFileSize usa coma decimal y unidades", () => {
   assert.equal(formatFileSize(1536), "1,5 KB");
   assert.equal(formatFileSize(1024 * 1024), "1 MB");
   assert.equal(formatFileSize(5 * 1024 * 1024 + 300 * 1024), "5,3 MB");
+});
+
+test("youtubeEmbedUrl convierte los formatos de YouTube y rechaza lo demás", () => {
+  const esperado = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1";
+  for (const url of [
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://youtube.com/watch?v=dQw4w9WgXcQ&t=30s",
+    "https://m.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://youtu.be/dQw4w9WgXcQ?si=abc",
+    "https://www.youtube.com/embed/dQw4w9WgXcQ",
+    "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+    "https://www.youtube.com/live/dQw4w9WgXcQ",
+  ]) {
+    assert.equal(youtubeEmbedUrl(url), esperado, url);
+  }
+  for (const url of [
+    "http://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://www.youtube.com/watch?v=corto",
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ%22onload=x",
+    "https://www.youtube.com.evil.com/watch?v=dQw4w9WgXcQ",
+    "https://evil.com/watch?v=dQw4w9WgXcQ",
+    "https://vimeo.com/123456789",
+    "https://www.youtube.com/@canal",
+    "javascript:alert(1)",
+    "",
+    null,
+  ]) {
+    assert.equal(youtubeEmbedUrl(url), "", String(url));
+  }
+});
+
+test("resourceOpenMode usa 'video' solo para enlaces de YouTube", () => {
+  assert.equal(
+    resourceOpenMode({ resource_type: "link", external_url: "https://youtu.be/dQw4w9WgXcQ" }),
+    "video",
+  );
+  assert.equal(
+    resourceOpenMode({ resource_type: "link", external_url: "https://example.com/a" }),
+    "link",
+  );
+  assert.equal(
+    resourceOpenMode({ resource_type: "document", external_url: "https://youtu.be/dQw4w9WgXcQ" }),
+    "none",
+  );
 });
