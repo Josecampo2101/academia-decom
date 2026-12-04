@@ -1,44 +1,46 @@
-# Plan para aplicar las migraciones pendientes en producción
+# Registro de migraciones aplicadas en producción
 
-Estado: **nada de esto está aplicado en producción.** Todo se probó solo en Staging (CI verde: 52 comprobaciones de permisos y 62 del flujo del tutor). Este plan se ejecuta **solo cuando la persona responsable escriba una orden expresa** ("aplícalo en producción"). Producción hoy se consulta únicamente con SELECT.
+Estado al **4 de diciembre de 2026**: las 16 migraciones de `supabase/migrations/20270101…` **están aplicadas en producción**. Este documento era el plan para aplicarlas; ahora queda como registro y como regla de trabajo para las siguientes.
 
-## Verificado contra producción (solo lectura)
+## Regla de trabajo (sigue vigente)
 
-- Las funciones que las migraciones **reemplazan** coinciden con las de producción: `start_academic_activity_submission`, `submit_academic_activity_submission` y `reopen_academic_activity_submission` son idénticas byte a byte (T18). `activate_approved_invitation` (T08) es idéntica salvo que en producción sus saltos de línea son CRLF; al reemplazarla quedan en LF (sin efecto funcional). Se comprobaron los dos bloques que T08 modifica: existen tal cual en producción.
-- Las funciones `private.is_local_responsible` (T45) y `private.assign_published_activities_to_enrollment` (T44) **no existen** en producción: las migraciones las crean, no las reemplazan.
-- Staging y producción tienen la misma capacidad (60 conexiones, 224 MB de memoria compartida): las cifras de la prueba de carga (T37) son una referencia válida.
+- Producción se consulta con SELECT. Se escribe en ella **solo cuando la persona responsable escribe la orden expresa** («aplícalo en producción»).
+- Toda migración nueva se prueba primero en Staging y vive en `supabase/pending/` hasta aplicarse en producción; después se mueve a `supabase/migrations/` con la versión con la que quedó registrada.
+- No se fusiona ni se despliega a producción sin la orden «Fusiona NN».
 
-## Orden de aplicación (siempre en este orden)
+## Qué hay en producción
 
-| # | Archivo | Qué cambia | Riesgo | Cómo comprobarlo después |
-|---|---|---|---|---|
-| 1 | `20270101000001_t18_accept_late_submissions` | Las entregas fuera de plazo se aceptan y se marcan "tarde" | Medio: cambia 3 funciones de entregas | Un estudiante entrega después del plazo y la entrega queda registrada como tarde |
-| 2 | `20270101000002_t44_assign_activities_on_enrollment` | Al matricularse, el estudiante recibe las actividades ya publicadas | Medio: nuevo disparador en matrículas | Matricular una cuenta de prueba y ver sus actividades |
-| 3 | `20270101000003_t45_local_responsible_report_reads` | Responsable local lee membresías y matrículas de su congregación | Medio: políticas de lectura nuevas | Un responsable local ve solo las cifras de su congregación |
-| 4 | `20270101000004_t46_close_anonymous_access` | Quita permisos de tabla a visitantes sin sesión en `roles` y tutores asignados | Bajo | Sin sesión, `roles` devuelve "permiso denegado"; el formulario de invitación sigue funcionando |
-| 5 | `20270101000005_t07_critical_action_log` | Registro de acciones críticas (solo se agrega) | Bajo: tabla y disparadores nuevos | Asignar un rol y verlo en el registro |
-| 6 | `20270101000006_t29_student_badges` | Insignias guardadas con fecha. Criterios provisionales (T28) | Bajo | Un estudiante con una entrega recibe la insignia "primera entrega" |
-| 7 | `20270101000007_t31_certificates` | Certificados con código único y revocación. Provisional (T30) | Bajo | Emitir y revocar un certificado de prueba |
-| 8 | `20270101000008_t32_verify_certificate` | Verificación pública por código: **única función abierta a visitantes** | Bajo, pero revisar con criterio jurídico (datos personales visibles) | `/verificar/CÓDIGO` muestra nombre abreviado, curso, fecha y estado |
-| 9 | `20270101000009_t34_access_days` | Una entrada por persona y día + conteo semanal | Bajo | El bloque "Entradas a la plataforma" de Reportes empieza a llenarse |
-| 10 | `20270101000010_t08_reusable_invitation_link` | Enlace de ingreso reutilizable (solo invitados) y cambio en la función de activación | **Alto**: reemplaza `activate_approved_invitation` | Dos personas activan con el mismo enlace reutilizable; un enlace normal sigue siendo de un solo uso |
+Comprobado contra la base de producción el 4 de diciembre (solo lectura): existen los objetos de cada migración y su comportamiento.
 
-Dependencias: 7 modifica la restricción creada en 5; 8 necesita 7; el resto son independientes.
+| #   | Archivo                                                | Qué hace                                                                          | Comprobación hecha                                                         |
+| --- | ------------------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1   | `20270101000001_t18_accept_late_submissions`           | Las entregas fuera de plazo se aceptan y se marcan «tarde»                        | Las funciones de entregas ya no contienen el bloqueo «deadline has passed» |
+| 2   | `20270101000002_t44_assign_activities_on_enrollment`   | Al matricularse, el estudiante recibe las actividades ya publicadas               | Existe `private.assign_published_activities_to_enrollment`                 |
+| 3   | `20270101000003_t45_local_responsible_report_reads`    | El responsable local lee membresías y matrículas de su congregación               | Existe `private.is_local_responsible`                                      |
+| 4   | `20270101000004_t46_close_anonymous_access`            | Quita permisos a visitantes sin sesión en `roles` y tutores asignados             | `anon` no puede leer `roles`                                               |
+| 5   | `20270101000005_t07_critical_action_log`               | Registro de acciones críticas                                                     | Existe `critical_action_log`                                               |
+| 6   | `20270101000006_t29_student_badges`                    | Insignias con fecha (criterios provisionales, T28)                                | Existe `student_badges`                                                    |
+| 7   | `20270101000007_t31_certificates`                      | Certificados con código único y revocación (provisional, T30)                     | Existe `certificates`                                                      |
+| 8   | `20270101000008_t32_verify_certificate`                | Verificación pública por código: única función abierta a visitantes               | Existe `verify_certificate`; devuelve nombre abreviado, curso, fecha, estado |
+| 9   | `20270101000009_t34_access_days`                       | Una entrada por persona y día, y conteo semanal                                   | Existe `user_access_days`                                                  |
+| 10  | `20270101000010_t08_reusable_invitation_link`          | Enlace de ingreso reutilizable (solo invitados)                                   | Existe `invitations.reusable`                                              |
+| 11  | `20270101000011_t58_fix_submit_assessment`             | Corrige `submit_academic_assessment`, que fallaba siempre                         | La función de producción contiene el arreglo                               |
+| 12  | `20270101000012_quitar_traslados_de_creyentes`         | Quita los traslados de creyentes (decisión del 3 de diciembre)                    | Registrada como `20261203162918`                                           |
+| 13  | `20270101000013_prerrequisitos_de_cursos`              | Prerrequisitos de cursos y bloqueo de matrícula                                   | Registrada como `20261203215214`                                           |
+| 14  | `20270101000014_claves_de_examen_para_tutores`         | Claves de examen visibles para quien revisa el curso                              | Registrada como `20261203215225`                                           |
+| 15  | `20270101000015_nota_final_ponderada`                  | Nota final ponderada (examen 20 %, actividades 30 %, proyecto 35 %, responsabilidad 15 %) | Registrada como `20261203215246`                                   |
+| 16  | `20270101000016_coordinador_revisa_como_tutor`         | Coordinadores, editores académicos y administrador nacional revisan sin asignación | Registrada como `20261204013825`                                          |
 
-## Pasos de ejecución (cuando llegue la orden)
+## Diferencia que conviene conocer
 
-1. Confirmar la copia de seguridad de producción (T36) y avisar del horario.
-2. Aplicar las migraciones una por una, en el orden de la tabla, por el canal que se autorice. Después de cada una, hacer su comprobación.
-3. Mover cada archivo de `supabase/pending/` a `supabase/migrations/` **con la versión con la que quedó registrada** en `supabase_migrations.schema_migrations` (para que Git y producción sigan idénticos; ver `docs/SUPABASE_SCHEMA_BASELINE_AUDIT.md`).
-4. Volver a correr las pruebas de permisos contra una copia o Staging y revisar los avisos de seguridad de Supabase.
-5. Recién entonces fusionar la rama y desplegar.
+Las migraciones 1 a 11 **no aparecen en la lista de migraciones registradas** de producción (`supabase_migrations.schema_migrations`), aunque sus objetos y su comportamiento sí están. Las 12 a 16 sí están registradas. No afecta al funcionamiento, pero significa que el historial registrado y `supabase/migrations/` no coinciden uno a uno para esas 11. Si alguna vez se recrea la base desde el historial registrado, hay que aplicar esas 11 desde los archivos del repositorio.
 
-## Desplegar el código antes que la base: qué pasa
+## Datos de producción hoy
 
-El código tolera que falten las migraciones (insignias, conteo de entradas y certificados se omiten sin romper). Excepciones a vigilar:
-- La casilla "Enlace reutilizable" de Invitaciones da error si se marca antes de aplicar la migración 10.
-- La pantalla "Registro de acciones" muestra un error amable si no existe la migración 5.
+- Distrito único: 34. Se eliminó el distrito 7, que solo tenía datos de prueba.
+- 23 cursos publicados con sus exámenes, clases, módulos y actividades; programa ECD34 publicado.
+- Sin inscripciones todavía (la prueba de humo con 2 o 3 personas está pendiente).
 
 ## Marcha atrás
 
-Las migraciones 4 a 9 solo agregan objetos o quitan permisos: se revierten eliminando lo agregado o devolviendo el permiso. Las 1 y 10 reemplazan funciones: la versión anterior es la que está en `supabase/migrations/` y en producción hoy (guardarla antes con `pg_get_functiondef`). No se borra ningún dato de personas en ninguna migración.
+Las migraciones que solo agregan objetos o quitan permisos se revierten eliminando lo agregado o devolviendo el permiso. Las que reemplazan funciones (1, 10, 11, 16) se revierten con la versión anterior de la función, que está en el historial de Git. No se borra ningún dato de personas en ninguna migración.
