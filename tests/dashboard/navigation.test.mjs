@@ -143,13 +143,14 @@ test("adminNavItems respeta permisos y orden del menú", () => {
       "onboarding",
       "invitations",
       "reports",
+      "usage",
       "certificates",
       "audit",
     ],
   );
   assert.deepEqual(
     adminNavItems(["district_coordinator"]).map((i) => i.id),
-    ["pending", "onboarding", "invitations", "reports", "certificates", "audit"],
+    ["pending", "onboarding", "invitations", "reports", "usage", "certificates", "audit"],
   );
   assert.deepEqual(
     adminNavItems(["academic_editor"]).map((i) => i.id),

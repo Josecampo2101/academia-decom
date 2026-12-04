@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   Clock3,
   CircleHelp,
+  ChartColumn,
   CirclePlay,
   Home,
   Library,
@@ -39,6 +40,7 @@ import {
 } from "@/lib/dashboard/navigation.mjs";
 import { createClient } from "@/lib/supabase/client";
 import { useOnboardingGate } from "@/components/onboarding/useOnboardingGate";
+import { useUsageTracker } from "@/components/usage/useUsageTracker";
 
 type Theme = "light" | "dark" | "system";
 
@@ -65,6 +67,7 @@ const MODULE_HINTS: Record<string, string> = {
 };
 
 const ADMIN_ICONS: Record<string, LucideIcon> = {
+  ChartColumn,
   CirclePlay,
   Users,
   ClipboardCheck,
@@ -98,6 +101,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [loggingOut, setLoggingOut] = useState(false);
   // Inducción en video: lleva a la bienvenida a quien tenga videos publicados sin ver (nunca bloquea si falla).
   useOnboardingGate(pathname, supabase, router.replace);
+  useUsageTracker(pathname, supabase);
   const asideRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef(false);

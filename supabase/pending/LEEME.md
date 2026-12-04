@@ -1,6 +1,6 @@
 # Migraciones pendientes de producción
 
-Pendiente ahora mismo: nada.
+Pendiente ahora mismo: 20270101000020 (uso de la plataforma: métricas por persona). Aplicada solo en Staging. El registro nace APAGADO (`platform_settings.usage_tracking = false`); en producción no se enciende hasta tener el texto de consentimiento (T35) y el aviso de privacidad.
 
 Historial: las 20270101000017 (inducción en video), 20270101000018 (políticas de lectura del estudiante más rápidas) y 20270101000019 (función `can_view_academic_catalog` más rápida) se aplicaron en producción el 2026-12-04 con la orden expresa del responsable (registradas como induccion_en_video, rls_estudiante_mas_rapida y ver_catalogo_mas_rapido) y se movieron a `supabase/migrations/`.
 Antes: la 20270101000016 (el coordinador de distrito revisa como tutor) se aplicó en producción el 2026-12-03 (registrada como 20261204013825) y se movió a `supabase/migrations/`.
