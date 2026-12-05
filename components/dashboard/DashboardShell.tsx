@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -40,6 +40,8 @@ import {
 } from "@/lib/dashboard/navigation.mjs";
 import { createClient } from "@/lib/supabase/client";
 import { useOnboardingGate } from "@/components/onboarding/useOnboardingGate";
+import GuidedTour from "@/components/onboarding/GuidedTour";
+import { TOUR_SEEN_KEY, TOUR_START_EVENT, shouldAutoStartTour } from "@/lib/onboarding/tour.mjs";
 import { useUsageTracker } from "@/components/usage/useUsageTracker";
 import BrandLogo from "@/components/ui/BrandLogo";
 
@@ -80,6 +82,14 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
   Award,
 };
 
+const MODULE_TOUR_KEYS: Record<string, string> = {
+  "Mi formación": "formacion",
+  Biblioteca: "biblioteca",
+  Evaluaciones: "evaluaciones",
+  Seguimiento: "seguimiento",
+  Reconocimientos: "reconocimientos",
+};
+
 type RoleRow = { role_key: string; name: string };
 
 /**
@@ -100,6 +110,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [roleKeys, setRoleKeys] = useState<string[]>([]);
   const [roleName, setRoleName] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  // Recorrido guiado de primer ingreso: null = aún no se sabe si ya lo vio.
+  const [tourSeen, setTourSeen] = useState<boolean | null>(null);
+  const [tourRunning, setTourRunning] = useState(false);
+  const tourUserId = useRef<string | null>(null);
   // Inducción en video: lleva a la bienvenida a quien tenga videos publicados sin ver (nunca bloquea si falla).
   useOnboardingGate(pathname, supabase, router.replace);
   useUsageTracker(pathname, supabase);
@@ -198,6 +212,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           data: { user },
         } = await supabase.auth.getUser();
         if (!active || !user) return;
+        tourUserId.current = user.id;
+        let seen = user.user_metadata?.[TOUR_SEEN_KEY] === true;
+        try {
+          if (localStorage.getItem(`academia-tour-seen-${user.id}`) === "1") seen = true;
+        } catch {
+          // Sin almacenamiento local: se usa solo la marca de la cuenta.
+        }
+        setTourSeen(seen);
 
         // T34: registra la entrada del día (una vez por sesión del navegador; si la base aún no tiene la función, se ignora).
         try {
@@ -267,6 +289,40 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     router.replace("/");
     router.refresh();
   }
+
+  // Marca el recorrido como visto (en la cuenta y en este navegador) y lo cierra.
+  const finishTour = useCallback(() => {
+    setTourRunning(false);
+    setTourSeen(true);
+    const userId = tourUserId.current;
+    if (!userId) return;
+    try {
+      localStorage.setItem(`academia-tour-seen-${userId}`, "1");
+    } catch {
+      // Sin almacenamiento local: queda solo la marca de la cuenta.
+    }
+    void Promise.resolve(supabase.auth.updateUser({ data: { [TOUR_SEEN_KEY]: true } })).catch(
+      () => undefined,
+    );
+  }, [supabase]);
+
+  // El botón de Ayuda («Ver el recorrido de nuevo») reinicia el recorrido.
+  useEffect(() => {
+    function onStart() {
+      setTourRunning(true);
+    }
+    window.addEventListener(TOUR_START_EVENT, onStart);
+    return () => window.removeEventListener(TOUR_START_EVENT, onStart);
+  }, []);
+
+  // Primer ingreso: arranca solo cuando ya se cargaron los roles (el menú depende de ellos).
+  useEffect(() => {
+    if (tourRunning || tourSeen !== false || !roleName) return;
+    if (shouldAutoStartTour({ seen: false, pathname, stepCount: 1 })) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTourRunning(true);
+    }
+  }, [tourRunning, tourSeen, roleName, pathname]);
 
   function cycleTheme() {
     changeTheme(theme === "light" ? "dark" : theme === "dark" ? "system" : "light");
@@ -348,6 +404,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             href="/dashboard"
             onClick={closeMobile}
             title="Inicio"
+            data-tour="inicio"
             aria-current={isActivePath(pathname, "/dashboard") ? "page" : undefined}
             className={`${itemBase} ${isActivePath(pathname, "/dashboard") ? itemActive : itemIdle}`}
           >
@@ -364,6 +421,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <button
                 key={name}
                 type="button"
+                data-tour={MODULE_TOUR_KEYS[name]}
                 disabled={!enabled}
                 aria-current={active ? "page" : undefined}
                 title={enabled ? name : "No tienes un perfil académico habilitado para este módulo"}
@@ -402,6 +460,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <Link
                     key={item.id}
                     href={item.href}
+                    data-tour={`admin-${item.id}`}
                     onClick={closeMobile}
                     title={item.label}
                     aria-current={active ? "page" : undefined}
@@ -421,6 +480,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             href="/dashboard/ayuda"
             onClick={closeMobile}
             title="Ayuda"
+            data-tour="ayuda"
             aria-current={isActivePath(pathname, "/dashboard/ayuda") ? "page" : undefined}
             className={`${itemBase} mb-3 ${isActivePath(pathname, "/dashboard/ayuda") ? itemActive : itemIdle}`}
           >
@@ -448,6 +508,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
+
+      {tourRunning ? <GuidedTour onFinish={finishTour} openMenu={setMobileOpen} /> : null}
 
       <div inert={mobileOpen} className="flex min-w-0 flex-1 flex-col">
         {/* BARRA SUPERIOR */}
