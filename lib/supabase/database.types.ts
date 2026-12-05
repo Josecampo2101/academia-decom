@@ -2611,6 +2611,22 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      accept_my_data_consent: {
+        Args: { p_version: string }
+        Returns: undefined
+      }
+      get_data_consent_summary: {
+        Args: { p_version: string }
+        Returns: Json
+      }
+      get_my_data_consent: {
+        Args: { p_version: string }
+        Returns: Json
+      }
+      set_data_consent_required: {
+        Args: { p_required: boolean }
+        Returns: boolean
+      }
       get_tutor_course_roster: {
         Args: Record<PropertyKey, never>
         Returns: {

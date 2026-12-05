@@ -78,6 +78,21 @@ export default function HelpPage() {
             Ver inducción
           </button>
         </section>
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-5">
+          <div>
+            <h2 className="text-lg font-extrabold">Tus datos</h2>
+            <p className="mt-1 text-xs text-muted-fg">
+              Qué datos guardamos, para qué, quién los ve y cómo ejercer tus derechos.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => router.push("/dashboard/aviso-de-datos")}
+            className="rounded-xl border border-line px-5 py-3 text-sm font-bold"
+          >
+            Ver aviso de privacidad
+          </button>
+        </section>
         {guides.map((g) => (
           <section key={g.id} className="rounded-3xl border border-line bg-surface p-5">
             <h2 className="text-lg font-extrabold">{g.title}</h2>

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
 import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { pageTitleFor, permissionsFor } from "@/lib/dashboard/navigation.mjs";
+import { CONSENT_VERSION } from "@/lib/consent/notice.mjs";
 import {
   RANGE_OPTIONS,
   barPercent,
@@ -60,6 +61,11 @@ export default function UsagePage() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [consent, setConsent] = useState<{
+    required: boolean;
+    accepted: number;
+    people: number;
+  } | null>(null);
   const [notice, setNotice] = useState("");
   const [noticeError, setNoticeError] = useState(false);
 
@@ -140,6 +146,37 @@ export default function UsagePage() {
     if (access !== "allowed") return;
     void Promise.resolve().then(() => load(days));
   }, [access, days, load]);
+
+  const loadConsent = useCallback(async () => {
+    const { data, error } = await supabase.rpc("get_data_consent_summary", {
+      p_version: CONSENT_VERSION,
+    });
+    if (!error && data) setConsent(data as { required: boolean; accepted: number; people: number });
+  }, [supabase]);
+
+  useEffect(() => {
+    if (access !== "allowed" || !isNational) return;
+    void Promise.resolve().then(loadConsent);
+  }, [access, isNational, loadConsent]);
+
+  async function handleConsentToggle(required: boolean) {
+    const question = required
+      ? "Al encender, TODAS las personas deberán aceptar el aviso de datos la próxima vez que entren, y no podrán usar el panel hasta aceptar.\n\n¿El texto ya fue revisado por la parte jurídica de la IPUC?"
+      : "Al apagar, nadie quedará bloqueado por el aviso. Las aceptaciones ya guardadas se conservan.\n\n¿Apagar la exigencia?";
+    if (!window.confirm(question)) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc("set_data_consent_required", { p_required: required });
+      if (error) throw error;
+      say(required ? "Aceptación de datos exigida." : "Aceptación de datos ya no se exige.");
+      await loadConsent();
+    } catch (error) {
+      console.error("Error cambiando la exigencia del aviso:", error);
+      say(friendlyError(error, "No fue posible cambiar el ajuste."), true);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleToggle(enable: boolean) {
     const question = enable
@@ -261,6 +298,27 @@ export default function UsagePage() {
             </p>
           )}
         </section>
+
+        {isNational && consent ? (
+          <section className={cardClass} aria-labelledby="estado-aviso">
+            <h2 id="estado-aviso" className="text-base font-bold">
+              Aviso de datos: {consent.required ? "se exige" : "no se exige"}
+            </h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-fg">
+              Han aceptado la versión actual {consent.accepted} de {consent.people} personas. Si se
+              exige, quien no haya aceptado verá el aviso al entrar y no podrá usar el panel hasta
+              aceptar. Enciéndelo cuando la parte jurídica de la IPUC haya revisado el texto.
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleConsentToggle(!consent.required)}
+              className="mt-4 min-h-11 rounded-xl border border-line px-5 py-3 text-sm font-semibold disabled:opacity-60"
+            >
+              {consent.required ? "Dejar de exigirlo" : "Exigir la aceptación"}
+            </button>
+          </section>
+        ) : null}
 
         <section className="flex flex-wrap items-end gap-4" aria-label="Periodo">
           <label className="block text-sm font-semibold">
