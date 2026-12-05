@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import {
   PASSWORD_HINT,
   PASSWORD_MIN_LENGTH,
@@ -149,6 +150,8 @@ export default function ActualizarContrasenaPage() {
                   placeholder={PASSWORD_HINT}
                 />
               </label>
+
+              <PasswordRequirements password={password} />
 
               <label className="block text-sm font-semibold">
                 Confirmar contraseña
