@@ -18,3 +18,5 @@ se habían aplicado en producción el mismo día.
 Regla: una migración nueva se deja aquí, se aplica solo en Staging y pasa a `supabase/migrations/` únicamente después
 de aplicarse en producción con la frase "aplícalo en producción".
 El flujo de Staging copia lo que haya en esta carpeta antes de aplicar.
+
+Pendiente de producción: 20270101000023_aceptacion_con_casilla.sql (probada en Staging; sustituye la versión fija de la 22 por la que envía el formulario).

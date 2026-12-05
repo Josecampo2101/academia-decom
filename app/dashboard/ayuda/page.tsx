@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { guidesFor } from "@/lib/help/guides.mjs";
+import ConsentNoticeDialog from "@/components/consent/ConsentNoticeDialog";
 
 // Ayuda por rol. Solo texto: muestra las guías que corresponden a los roles de la persona.
 export default function HelpPage() {
@@ -85,13 +86,10 @@ export default function HelpPage() {
               Qué datos guardamos, para qué, quién los ve y cómo ejercer tus derechos.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard/aviso-de-datos")}
+          <ConsentNoticeDialog
+            label="Ver aviso de privacidad"
             className="rounded-xl border border-line px-5 py-3 text-sm font-bold"
-          >
-            Ver aviso de privacidad
-          </button>
+          />
         </section>
         {guides.map((g) => (
           <section key={g.id} className="rounded-3xl border border-line bg-surface p-5">

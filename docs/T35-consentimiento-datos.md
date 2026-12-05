@@ -72,6 +72,8 @@ Sin aceptar no se puede continuar. Se guarda: quién aceptó, la fecha y hora, y
 4. La administración nacional enciende la exigencia desde Administración → Uso de la plataforma.
 
 
-## Aceptación al crear el usuario (decisión del responsable, 5 dic 2026)
+## Aceptación al crear el usuario (casilla explícita, 5 dic 2026)
 
-Quien crea su cuenta en la pantalla de activación acepta el aviso de privacidad y la autorización de datos. El formulario lo dice justo encima del botón «Crear cuenta y activar», y la prueba (quién, versión y fecha) se guarda en `data_consents` en el mismo instante en que se crea el usuario (migración 22, disparador `on_auth_user_created_consent`). No hay casilla ni pantalla adicional. Las cuentas ya existentes siguen aceptando desde la pantalla del aviso cuando la exigencia esté encendida. Si cambia el texto se sube `CONSENT_VERSION` y se actualiza la función en una migración nueva (una prueba automática vigila que coincidan).
+En la pantalla de activación hay una casilla corta («Acepto el aviso de privacidad y autorizo el tratamiento de mis datos personales por la IPUC») y un enlace «Leer aviso» que abre una ventana con el aviso completo y la política de la IPUC. Leerlo es opcional; marcar la casilla es obligatorio: sin ella el botón «Crear cuenta y activar» queda deshabilitado. El formulario envía `data_consent_version` en los metadatos del registro y el disparador `on_auth_user_created_consent` (migración 23) guarda la prueba (quién, versión y fecha) en `data_consents` solo si esa versión viene con formato válido. Un usuario creado de otra forma no genera aceptación.
+
+Ya no existe la pantalla `/dashboard/aviso-de-datos` (redirige a Ayuda) ni el bloqueo del panel; el aviso se consulta desde Ayuda → «Ver aviso de privacidad». El ajuste `platform_settings.data_consent_required` quedó sin efecto. Las cuentas anteriores a este cambio no tienen aceptación registrada. Si cambia el texto se sube `CONSENT_VERSION` en `lib/consent/notice.mjs`.

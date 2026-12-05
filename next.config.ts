@@ -5,6 +5,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        // El aviso de datos ya no es una pantalla del panel: se acepta al crear la cuenta y se lee desde Ayuda.
+        source: "/dashboard/aviso-de-datos",
+        destination: "/dashboard/ayuda",
+        permanent: false,
+      },
+      {
         // Antigua pantalla de acceso duplicada. Se mantiene la URL viva para enlaces
         // y redirecciones existentes, pero se muestra el acceso institucional único.
         source: "/conexion",
