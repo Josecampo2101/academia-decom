@@ -505,7 +505,7 @@ Los segmentos son propuestas y deben reconciliarse con el árbol actual antes de
 | Tutor | `/dashboard/tutor/revisiones/[submissionId]` | Revisar entrega. |
 | Tutor | `/dashboard/tutor/estudiantes` | Estudiantes asignados. |
 | Tutor | `/dashboard/tutor/estudiantes/[enrollmentId]` | Seguimiento individual. |
-| Público | `/certificados/verificar/[code]` | Verificación mínima de certificado. |
+| (eliminada) | `/certificados/verificar/[code]` | La verificación pública de certificados se eliminó el 5 dic 2026. |
 
 No crear rutas duplicadas si el árbol actual ya contiene equivalentes. Los identificadores de ruta no son autorización: cada carga y mutación valida sesión, rol y ámbito.
 

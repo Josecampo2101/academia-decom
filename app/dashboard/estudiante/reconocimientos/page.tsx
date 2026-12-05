@@ -429,14 +429,6 @@ export default function StudentAchievementsPage() {
                       >
                         Descargar PDF<span className="sr-only"> de {c.course_title}</span>
                       </a>
-                      <a
-                        href={`/verificar/${c.code}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-decom-blue-text underline"
-                      >
-                        Verificar<span className="sr-only"> {c.course_title}</span>
-                      </a>
                     </span>
                   ) : (
                     <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">

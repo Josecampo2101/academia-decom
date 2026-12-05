@@ -30,7 +30,7 @@ La primera cuenta de producción se creó el 4 de noviembre de 2026, así que **
 
 ## Aviso técnico sobre certificados
 
-La tabla `certificates` tiene un disparador (`private.certificates_guard`, migración 7) que **impide borrar o modificar** un certificado emitido, y existe una página pública de verificación (`/verificar/<código>`). Cuando se construya la función de retención, debe ajustar o saltarse ese disparador de forma controlada para anonimizar `holder_name`, y decidir si la verificación pública sigue mostrando un certificado anonimizado o lo da por no encontrado.
+La tabla `certificates` tiene un disparador (`private.certificates_guard`, migración 7) que **impide borrar o modificar** un certificado emitido. Cuando se construya la función de retención, debe ajustar o saltarse ese disparador de forma controlada para anonimizar `holder_name`, La verificación pública ya no existe (se eliminó el 5 dic 2026), así que no hay que decidir nada sobre ella.
 
 ## Procedimiento propuesto (a construir con esas respuestas)
 

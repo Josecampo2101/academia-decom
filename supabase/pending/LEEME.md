@@ -20,3 +20,5 @@ de aplicarse en producción con la frase "aplícalo en producción".
 El flujo de Staging copia lo que haya en esta carpeta antes de aplicar.
 
 Historial: la 20270101000023 (aceptación con casilla al crear la cuenta, T35) se aplicó en producción el 2026-12-05 con la orden expresa del responsable y se movió a `supabase/migrations/`.
+
+Pendiente de producción: 20270101000024_quitar_verificacion_publica.sql (probada en Staging). Aplicar DESPUÉS de desplegar el código que ya no llama a `verify_certificate`.
