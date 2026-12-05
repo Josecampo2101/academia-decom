@@ -60,14 +60,14 @@ function escapeHtml(value: string) {
 
 function buildEmail(notification: ClaimedNotification, request: RequestRecord, appUrl: string) {
   const name = escapeHtml(request.full_name || "integrante");
-  const brand = "Academia DECOM";
+  const brand = "Escuela de Comunicadores D34";
 
   if (notification.notification_type === "request_received") {
     return {
-      subject: "Recibimos tu solicitud — Academia DECOM",
+      subject: "Recibimos tu solicitud — Escuela de Comunicadores D34",
       html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#102D4D">
         <div style="background:#102D4D;padding:28px;border-radius:16px 16px 0 0;color:white">
-          <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ACADEMIA DECOM</p>
+          <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ESCUELA DE COMUNICADORES D34</p>
           <h1 style="margin:14px 0 0;font-size:24px">Solicitud recibida</h1>
         </div>
         <div style="padding:28px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 16px 16px">
@@ -86,10 +86,10 @@ function buildEmail(notification: ClaimedNotification, request: RequestRecord, a
     const link = escapeHtml(activationUrl.toString());
 
     return {
-      subject: "Tu solicitud fue aprobada — Academia DECOM",
+      subject: "Tu solicitud fue aprobada — Escuela de Comunicadores D34",
       html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#102D4D">
         <div style="background:#102D4D;padding:28px;border-radius:16px 16px 0 0;color:white">
-          <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ACADEMIA DECOM</p>
+          <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ESCUELA DE COMUNICADORES D34</p>
           <h1 style="margin:14px 0 0;font-size:24px">¡Tu solicitud fue aprobada!</h1>
         </div>
         <div style="padding:28px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 16px 16px">
@@ -107,10 +107,10 @@ function buildEmail(notification: ClaimedNotification, request: RequestRecord, a
 
   const note = request.decision_note?.trim();
   return {
-    subject: "Actualización de tu solicitud — Academia DECOM",
+    subject: "Actualización de tu solicitud — Escuela de Comunicadores D34",
     html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#102D4D">
       <div style="background:#102D4D;padding:28px;border-radius:16px 16px 0 0;color:white">
-        <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ACADEMIA DECOM</p>
+        <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ESCUELA DE COMUNICADORES D34</p>
         <h1 style="margin:14px 0 0;font-size:24px">Actualización de solicitud</h1>
       </div>
       <div style="padding:28px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 16px 16px">

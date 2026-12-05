@@ -332,7 +332,7 @@ export default function EnrollmentManagementPage() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.2em] text-decom-blue-text">
-              Academia DECOM · Gestión académica
+              Escuela de Comunicadores D34 · Gestión académica
             </p>
             <h1 className="mt-2 text-3xl font-bold">Matrículas de estudiantes</h1>
             <p className="mt-2 text-sm text-muted-fg">

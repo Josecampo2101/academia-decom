@@ -11,10 +11,10 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "Escuela de Comunicaciones D34 | IPUC",
-    template: "%s | Escuela de Comunicaciones D34",
+    default: "Escuela de Comunicadores D34 | IPUC",
+    template: "%s | Escuela de Comunicadores D34",
   },
-  description: "Escuela de Comunicaciones D34 · Formación para comunicar con propósito.",
+  description: "Escuela de Comunicadores D34 · Formación para comunicar con propósito.",
 };
 
 // Color de la barra del navegador en móviles, según el tema del sistema.

@@ -58,7 +58,7 @@ Añadir estas variables de entorno:
 | `GMAIL_USER` | Solo servidor | Correo de Gmail que envía (por ejemplo `rsdistrito34@gmail.com`). Tiene prioridad sobre Resend |
 | `GMAIL_APP_PASSWORD` | Solo servidor | Contraseña de aplicación de Google (16 letras; requiere verificación en dos pasos). Marcar como Sensitive |
 | `RESEND_API_KEY` | Solo servidor | Envío por Resend (alternativa si no se configura Gmail; requiere dominio verificado) |
-| `RESEND_FROM_EMAIL` | Solo servidor | Remitente verificado, por ejemplo `Academia DECOM <notificaciones@tu-dominio>` |
+| `RESEND_FROM_EMAIL` | Solo servidor | Remitente verificado, por ejemplo `Escuela de Comunicadores D34 <notificaciones@tu-dominio>` |
 | `APP_URL` | Solo servidor | URL HTTPS pública para construir el enlace de activación |
 
 El worker admite GET (para programadores tipo cron) y POST (para ejecución manual protegida). Ambos requieren `Authorization: Bearer <CRON_SECRET>`. Configura un programador externo para llamar la ruta periódicamente; no se activa ningún cron ni se modifica el proyecto de producción desde este PR.

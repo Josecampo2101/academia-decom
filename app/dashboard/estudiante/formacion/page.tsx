@@ -342,7 +342,7 @@ export default function FormationPage() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.2em] text-decom-blue-text">
-              Academia DECOM · Formación
+              Escuela de Comunicadores D34 · Formación
             </p>
             <h1 className="mt-2 text-3xl font-bold">Mi aprendizaje</h1>
             <p className="mt-2 text-sm text-muted-fg">

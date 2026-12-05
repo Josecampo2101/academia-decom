@@ -259,7 +259,7 @@ export default function ProfilePage() {
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#9bdcf5]">
-                  Escuela de Comunicaciones D34
+                  Escuela de Comunicadores D34
                 </p>
                 <h1 className="mt-1 text-2xl font-bold">Tu perfil institucional</h1>
               </div>

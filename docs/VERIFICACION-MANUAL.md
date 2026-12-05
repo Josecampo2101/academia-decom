@@ -1,4 +1,4 @@
-# Verificación manual: Escuela de Comunicaciones D34
+# Verificación manual: Escuela de Comunicadores D34
 
 Lista de comprobaciones que requieren una persona. Hacerla sobre la **vista previa de Vercel conectada a
 Supabase de desarrollo**, nunca sobre producción. Marcar cada casilla y anotar el resultado.

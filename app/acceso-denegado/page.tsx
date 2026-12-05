@@ -29,7 +29,7 @@ export default function AccesoDenegado() {
         </div>
 
         <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-decom-blue-text">
-          Academia DECOM
+          Escuela de Comunicadores D34
         </p>
 
         <h1 className="mb-4 text-2xl font-bold text-foreground">Acceso no autorizado</h1>
@@ -40,8 +40,8 @@ export default function AccesoDenegado() {
         </p>
 
         <div className="mb-7 rounded-xl bg-surface-muted p-4 text-sm text-muted-fg dark:bg-[#101B2A]">
-          Si consideras que se trata de un error, comunícate con la administración de Academia DECOM
-          para verificar tu cuenta.
+          Si consideras que se trata de un error, comunícate con la administración de la Escuela de
+          Comunicadores D34 para verificar tu cuenta.
         </div>
 
         <button

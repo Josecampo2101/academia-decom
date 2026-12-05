@@ -27,7 +27,7 @@ async function CertificateResult({ params }: { params: Promise<{ codigo: string 
     >
       <section className="w-full max-w-md rounded-3xl border border-line bg-surface p-8 text-center shadow-sm">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-decom-teal-text">
-          Academia DECOM · Distrito 34
+          Escuela de Comunicadores D34 · Distrito 34
         </p>
         {result && result.status === "issued" ? (
           <>

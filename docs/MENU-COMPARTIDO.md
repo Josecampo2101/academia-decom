@@ -27,7 +27,7 @@ Se probaron contra una copia exacta de la lógica anterior en las 128 combinacio
 
 ## Cambios en las páginas
 
-- Se quitó el logo y el rótulo "ACADEMIA DECOM" de las barras propias de cada página (ya los da el menú).
+- Se quitó el logo y el rótulo "ESCUELA DE COMUNICADORES D34" de las barras propias de cada página (ya los da el menú).
   Se conservaron los subtítulos y todos los botones (volver, actualizar, etc.).
 - Cuatro enlaces internos hechos con `<a>` pasaron a `<Link>` para no recargar la página.
 - El panel principal perdió su menú propio; conserva su contenido y su verificación de perfil.

@@ -271,7 +271,7 @@ export default function RoleWorkspacePage() {
             Espacio personalizado
           </p>
           <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
-            {copy?.title ?? "Tu espacio en Academia DECOM"}
+            {copy?.title ?? "Tu espacio en la Escuela de Comunicadores D34"}
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-blue-100">
             {copy?.description ??
@@ -555,7 +555,7 @@ export default function RoleWorkspacePage() {
         )}
 
         <footer className="py-9 text-center text-xs text-muted-fg">
-          Academia DECOM · Formación para comunicar con propósito.
+          Escuela de Comunicadores D34 · Formación para comunicar con propósito.
         </footer>
       </div>
     </main>
