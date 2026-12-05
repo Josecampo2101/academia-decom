@@ -61,8 +61,6 @@ Procedimiento previsto: al registrarse una persona menor de 18 años, el pastor 
 ## 9. Texto de la casilla de aceptación (primer acceso)
 
 > ☐ He leído el aviso de privacidad y **autorizo de forma libre, previa, expresa e informada** a la Iglesia Pentecostal Unida de Colombia para tratar mis datos personales (incluidos los sensibles de congregación y pastor) con las finalidades descritas, incluida la medición de uso de la sección 5, y el contacto por correo electrónico y WhatsApp.
->
-> ☐ (Solo menores) Soy el padre, madre o representante legal y autorizo el tratamiento de los datos del menor a mi cargo.
 
 Sin aceptar no se puede continuar. Se guarda: quién aceptó, la fecha y hora, y la versión del texto aceptada.
 
