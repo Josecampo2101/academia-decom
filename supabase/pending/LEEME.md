@@ -24,3 +24,5 @@ Historial: la 20270101000023 (aceptación con casilla al crear la cuenta, T35) s
 Pendiente de producción: 20270101000024_quitar_verificacion_publica.sql (probada en Staging). Aplicar DESPUÉS de desplegar el código que ya no llama a `verify_certificate`.
 
 Historial: la 20270101000025 (limpieza de la exigencia del aviso, T35) se aplicó en producción el 2026-12-05 con la orden expresa del responsable, después de desplegar el código, y se movió a `supabase/migrations/`.
+
+Pendiente de producción: 20270101000026_endurecer_permisos.sql (probar en Staging; no requiere cambios de código).
