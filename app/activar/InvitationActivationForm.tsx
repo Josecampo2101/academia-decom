@@ -268,6 +268,15 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
                   </label>
                 ) : null}
 
+                {mode === "signup" ? (
+                  <p className="text-xs leading-5 text-muted-fg">
+                    Al pulsar «Crear cuenta y activar» aceptas el aviso de privacidad y autorizas a
+                    la Iglesia Pentecostal Unida de Colombia (IPUC) a tratar tus datos personales,
+                    incluidos los sensibles de congregación y pastor, con las finalidades de la
+                    escuela. Podrás leer el aviso completo en Ayuda, dentro de la plataforma.
+                  </p>
+                ) : null}
+
                 <button
                   type="submit"
                   disabled={loading}
