@@ -28,3 +28,5 @@ Historial: la 20270101000025 (limpieza de la exigencia del aviso, T35) se aplic�
 Historial: la 20270101000026 (endurecer permisos de la API, invitation_requests, accept_invitation y materiales) se aplicó en producción el 2026-12-05 con la orden expresa del responsable y se movió a `supabase/migrations/`.
 
 Historial: la 20270101000027 (matrícula automática al primer curso y desbloqueo por prerrequisitos) se aplicó en producción el 2026-12-05 con la orden expresa del responsable y se movió a `supabase/migrations/`.
+
+Historial: la 20270101000028 (aviso por correo a los coordinadores cuando llega una solicitud) se aplicó en producción el 2026-12-05 con la orden expresa del responsable y se movió a `supabase/migrations/`.
