@@ -40,7 +40,6 @@ import {
 } from "@/lib/dashboard/navigation.mjs";
 import { createClient } from "@/lib/supabase/client";
 import { useOnboardingGate } from "@/components/onboarding/useOnboardingGate";
-import { useConsentGate } from "@/components/consent/useConsentGate";
 import { useUsageTracker } from "@/components/usage/useUsageTracker";
 import BrandLogo from "@/components/ui/BrandLogo";
 
@@ -102,7 +101,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [roleName, setRoleName] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   // Inducción en video: lleva a la bienvenida a quien tenga videos publicados sin ver (nunca bloquea si falla).
-  useConsentGate(pathname, supabase, router.replace);
   useOnboardingGate(pathname, supabase, router.replace);
   useUsageTracker(pathname, supabase);
   const asideRef = useRef<HTMLElement>(null);

@@ -159,25 +159,6 @@ export default function UsagePage() {
     void Promise.resolve().then(loadConsent);
   }, [access, isNational, loadConsent]);
 
-  async function handleConsentToggle(required: boolean) {
-    const question = required
-      ? "Al encender, TODAS las personas deberán aceptar el aviso de datos la próxima vez que entren, y no podrán usar el panel hasta aceptar.\n\n¿Encender la exigencia?"
-      : "Al apagar, nadie quedará bloqueado por el aviso. Las aceptaciones ya guardadas se conservan.\n\n¿Apagar la exigencia?";
-    if (!window.confirm(question)) return;
-    setBusy(true);
-    try {
-      const { error } = await supabase.rpc("set_data_consent_required", { p_required: required });
-      if (error) throw error;
-      say(required ? "Aceptación de datos exigida." : "Aceptación de datos ya no se exige.");
-      await loadConsent();
-    } catch (error) {
-      console.error("Error cambiando la exigencia del aviso:", error);
-      say(friendlyError(error, "No fue posible cambiar el ajuste."), true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function handleToggle(enable: boolean) {
     const question = enable
       ? "Al encender, la plataforma empezará a registrar qué pantallas visita cada persona y cuánto tiempo está activa en ellas.\n\n¿Ya informaste a las personas y tienes el texto de consentimiento listo?"
@@ -302,21 +283,13 @@ export default function UsagePage() {
         {isNational && consent ? (
           <section className={cardClass} aria-labelledby="estado-aviso">
             <h2 id="estado-aviso" className="text-base font-bold">
-              Aviso de datos: {consent.required ? "se exige" : "no se exige"}
+              Aviso de datos aceptado
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-fg">
-              Han aceptado la versión actual {consent.accepted} de {consent.people} personas. Si se
-              exige, quien no haya aceptado verá el aviso al entrar y no podrá usar el panel hasta
-              aceptar.
+              Han aceptado la versión actual {consent.accepted} de {consent.people} personas. La
+              aceptación se pide al crear la cuenta; las cuentas anteriores a ese cambio no aparecen
+              aquí.
             </p>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleConsentToggle(!consent.required)}
-              className="mt-4 min-h-11 rounded-xl border border-line px-5 py-3 text-sm font-semibold disabled:opacity-60"
-            >
-              {consent.required ? "Dejar de exigirlo" : "Exigir la aceptación"}
-            </button>
           </section>
         ) : null}
 

@@ -9,6 +9,8 @@ import {
   describePasswordProblems,
 } from "@/lib/auth/password-policy.mjs";
 import BrandLogo from "@/components/ui/BrandLogo";
+import ConsentNoticeDialog from "@/components/consent/ConsentNoticeDialog";
+import { CONSENT_VERSION, SHORT_CHECKBOX_TEXT } from "@/lib/consent/notice.mjs";
 
 type Mode = "signup" | "signin";
 
@@ -27,6 +29,7 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [activated, setActivated] = useState(false);
+  const [acceptedNotice, setAcceptedNotice] = useState(false);
 
   const activate = useCallback(async () => {
     if (!requestIdPattern.test(requestId) || activationStarted.current) return;
@@ -103,12 +106,17 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
           setMessage("Las contraseñas no coinciden.");
           return;
         }
+        if (!acceptedNotice) {
+          setMessage("Para crear la cuenta debes aceptar el aviso de privacidad.");
+          return;
+        }
 
         const { data, error } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
           options: {
-            data: { full_name: fullName.trim() },
+            // La versión del aviso aceptado viaja con el registro: la base de datos guarda la prueba al crear el usuario.
+            data: { full_name: fullName.trim(), data_consent_version: CONSENT_VERSION },
             emailRedirectTo: `${window.location.origin}/activar?request_id=${encodeURIComponent(requestId)}`,
           },
         });
@@ -271,17 +279,24 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
                 ) : null}
 
                 {mode === "signup" ? (
-                  <p className="text-xs leading-5 text-muted-fg">
-                    Al pulsar «Crear cuenta y activar» aceptas el aviso de privacidad y autorizas a
-                    la Iglesia Pentecostal Unida de Colombia (IPUC) a tratar tus datos personales,
-                    incluidos los sensibles de congregación y pastor, con las finalidades de la
-                    escuela. Podrás leer el aviso completo en Ayuda, dentro de la plataforma.
-                  </p>
+                  <div className="flex items-start gap-3 text-sm leading-6">
+                    <input
+                      id="acepto-datos"
+                      type="checkbox"
+                      checked={acceptedNotice}
+                      onChange={(event) => setAcceptedNotice(event.target.checked)}
+                      className="mt-1 size-5 shrink-0"
+                    />
+                    <div>
+                      <label htmlFor="acepto-datos">{SHORT_CHECKBOX_TEXT}</label>{" "}
+                      <ConsentNoticeDialog label="Leer aviso" />
+                    </div>
+                  </div>
                 ) : null}
 
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || (mode === "signup" && !acceptedNotice)}
                   className="w-full rounded-xl bg-decom-blue px-5 py-3.5 text-sm font-bold text-white transition hover:bg-decom-blue-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {loading
