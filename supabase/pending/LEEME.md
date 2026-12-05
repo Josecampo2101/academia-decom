@@ -25,4 +25,4 @@ Pendiente de producción: 20270101000024_quitar_verificacion_publica.sql (probad
 
 Historial: la 20270101000025 (limpieza de la exigencia del aviso, T35) se aplicó en producción el 2026-12-05 con la orden expresa del responsable, después de desplegar el código, y se movió a `supabase/migrations/`.
 
-Pendiente de producción: 20270101000026_endurecer_permisos.sql (probar en Staging; no requiere cambios de código).
+Historial: la 20270101000026 (endurecer permisos de la API, invitation_requests, accept_invitation y materiales) se aplicó en producción el 2026-12-05 con la orden expresa del responsable y se movió a `supabase/migrations/`.
