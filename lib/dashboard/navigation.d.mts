@@ -6,6 +6,8 @@ export interface DashboardPermissions {
   canManageInvitations: boolean;
   canManageLibrary: boolean;
   canManageAcademicCatalog: boolean;
+  canManageOnboarding: boolean;
+  canViewUsage: boolean;
   canManageTutorAssignments: boolean;
   canOpenAdminModule: boolean;
 }
@@ -14,7 +16,17 @@ export interface AdminNavItem {
   id: string;
   label: string;
   href: string;
-  icon: "Users" | "ClipboardCheck" | "BookOpen" | "Library" | "Mail" | "ArrowLeftRight";
+  icon:
+    | "Users"
+    | "ClipboardCheck"
+    | "BookOpen"
+    | "Library"
+    | "Mail"
+    | "ArrowLeftRight"
+    | "CirclePlay"
+    | "ChartColumn"
+    | "ScrollText"
+    | "Award";
 }
 
 export const ACADEMIC_MODULE_NAMES: string[];
