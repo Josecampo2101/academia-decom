@@ -362,14 +362,6 @@ export default function CertificatesAdminPage() {
                         >
                           Ver PDF<span className="sr-only"> de {c.holder_name}</span>
                         </a>
-                        <a
-                          href={`/verificar/${c.code}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-semibold text-decom-blue-text underline"
-                        >
-                          Verificación pública<span className="sr-only"> de {c.holder_name}</span>
-                        </a>
                         {revoking === c.id ? (
                           <span className="flex flex-wrap items-center gap-2">
                             <label className="sr-only" htmlFor={`motivo-${c.id}`}>

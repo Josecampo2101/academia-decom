@@ -359,7 +359,7 @@ test.describe.serial("Certificados", () => {
     await expect(page.getByText("Vigente").first()).toBeVisible();
   });
 
-  test("la estudiante ve su certificado, descarga el PDF y lo verifica", async ({ page }) => {
+  test("la estudiante ve su certificado y descarga el PDF", async ({ page }) => {
     await loginComo(page, "estudiante2");
     await page.goto("/dashboard/estudiante/reconocimientos");
     const item = page.getByRole("listitem").filter({ hasText: "Curso de pantallas" });
@@ -371,15 +371,11 @@ test.describe.serial("Certificados", () => {
     expect(pdf.status()).toBe(200);
     expect(pdf.headers()["content-type"]).toContain("application/pdf");
 
-    // La verificación es pública: se abre sin sesión.
-    const publico = await page.context().browser()!.newContext();
-    const abierta = await publico.newPage();
-    await abierta.goto(`/verificar/${codigo}`);
-    await expect(abierta.getByRole("heading", { name: "Certificado válido" })).toBeVisible();
-    await expect(abierta.getByText("DECOM · Distrito 34").first()).toBeVisible();
-    // Nombre abreviado: nunca el nombre completo.
-    await expect(abierta.getByText("Pantallas Estudiante Dos")).toHaveCount(0);
-    await publico.close();
+    // Sin sesión no se descarga: el certificado ya no tiene verificación pública.
+    const sinSesion = await page.context().browser()!.newContext();
+    const anonimo = await sinSesion.request.get(`/api/certificados/${codigo}/pdf`);
+    expect(anonimo.status()).toBe(401);
+    await sinSesion.close();
   });
 
   test("el coordinador revoca el certificado y deja de ser válido", async ({ page }) => {
@@ -393,11 +389,6 @@ test.describe.serial("Certificados", () => {
     await page.getByRole("button", { name: "Confirmar revocación" }).click();
     await expect(page.getByText("Certificado revocado.")).toBeVisible();
 
-    const publico = await page.context().browser()!.newContext();
-    const abierta = await publico.newPage();
-    await abierta.goto(`/verificar/${codigo}`);
-    await expect(abierta.getByRole("heading", { name: "Certificado revocado" })).toBeVisible();
-    await publico.close();
     const pdf = await page.request.get(`/api/certificados/${codigo}/pdf`);
     expect(pdf.status()).toBe(404);
   });
