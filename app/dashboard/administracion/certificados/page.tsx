@@ -24,7 +24,18 @@ type Certificate = {
   revoke_reason: string | null;
 };
 
-type Pending = { enrollmentId: string; person: string; course: string };
+type Pending = {
+  enrollmentId: string;
+  person: string;
+  course: string;
+  completedAt: string | null;
+};
+
+// Escapa una celda del CSV y neutraliza fórmulas (=, +, -, @) para que Excel o Sheets no las ejecuten.
+function csvCell(value: string) {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 // Las tablas y funciones de certificados aún no están en los tipos generados: tipado suelto solo aquí.
 type Loose = {
@@ -52,6 +63,9 @@ export default function CertificatesAdminPage() {
   const [access, setAccess] = useState<"checking" | "allowed" | "denied">("checking");
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [pending, setPending] = useState<Pending[]>([]);
+  const [completedAtByEnrollment, setCompletedAtByEnrollment] = useState<Map<string, string>>(
+    new Map(),
+  );
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
@@ -73,10 +87,15 @@ export default function CertificatesAdminPage() {
     // Cursos completados que aún no tienen certificado (la base limita las filas al alcance de quien consulta).
     const { data: done, error: doneError } = await supabase
       .from("course_enrollments")
-      .select("id,user_id,course_id")
+      .select("id,user_id,course_id,completed_at")
       .eq("status", "completed")
       .limit(200);
     if (doneError) throw doneError;
+    setCompletedAtByEnrollment(
+      new Map(
+        (done ?? []).flatMap((e) => (e.completed_at ? [[e.id, e.completed_at] as const] : [])),
+      ),
+    );
     const issued = new Set(list.map((c) => c.enrollment_id));
     const open = (done ?? []).filter((e) => !issued.has(e.id));
     if (open.length === 0) {
@@ -100,6 +119,7 @@ export default function CertificatesAdminPage() {
         enrollmentId: e.id,
         person: personName.get(e.user_id) ?? "Sin nombre",
         course: courseTitle.get(e.course_id) ?? "Curso",
+        completedAt: e.completed_at,
       })),
     );
   }, [supabase]);
@@ -145,6 +165,38 @@ export default function CertificatesAdminPage() {
       active = false;
     };
   }, [load, router, supabase]);
+
+  // Descarga la lista completa: por emitir, vigentes y revocados, con la fecha en que se completó el curso.
+  function downloadCsv() {
+    const header = [
+      "Persona",
+      "Curso",
+      "Estado",
+      "Curso completado",
+      "Certificado emitido",
+      "Código",
+    ];
+    const day = (value: string | null | undefined) => (value ? formatDate(value) : "");
+    const rows = [
+      ...pending.map((p) => [p.person, p.course, "Por emitir", day(p.completedAt), "", ""]),
+      ...certificates.map((c) => [
+        c.holder_name,
+        c.course_title,
+        c.status === "issued" ? "Vigente" : "Revocado",
+        day(completedAtByEnrollment.get(c.enrollment_id)),
+        day(c.issued_at),
+        c.code,
+      ]),
+    ];
+    const text = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const blob = new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `certificados-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function issue(item: Pending) {
     setBusyId(item.enrollmentId);
@@ -226,6 +278,15 @@ export default function CertificatesAdminPage() {
           <p className="mt-6 text-sm text-muted-fg">Cargando...</p>
         ) : (
           <>
+            <button
+              type="button"
+              onClick={downloadCsv}
+              disabled={pending.length + certificates.length === 0}
+              className="mt-6 min-h-11 rounded-xl border border-line px-4 text-sm font-semibold disabled:opacity-60"
+            >
+              Descargar lista (CSV)
+            </button>
+
             <h2 className="mt-8 text-lg font-semibold">Por emitir</h2>
             {pending.length === 0 ? (
               <p className="mt-3 rounded-2xl border border-line bg-surface p-5 text-sm text-muted-fg">
@@ -240,6 +301,11 @@ export default function CertificatesAdminPage() {
                   >
                     <span>
                       <strong>{item.person}</strong> · {item.course}
+                      {item.completedAt ? (
+                        <span className="block text-xs text-muted-fg">
+                          Completado el {formatDate(item.completedAt)}
+                        </span>
+                      ) : null}
                     </span>
                     <button
                       type="button"
@@ -279,8 +345,11 @@ export default function CertificatesAdminPage() {
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-muted-fg">
-                      Código <span className="font-mono">{c.code}</span> · emitido el{" "}
-                      {formatDate(c.issued_at)}
+                      Código <span className="font-mono">{c.code}</span>
+                      {completedAtByEnrollment.get(c.enrollment_id)
+                        ? ` · completado el ${formatDate(completedAtByEnrollment.get(c.enrollment_id)!)}`
+                        : ""}{" "}
+                      · emitido el {formatDate(c.issued_at)}
                       {c.revoke_reason ? ` · motivo: ${c.revoke_reason}` : ""}
                     </p>
                     {c.status === "issued" ? (
