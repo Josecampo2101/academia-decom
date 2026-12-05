@@ -2,6 +2,8 @@
 
 Pendiente ahora mismo: nada.
 
+Historial: la 20270101000022 (aceptación del aviso al crear el usuario) se aplicó en producción el 2026-12-05 con la orden expresa del responsable (registrada como aceptacion_al_crear_usuario) y se movió a `supabase/migrations/`.
+
 Historial: la 20270101000021 (aceptación del aviso de datos, T35) se aplicó en producción el 2026-12-05 con la orden expresa del responsable (registrada como aceptacion_de_datos) y se movió a `supabase/migrations/`. La exigencia sigue APAGADA (`platform_settings.data_consent_required = false`) hasta que la administración nacional la encienda.
 
 Historial: la 20270101000020 (uso de la plataforma) se aplicó en producción el 2026-12-05 con la orden expresa del responsable (registrada como uso_de_la_plataforma) y se movió a `supabase/migrations/`. El registro sigue APAGADO en producción hasta tener el consentimiento (T35) y el aviso de privacidad.

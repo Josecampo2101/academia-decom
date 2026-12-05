@@ -70,3 +70,8 @@ Sin aceptar no se puede continuar. Se guarda: quién aceptó, la fecha y hora, y
 2. Pantalla de aceptación que bloquea el panel hasta aceptar (igual que la inducción en video).
 3. Enlace al aviso completo y a la política en Ayuda.
 4. La administración nacional enciende la exigencia desde Administración → Uso de la plataforma.
+
+
+## Aceptación al crear el usuario (decisión del responsable, 5 dic 2026)
+
+Quien crea su cuenta en la pantalla de activación acepta el aviso de privacidad y la autorización de datos. El formulario lo dice justo encima del botón «Crear cuenta y activar», y la prueba (quién, versión y fecha) se guarda en `data_consents` en el mismo instante en que se crea el usuario (migración 22, disparador `on_auth_user_created_consent`). No hay casilla ni pantalla adicional. Las cuentas ya existentes siguen aceptando desde la pantalla del aviso cuando la exigencia esté encendida. Si cambia el texto se sube `CONSENT_VERSION` y se actualiza la función en una migración nueva (una prueba automática vigila que coincidan).
