@@ -10,6 +10,8 @@ import {
   describePasswordProblems,
 } from "@/lib/auth/password-policy.mjs";
 import BrandLogo from "@/components/ui/BrandLogo";
+import PasswordInput from "@/components/ui/PasswordInput";
+import NoticeDialog, { type NoticeContent } from "@/components/ui/NoticeDialog";
 import ConsentNoticeDialog from "@/components/consent/ConsentNoticeDialog";
 import { CONSENT_VERSION, SHORT_CHECKBOX_TEXT } from "@/lib/consent/notice.mjs";
 
@@ -29,6 +31,7 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<NoticeContent | null>(null);
   const [activated, setActivated] = useState(false);
   const [acceptedNotice, setAcceptedNotice] = useState(false);
 
@@ -100,15 +103,21 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
       if (mode === "signup") {
         const passwordProblem = describePasswordProblems(password);
         if (passwordProblem) {
-          setMessage(passwordProblem);
+          setNotice({ title: "Revisa tu contraseña", text: passwordProblem });
           return;
         }
         if (password !== confirmPassword) {
-          setMessage("Las contraseñas no coinciden.");
+          setNotice({
+            title: "Las contraseñas no coinciden",
+            text: "Escribe la misma contraseña en los dos campos.",
+          });
           return;
         }
         if (!acceptedNotice) {
-          setMessage("Para crear la cuenta debes aceptar el aviso de privacidad.");
+          setNotice({
+            title: "Falta aceptar el aviso de privacidad",
+            text: "Para crear la cuenta marca la casilla donde aceptas el tratamiento de tus datos. Puedes leer el aviso con el botón «Leer aviso».",
+          });
           return;
         }
 
@@ -123,9 +132,10 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
         });
 
         if (error) {
-          setMessage(
-            "No fue posible crear la cuenta. Si ya tienes una cuenta con este correo, cambia a «Iniciar sesión».",
-          );
+          setNotice({
+            title: "No se pudo crear la cuenta",
+            text: "Si ya tienes una cuenta con este correo, cambia a «Iniciar sesión». Si no, revisa los datos e inténtalo de nuevo.",
+          });
           return;
         }
 
@@ -134,9 +144,10 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
           return;
         }
 
-        setMessage(
-          "Te enviamos un correo para confirmar tu dirección. Abre ese mensaje y vuelve a esta página desde el enlace de confirmación para terminar la activación.",
-        );
+        setNotice({
+          title: "Revisa tu correo",
+          text: "Te enviamos un correo para confirmar tu dirección. Abre ese mensaje y vuelve a esta página desde el enlace de confirmación para terminar la activación. Si no lo ves, revisa la carpeta de spam.",
+        });
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim().toLowerCase(),
@@ -144,14 +155,20 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
         });
 
         if (error) {
-          setMessage("No fue posible iniciar sesión. Verifica el correo y la contraseña.");
+          setNotice({
+            title: "No fue posible iniciar sesión",
+            text: "Verifica el correo y la contraseña. Si aún no tienes cuenta, cambia a «Crear cuenta».",
+          });
           return;
         }
 
         await activate();
       }
     } catch {
-      setMessage("Ocurrió un error de conexión. Inténtalo nuevamente.");
+      setNotice({
+        title: "Error de conexión",
+        text: "No pudimos comunicarnos con el servidor. Revisa tu internet e inténtalo nuevamente.",
+      });
     } finally {
       setLoading(false);
     }
@@ -251,9 +268,8 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
 
                 <label className="block text-sm font-semibold">
                   Contraseña
-                  <input
+                  <PasswordInput
                     required
-                    type="password"
                     minLength={mode === "signup" ? PASSWORD_MIN_LENGTH : undefined}
                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
                     value={password}
@@ -268,9 +284,8 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
                 {mode === "signup" ? (
                   <label className="block text-sm font-semibold">
                     Confirmar contraseña
-                    <input
+                    <PasswordInput
                       required
-                      type="password"
                       minLength={PASSWORD_MIN_LENGTH}
                       autoComplete="new-password"
                       value={confirmPassword}
@@ -299,7 +314,7 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
 
                 <button
                   type="submit"
-                  disabled={loading || (mode === "signup" && !acceptedNotice)}
+                  disabled={loading}
                   className="w-full rounded-xl bg-decom-blue px-5 py-3.5 text-sm font-bold text-white transition hover:bg-decom-blue-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {loading
@@ -309,6 +324,8 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
                       : "Ingresar y activar"}
                 </button>
               </form>
+
+              <NoticeDialog notice={notice} onClose={() => setNotice(null)} />
 
               {message ? (
                 <p
