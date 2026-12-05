@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { processPendingNotifications } from "@/lib/invitations/process-notifications";
 import { isValidDateOfBirth, isValidEmail, isValidUuid } from "@/lib/invitations/validation.mjs";
 
 type RequestBody = {
@@ -325,6 +326,15 @@ export async function POST(request: NextRequest) {
       400,
     );
   }
+
+  // Enviar el correo de "solicitud recibida" sin esperar al cron (los fallos quedan en la cola para reintento).
+  after(async () => {
+    try {
+      await processPendingNotifications();
+    } catch (sendError) {
+      console.error("No se pudo enviar de inmediato la notificación:", sendError);
+    }
+  });
 
   return json({
     success: true,
