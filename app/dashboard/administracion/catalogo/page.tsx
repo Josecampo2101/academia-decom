@@ -1201,7 +1201,7 @@ export default function AcademicCatalogPage() {
           </div>
         )}
         <footer className="mt-8 border-t border-line py-5 text-center text-[11px] text-muted-fg">
-          Academia DECOM · Catálogo curricular · Datos persistentes en Supabase
+          Escuela de Comunicadores D34 · Catálogo curricular · Datos persistentes en Supabase
         </footer>
       </div>
     </main>

@@ -17,7 +17,7 @@ La plataforma debe orientar al usuario hacia la siguiente acción formativa sin 
 
 ### Identidad visual
 
-Usar la identidad ya definida para Academia DECOM:
+Usar la identidad ya definida para Escuela de Comunicadores D34:
 - Azul principal: `#087DB5`.
 - Turquesa: `#19A7A0`.
 - Azul profundo: `#102D4D`.

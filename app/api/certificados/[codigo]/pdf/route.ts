@@ -41,7 +41,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ codi
   page.drawRectangle({ x: 24, y: 24, width: 794, height: 547, borderColor: blue, borderWidth: 3 });
   // ESPACIO LOGO: reservado arriba a la izquierda para el logo institucional (≈ 90 × 60 pt).
   // Se deja vacío a propósito; no se dibuja ningún marco para que no se vea un hueco.
-  center("ACADEMIA DECOM · IPUC DISTRITO 34", 510, 14, bold, blue);
+  center("ESCUELA DE COMUNICADORES D34 · IPUC", 510, 14, bold, blue);
   center("Certificado de aprobación", 460, 34, bold);
   center("Se certifica que", 410, 14, regular, gray);
   center(cert.holder, 365, 30, bold, blue);

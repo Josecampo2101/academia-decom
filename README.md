@@ -1,8 +1,8 @@
-# Academia DECOM
+# Escuela de Comunicadores D34
 
 **Formación para comunicar con propósito.**
 
-Academia DECOM es una plataforma de formación institucional para fortalecer las capacidades de comunicación de pastores, líderes, integrantes de DECOM y aspirantes. La primera etapa está enfocada en el Distrito 34, con una arquitectura preparada para incorporar otros distritos posteriormente.
+Escuela de Comunicadores D34 es una plataforma de formación institucional para fortalecer las capacidades de comunicación de pastores, líderes, integrantes de DECOM y aspirantes. La primera etapa está enfocada en el Distrito 34, con una arquitectura preparada para incorporar otros distritos posteriormente.
 
 > Este repositorio refleja el estado del código en `main`. La presencia de una pantalla o una estructura de base de datos no equivale, por sí sola, a una funcionalidad validada de extremo a extremo. Consulta [el estado técnico](docs/estado-tecnico.md) para conocer las verificaciones y pendientes.
 

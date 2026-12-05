@@ -498,7 +498,8 @@ export default function TutorDashboardPage() {
         </section>
 
         <footer className="border-t border-line pt-5 text-xs text-muted-fg">
-          Academia DECOM · Información consultada desde Supabase y limitada a tus cursos asignados.
+          Escuela de Comunicadores D34 · Información consultada desde Supabase y limitada a tus
+          cursos asignados.
         </footer>
       </div>
     </main>

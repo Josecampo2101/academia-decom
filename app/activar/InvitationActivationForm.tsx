@@ -56,7 +56,9 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
       }
 
       setActivated(true);
-      setMessage("Tu cuenta fue activada correctamente. Ya puedes ingresar a Academia DECOM.");
+      setMessage(
+        "Tu cuenta fue activada correctamente. Ya puedes ingresar a la Escuela de Comunicadores D34.",
+      );
       router.replace("/dashboard");
       router.refresh();
     } catch {
@@ -154,7 +156,9 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
     >
       <section className="w-full max-w-xl overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
         <header className="bg-decom-navy px-7 py-8 text-white sm:px-9">
-          <p className="text-xs font-bold tracking-[0.2em] text-decom-teal-light">ACADEMIA DECOM</p>
+          <p className="text-xs font-bold tracking-[0.2em] text-decom-teal-light">
+            ESCUELA DE COMUNICADORES D34
+          </p>
           <h1 className="mt-3 text-2xl font-bold sm:text-3xl">Activación de cuenta</h1>
           <p className="mt-3 text-sm leading-6 text-blue-100">
             Tu solicitud fue aprobada. Crea una contraseña o inicia sesión con el correo que

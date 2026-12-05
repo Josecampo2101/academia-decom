@@ -573,7 +573,7 @@ export default function AcademicPlannerPage() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.2em] text-decom-blue-text">
-              Academia DECOM · Docencia
+              Escuela de Comunicadores D34 · Docencia
             </p>
             <h1 className="mt-2 text-3xl font-bold">Planner académico</h1>
             <p className="mt-2 max-w-3xl text-sm text-muted-fg">
@@ -1156,7 +1156,7 @@ export default function AcademicPlannerPage() {
           </form>
         )}
         <footer className="py-9 text-center text-xs text-muted-fg">
-          Academia DECOM · Planificación pedagógica y recursos de aprendizaje.
+          Escuela de Comunicadores D34 · Planificación pedagógica y recursos de aprendizaje.
         </footer>
       </div>
     </main>

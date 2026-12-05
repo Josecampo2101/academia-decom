@@ -7,7 +7,7 @@
 Iglesia Pentecostal Unida de Colombia (IPUC), institución religiosa con personería jurídica especial (Resolución 1032 del 2 de noviembre de 1995, Ministerio del Interior), NIT 890.102.513-4.
 Dirección: Carrera 45 N°16 Sur 12, Medellín · Conmutador: (574) 444 49 52 · Correo: membresia@ipuc.org.co.
 Estos datos y la Política de Tratamiento de Datos Personales de la IPUC son la base de este aviso; la escuela opera bajo el Distrito 34.
-Plataforma: Escuela de Comunicaciones D34 (Academia DECOM).
+Plataforma: Escuela de Comunicadores D34 (DECOM).
 
 ## 2. Qué datos pedimos
 

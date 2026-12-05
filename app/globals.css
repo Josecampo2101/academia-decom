@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Academia DECOM design tokens.
+ * Escuela de Comunicadores D34 design tokens.
  * Keep the existing semantic names so current pages remain compatible.
  */
 :root {

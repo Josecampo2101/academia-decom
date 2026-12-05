@@ -207,7 +207,7 @@ export default function InvitationApplicationForm({ token }: { token: string }) 
             D
           </div>
           <div>
-            <p className="text-sm font-extrabold tracking-[0.14em]">ACADEMIA DECOM</p>
+            <p className="text-sm font-extrabold tracking-[0.14em]">ESCUELA DE COMUNICADORES D34</p>
             <p className="text-xs text-muted-fg">Solicitud de vinculación</p>
           </div>
         </header>
@@ -408,7 +408,7 @@ export default function InvitationApplicationForm({ token }: { token: string }) 
         </section>
 
         <footer className="py-7 text-center text-xs text-muted-fg">
-          Academia DECOM · Acceso mediante invitación
+          Escuela de Comunicadores D34 · Acceso mediante invitación
         </footer>
       </div>
     </main>
