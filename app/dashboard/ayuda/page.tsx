@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { guidesFor } from "@/lib/help/guides.mjs";
 import ConsentNoticeDialog from "@/components/consent/ConsentNoticeDialog";
+import { TOUR_START_EVENT } from "@/lib/onboarding/tour.mjs";
 
 // Ayuda por rol. Solo texto: muestra las guías que corresponden a los roles de la persona.
 export default function HelpPage() {
@@ -77,6 +78,21 @@ export default function HelpPage() {
             className="rounded-xl bg-decom-blue px-5 py-3 text-sm font-bold text-white hover:bg-decom-blue-hover"
           >
             Ver inducción
+          </button>
+        </section>
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-5">
+          <div>
+            <h2 className="text-lg font-extrabold">Recorrido por la plataforma</h2>
+            <p className="mt-1 text-xs text-muted-fg">
+              Una guía rápida que explica cada opción del menú, paso a paso.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(TOUR_START_EVENT))}
+            className="rounded-xl border border-line px-5 py-3 text-sm font-bold"
+          >
+            Ver el recorrido
           </button>
         </section>
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-5">
