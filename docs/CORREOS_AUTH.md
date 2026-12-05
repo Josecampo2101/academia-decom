@@ -14,7 +14,7 @@ Panel → **Authentication → Emails → SMTP Settings** → activar «Enable c
 | Campo        | Valor                                                              |
 | ------------ | ------------------------------------------------------------------ |
 | Sender email | rsdistrito34@gmail.com                                             |
-| Sender name  | Escuela DECOM                                                      |
+| Sender name  | Escuela de Comunicadores D34                                       |
 | Host         | smtp.gmail.com                                                     |
 | Port         | 465                                                                |
 | Username     | rsdistrito34@gmail.com                                             |
@@ -28,17 +28,17 @@ Panel → **Authentication → Emails → Templates**. Pega el asunto y el cuerp
 
 ### Confirm signup
 
-Asunto: `Confirma tu correo — Academia DECOM`
+Asunto: `Confirma tu correo — Escuela de Comunicadores D34`
 
 ```html
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#102D4D">
   <div style="background:#102D4D;padding:28px;border-radius:16px 16px 0 0;color:white">
-    <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ACADEMIA DECOM</p>
+    <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ESCUELA DE COMUNICADORES D34</p>
     <h1 style="margin:14px 0 0;font-size:24px">Confirma tu correo</h1>
   </div>
   <div style="padding:28px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 16px 16px">
     <p>Hola.</p>
-    <p>Para activar tu cuenta en la Escuela de Comunicaciones D34, confirma que este correo es tuyo.</p>
+    <p>Para activar tu cuenta en la Escuela de Comunicadores D34, confirma que este correo es tuyo.</p>
     <p style="margin:28px 0">
       <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#087DB5;color:white;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:bold">Confirmar mi correo</a>
     </p>
@@ -50,12 +50,12 @@ Asunto: `Confirma tu correo — Academia DECOM`
 
 ### Reset password
 
-Asunto: `Restablece tu contraseña — Academia DECOM`
+Asunto: `Restablece tu contraseña — Escuela de Comunicadores D34`
 
 ```html
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#102D4D">
   <div style="background:#102D4D;padding:28px;border-radius:16px 16px 0 0;color:white">
-    <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ACADEMIA DECOM</p>
+    <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ESCUELA DE COMUNICADORES D34</p>
     <h1 style="margin:14px 0 0;font-size:24px">Restablece tu contraseña</h1>
   </div>
   <div style="padding:28px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 16px 16px">
@@ -72,10 +72,10 @@ Asunto: `Restablece tu contraseña — Academia DECOM`
 
 ### Change email address (solo si se usa el cambio de correo)
 
-Asunto: `Confirma tu nuevo correo — Academia DECOM`. Mismo diseño, con el texto «Confirma que {{ .NewEmail }} es tu nuevo correo» y el botón `{{ .ConfirmationURL }}`.
+Asunto: `Confirma tu nuevo correo — Escuela de Comunicadores D34`. Mismo diseño, con el texto «Confirma que {{ .NewEmail }} es tu nuevo correo» y el botón `{{ .ConfirmationURL }}`.
 
 ## 3. Cómo comprobarlo
 
 1. Guardar SMTP y plantillas.
-2. En la pantalla de inicio de sesión usar «¿Olvidaste tu contraseña?» con un correo real y revisar que llegue en español, con la marca y desde «Escuela DECOM».
+2. En la pantalla de inicio de sesión usar «¿Olvidaste tu contraseña?» con un correo real y revisar que llegue en español, con la marca y desde «Escuela de Comunicadores D34».
 3. Crear una cuenta de prueba desde un enlace de invitación y revisar el correo de confirmar.
