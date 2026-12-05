@@ -2,7 +2,7 @@
 # Vercel Hobby solo permite crons diarios, por eso GitHub Actions llama a la ruta cada 15 minutos.
 # Secretos requeridos en el repositorio (Settings > Secrets and variables > Actions):
 #   CRON_SECRET  mismo valor que CRON_SECRET en Vercel (produccion)
-#   CRON_URL     direccion publica de la app, por ejemplo https://academia-decom.vercel.app
+#   CRON_URL     direccion publica de la app, por ejemplo https://escuela-comunicadores-d34.vercel.app
 name: Cron notificaciones de invitaciones
 
 on:
