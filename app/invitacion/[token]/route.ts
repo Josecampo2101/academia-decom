@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isValidInvitationToken } from "@/lib/invitations/link.mjs";
 
 /**
- * Enlace corto de invitación: /invitacion/<token>.
+ * Enlace corto de invitación: /i/<token> (y el anterior /invitacion/<token>, que sigue funcionando).
  * Solo redirige (307) al formulario existente /solicitud-invitacion?token=...; no valida ni consume el token.
  * Los enlaces antiguos con ?token= siguen funcionando.
  */
