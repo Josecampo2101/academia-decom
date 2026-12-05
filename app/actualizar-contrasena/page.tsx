@@ -10,6 +10,7 @@ import {
   describePasswordProblems,
 } from "@/lib/auth/password-policy.mjs";
 import BrandLogo from "@/components/ui/BrandLogo";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 const inputClassName = "mt-2 w-full rounded-xl border border-line bg-background px-4 py-3";
 const buttonClassName =
@@ -138,9 +139,8 @@ export default function ActualizarContrasenaPage() {
 
               <label className="block text-sm font-semibold">
                 Nueva contraseña
-                <input
+                <PasswordInput
                   required
-                  type="password"
                   minLength={PASSWORD_MIN_LENGTH}
                   maxLength={72}
                   autoComplete="new-password"
@@ -155,9 +155,8 @@ export default function ActualizarContrasenaPage() {
 
               <label className="block text-sm font-semibold">
                 Confirmar contraseña
-                <input
+                <PasswordInput
                   required
-                  type="password"
                   minLength={PASSWORD_MIN_LENGTH}
                   maxLength={72}
                   autoComplete="new-password"

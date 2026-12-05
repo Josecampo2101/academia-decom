@@ -10,6 +10,7 @@ import {
   describePasswordProblems,
 } from "@/lib/auth/password-policy.mjs";
 import BrandLogo from "@/components/ui/BrandLogo";
+import PasswordInput from "@/components/ui/PasswordInput";
 import NoticeDialog, { type NoticeContent } from "@/components/ui/NoticeDialog";
 import ConsentNoticeDialog from "@/components/consent/ConsentNoticeDialog";
 import { CONSENT_VERSION, SHORT_CHECKBOX_TEXT } from "@/lib/consent/notice.mjs";
@@ -267,9 +268,8 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
 
                 <label className="block text-sm font-semibold">
                   Contraseña
-                  <input
+                  <PasswordInput
                     required
-                    type="password"
                     minLength={mode === "signup" ? PASSWORD_MIN_LENGTH : undefined}
                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
                     value={password}
@@ -284,9 +284,8 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
                 {mode === "signup" ? (
                   <label className="block text-sm font-semibold">
                     Confirmar contraseña
-                    <input
+                    <PasswordInput
                       required
-                      type="password"
                       minLength={PASSWORD_MIN_LENGTH}
                       autoComplete="new-password"
                       value={confirmPassword}
