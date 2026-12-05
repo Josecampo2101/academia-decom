@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import {
   PASSWORD_HINT,
   PASSWORD_MIN_LENGTH,
@@ -261,6 +262,8 @@ export default function InvitationActivationForm({ requestId }: { requestId: str
                     placeholder={mode === "signup" ? PASSWORD_HINT : "Tu contraseña"}
                   />
                 </label>
+
+                {mode === "signup" ? <PasswordRequirements password={password} /> : null}
 
                 {mode === "signup" ? (
                   <label className="block text-sm font-semibold">
