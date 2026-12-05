@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
   const token = typeof body.token === "string" ? body.token.trim() : "";
   const captchaToken = typeof body.captchaToken === "string" ? body.captchaToken.trim() : "";
 
-  if (token.length < 32 || token.length > 512) {
+  if (token.length < 16 || token.length > 512) {
     return json({ error: "El enlace de invitación no es válido." }, 400);
   }
 
