@@ -2579,6 +2579,54 @@ export type Database = {
           youtube_url: string
         }[]
       }
+      get_usage_overview: {
+        Args: { p_days?: number }
+        Returns: Json
+      }
+      get_usage_people: {
+        Args: { p_days?: number }
+        Returns: {
+          activities_sent: number
+          assessments_sent: number
+          days_active: number
+          full_name: string
+          last_seen: string | null
+          lessons_completed: number
+          minutes: number
+          person_id: string
+          role_names: string
+          top_page: string | null
+          visits: number
+        }[]
+      }
+      record_page_visit: {
+        Args: { p_path: string; p_seconds: number; p_session: string }
+        Returns: undefined
+      }
+      set_usage_tracking: {
+        Args: { p_enabled: boolean }
+        Returns: boolean
+      }
+      usage_tracking_enabled: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      accept_my_data_consent: {
+        Args: { p_version: string }
+        Returns: undefined
+      }
+      get_data_consent_summary: {
+        Args: { p_version: string }
+        Returns: Json
+      }
+      get_my_data_consent: {
+        Args: { p_version: string }
+        Returns: Json
+      }
+      set_data_consent_required: {
+        Args: { p_required: boolean }
+        Returns: boolean
+      }
       get_tutor_course_roster: {
         Args: Record<PropertyKey, never>
         Returns: {

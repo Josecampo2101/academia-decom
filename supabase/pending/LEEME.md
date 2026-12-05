@@ -1,10 +1,15 @@
 # Migraciones pendientes de producción
 
-Pendiente ahora mismo:
+Pendiente ahora mismo: nada.
 
-- **20270101000017_induccion_en_video.sql** (inducción en video: tablas `onboarding_videos` y `onboarding_video_views` y las funciones `get_my_onboarding` y `complete_my_onboarding_video`). Aplicada solo en **Staging** el 2026-12-04 con prueba de permisos (aislamiento por distrito y audiencia, anónimo bloqueado, estudiante sin lectura directa). **No** está en producción: espera la orden "aplícalo en producción".
+Historial: la 20270101000022 (aceptación del aviso al crear el usuario) se aplicó en producción el 2026-12-05 con la orden expresa del responsable (registrada como aceptacion_al_crear_usuario) y se movió a `supabase/migrations/`.
 
-Historial: la 20270101000016 (el coordinador de distrito revisa como tutor) se aplicó en producción el 2026-12-03 (registrada como 20261204013825) y se movió a `supabase/migrations/`.
+Historial: la 20270101000021 (aceptación del aviso de datos, T35) se aplicó en producción el 2026-12-05 con la orden expresa del responsable (registrada como aceptacion_de_datos) y se movió a `supabase/migrations/`. La exigencia sigue APAGADA (`platform_settings.data_consent_required = false`) hasta que la administración nacional la encienda.
+
+Historial: la 20270101000020 (uso de la plataforma) se aplicó en producción el 2026-12-05 con la orden expresa del responsable (registrada como uso_de_la_plataforma) y se movió a `supabase/migrations/`. El registro sigue APAGADO en producción hasta tener el consentimiento (T35) y el aviso de privacidad.
+
+Historial: las 20270101000017 (inducción en video), 20270101000018 (políticas de lectura del estudiante más rápidas) y 20270101000019 (función `can_view_academic_catalog` más rápida) se aplicaron en producción el 2026-12-04 con la orden expresa del responsable (registradas como induccion_en_video, rls_estudiante_mas_rapida y ver_catalogo_mas_rapido) y se movieron a `supabase/migrations/`.
+Antes: la 20270101000016 (el coordinador de distrito revisa como tutor) se aplicó en producción el 2026-12-03 (registrada como 20261204013825) y se movió a `supabase/migrations/`.
 Antes: las migraciones 20270101000013 (prerrequisitos de cursos), 20270101000014 (claves de examen para tutores)
 y 20270101000015 (nota final ponderada) se aplicaron en producción el 2026-12-03 con la orden expresa del responsable y se movieron a `supabase/migrations/`.
 Antes, la 20270101000012 (quitar traslados de creyentes) y las 11 migraciones 20270101000001–20270101000011 (T18, T44, T45, T46, T07, T29, T31, T32, T34, T08 y T58)

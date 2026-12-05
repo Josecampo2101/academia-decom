@@ -760,7 +760,7 @@ export default function CongregationsPage() {
         </section>
 
         <footer className="mt-8 text-center text-xs text-muted-fg dark:text-muted-fg">
-          Academia DECOM · Formación para comunicar con propósito
+          Escuela de Comunicadores D34 · Formación para comunicar con propósito
         </footer>
       </div>
     </main>

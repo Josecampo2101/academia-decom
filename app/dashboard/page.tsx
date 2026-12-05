@@ -645,7 +645,7 @@ export default function DashboardPage() {
                 <h2 className="mt-2 text-xl font-bold">Áreas de formación</h2>
 
                 <p className={`mt-2 text-sm ${secondaryText}`}>
-                  Organiza y administra las áreas académicas de Academia DECOM.
+                  Organiza y administra las áreas académicas de la Escuela de Comunicadores D34.
                 </p>
               </div>
 
@@ -967,7 +967,9 @@ export default function DashboardPage() {
 
         {/* PIE DE PÁGINA */}
         <footer className={`mt-12 border-t ${borderColor} py-6 text-center`}>
-          <p className={`text-xs ${secondaryText}`}>Academia DECOM · Formación institucional</p>
+          <p className={`text-xs ${secondaryText}`}>
+            Escuela de Comunicadores D34 · Formación institucional
+          </p>
 
           <p className={`mt-1 text-xs ${secondaryText}`}>Formación para comunicar con propósito</p>
         </footer>

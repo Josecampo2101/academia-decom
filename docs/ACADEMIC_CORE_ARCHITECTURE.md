@@ -2,7 +2,7 @@
 
 > Estado: propuesta funcional y de dominio para revisión. No crea tablas, funciones, políticas, migraciones ni componentes ejecutables. No modifica Supabase ni datos de producción.
 
-- Producto: Academia DECOM.
+- Producto: Escuela de Comunicadores D34.
 - Primera puesta en marcha: Distrito 34.
 - Arquitectura objetivo: varios distritos sin duplicar cursos ni mezclar datos académicos.
 - Dependencia documental: auditoría inicial de línea base de Supabase.

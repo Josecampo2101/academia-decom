@@ -95,8 +95,8 @@ export default function IdentityCoursePage() {
             Identidad corporativa DECOM
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-blue-100">
-            Primer curso de la ruta obligatoria de Academia DECOM. Su contenido, actividades y
-            evaluación se publicarán cuando se complete la configuración académica.
+            Primer curso de la ruta obligatoria de la Escuela de Comunicadores D34. Su contenido,
+            actividades y evaluación se publicarán cuando se complete la configuración académica.
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
             <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold">
@@ -210,7 +210,7 @@ export default function IdentityCoursePage() {
         </section>
 
         <footer className="py-8 text-center text-xs text-muted-fg">
-          Academia DECOM · Formación para comunicar con propósito.
+          Escuela de Comunicadores D34 · Formación para comunicar con propósito.
         </footer>
       </div>
     </main>

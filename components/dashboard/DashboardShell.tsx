@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   Clock3,
   CircleHelp,
+  ChartColumn,
   CirclePlay,
   Home,
   Library,
@@ -39,6 +40,8 @@ import {
 } from "@/lib/dashboard/navigation.mjs";
 import { createClient } from "@/lib/supabase/client";
 import { useOnboardingGate } from "@/components/onboarding/useOnboardingGate";
+import { useConsentGate } from "@/components/consent/useConsentGate";
+import { useUsageTracker } from "@/components/usage/useUsageTracker";
 
 type Theme = "light" | "dark" | "system";
 
@@ -65,6 +68,7 @@ const MODULE_HINTS: Record<string, string> = {
 };
 
 const ADMIN_ICONS: Record<string, LucideIcon> = {
+  ChartColumn,
   CirclePlay,
   Users,
   ClipboardCheck,
@@ -97,7 +101,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [roleName, setRoleName] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   // Inducción en video: lleva a la bienvenida a quien tenga videos publicados sin ver (nunca bloquea si falla).
+  useConsentGate(pathname, supabase, router.replace);
   useOnboardingGate(pathname, supabase, router.replace);
+  useUsageTracker(pathname, supabase);
   const asideRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef(false);
@@ -311,7 +317,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </span>
             <span className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
               <span className="block text-xs font-bold tracking-wide">
-                ESCUELA DE COMUNICACIONES
+                ESCUELA DE COMUNICADORES
               </span>
               <span className="block text-xs text-muted-fg">Distrito 34 · IPUC</span>
             </span>
@@ -457,7 +463,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
             <div className="min-w-0">
-              <p className="hidden text-xs font-medium text-muted-fg sm:block">ACADEMIA DECOM</p>
+              <p className="hidden text-xs font-medium text-muted-fg sm:block">
+                ESCUELA DE COMUNICADORES D34
+              </p>
               <p className="truncate text-base font-bold sm:mt-0.5 sm:text-lg">
                 {pageTitleFor(pathname)}
               </p>

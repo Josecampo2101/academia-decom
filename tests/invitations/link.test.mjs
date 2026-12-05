@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  invitationTokenFromBytes,
   buildInvitationLink,
   buildInvitationMessage,
   buildWhatsappShareUrl,
@@ -37,7 +38,7 @@ test("isValidInvitationToken acepta hex/base64url y rechaza basura", () => {
 test("buildInvitationLink genera el enlace corto y nunca un enlace roto", () => {
   assert.equal(
     buildInvitationLink(TOKEN, "https://academia-decom.vercel.app/"),
-    `https://academia-decom.vercel.app/invitacion/${TOKEN}`,
+    `https://academia-decom.vercel.app/i/${TOKEN}`,
   );
   assert.throws(() => buildInvitationLink(TOKEN, "esto no es una url"));
   assert.throws(() => buildInvitationLink("corto", "https://academia-decom.vercel.app"));
@@ -59,7 +60,7 @@ test("isTemporaryDeploymentUrl detecta vistas previas de Vercel y deja pasar dom
 });
 
 test("el mensaje incluye el enlace y el WhatsApp lo codifica correctamente", () => {
-  const link = `https://academia-decom.vercel.app/invitacion/${TOKEN}`;
+  const link = `https://academia-decom.vercel.app/i/${TOKEN}`;
   const message = buildInvitationMessage(link, "Distrito 34");
   assert.match(message, /Distrito 34/);
   assert.ok(message.includes(link));
@@ -69,7 +70,7 @@ test("el mensaje incluye el enlace y el WhatsApp lo codifica correctamente", () 
 });
 
 test("el mensaje de enlace reutilizable no dice 'personal' ni 'uso único'", () => {
-  const link = `https://academia-decom.vercel.app/invitacion/${TOKEN}`;
+  const link = `https://academia-decom.vercel.app/i/${TOKEN}`;
   const reusable = buildInvitationMessage(link, "Distrito 34", { reusable: true });
   assert.ok(reusable.includes(link));
   assert.doesNotMatch(reusable, /personal|uso único/);
@@ -77,4 +78,16 @@ test("el mensaje de enlace reutilizable no dice 'personal' ni 'uso único'", () 
   const single = buildInvitationMessage(link, "Distrito 34");
   assert.match(single, /uso único/);
   assert.match(single, /personal/);
+});
+
+test("token nuevo: 16 bytes dan 22 caracteres válidos, sin relleno ni símbolos de URL", () => {
+  const token = invitationTokenFromBytes(new Uint8Array(16).fill(255));
+  assert.equal(token.length, 22);
+  assert.match(token, /^[A-Za-z0-9_-]+$/);
+  assert.equal(isValidInvitationToken(token), true);
+  assert.notEqual(token, invitationTokenFromBytes(new Uint8Array(16)));
+  assert.equal(
+    buildInvitationLink(token, "https://x.vercel.app"),
+    `https://x.vercel.app/i/${token}`,
+  );
 });

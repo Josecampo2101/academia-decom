@@ -10,7 +10,7 @@ type PublicFooterProps = {
 export function PublicFooter({ className = "" }: PublicFooterProps) {
   return (
     <footer className={`mt-8 text-center text-xs text-muted-fg ${className}`}>
-      <p>Escuela de Comunicaciones D34 · Distrito 34 · IPUC</p>
+      <p>Escuela de Comunicadores D34 · Distrito 34 · IPUC</p>
       <p className="mt-1">
         <a
           href="https://ipuc.org.co/"

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Respaldo LOCAL de la base de producción (Academia DECOM).
+Respaldo LOCAL de la base de producción (Escuela de Comunicadores D34).
 
 Qué hace
 --------

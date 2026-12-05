@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CourseGradeCard } from "@/components/academic/CourseGradeCard";
 import { parseCourseGrade, type CourseGrade } from "@/lib/academic/course-grade.mjs";
+import { catalogKey, readCatalogCache, writeCatalogCache } from "@/lib/dashboard/catalog-cache.mjs";
 
 type Enrollment = { id: string; course_id: string; status: string };
 type Course = { id: string; title: string; description: string | null };
@@ -146,42 +147,73 @@ export default function FormationPage() {
         setSelectedEnrollmentId(rows[0]?.id ?? "");
         const courseIds = [...new Set(rows.map((item) => item.course_id))];
         if (!courseIds.length) return;
-        const { data: courseRows, error: courseError } = await supabase
-          .from("courses")
-          .select("id,title,description")
-          .in("id", courseIds)
-          .eq("status", "published");
-        if (courseError) throw courseError;
-        const { data: moduleRows, error: moduleError } = await supabase
-          .from("course_modules")
-          .select("id,course_id,title,description,sort_order")
-          .in("course_id", courseIds)
-          .eq("status", "published")
-          .order("sort_order");
-        if (moduleError) throw moduleError;
-        const moduleData = (moduleRows ?? []) as Module[];
-        const moduleIds = moduleData.map((item) => item.id);
-        const { data: lessonRows, error: lessonError } = moduleIds.length
-          ? await supabase
-              .from("lessons")
-              .select("id,module_id,title,summary,objectives,content,estimated_minutes,sort_order")
-              .in("module_id", moduleIds)
-              .eq("status", "published")
-              .order("sort_order")
-          : { data: [], error: null };
-        if (lessonError) throw lessonError;
-        const { data: progressRows, error: progressError } = await supabase
-          .from("lesson_progress")
-          .select("id,enrollment_id,lesson_id,status")
-          .in(
-            "enrollment_id",
-            rows.map((item) => item.id),
-          );
+        // El progreso es del estudiante y cambia seguido: SIEMPRE se lee fresco, y en paralelo con el catálogo.
+        // (Promise.resolve la dispara ya: la consulta de Supabase es "perezosa" y no sale hasta que alguien la espera.)
+        const progressRequest = Promise.resolve(
+          supabase
+            .from("lesson_progress")
+            .select("id,enrollment_id,lesson_id,status")
+            .in(
+              "enrollment_id",
+              rows.map((item) => item.id),
+            ),
+        );
+
+        // El catálogo (cursos, módulos, lecciones) casi no cambia: se reutiliza hasta 5 minutos en esta sesión
+        // del navegador. Si no hay copia válida, se consulta la base como siempre.
+        type Catalog = { courses: Course[]; modules: Module[]; lessons: Lesson[] };
+        const cacheKey = catalogKey(user.id, courseIds);
+        const cached = readCatalogCache(window.sessionStorage, cacheKey) as Catalog | null;
+        const cacheOk =
+          !!cached &&
+          Array.isArray(cached.courses) &&
+          Array.isArray(cached.modules) &&
+          Array.isArray(cached.lessons);
+
+        let catalog: Catalog;
+        if (cacheOk && cached) {
+          catalog = cached;
+        } else {
+          const { data: courseRows, error: courseError } = await supabase
+            .from("courses")
+            .select("id,title,description")
+            .in("id", courseIds)
+            .eq("status", "published");
+          if (courseError) throw courseError;
+          const { data: moduleRows, error: moduleError } = await supabase
+            .from("course_modules")
+            .select("id,course_id,title,description,sort_order")
+            .in("course_id", courseIds)
+            .eq("status", "published")
+            .order("sort_order");
+          if (moduleError) throw moduleError;
+          const moduleData = (moduleRows ?? []) as Module[];
+          const moduleIds = moduleData.map((item) => item.id);
+          const { data: lessonRows, error: lessonError } = moduleIds.length
+            ? await supabase
+                .from("lessons")
+                .select(
+                  "id,module_id,title,summary,objectives,content,estimated_minutes,sort_order",
+                )
+                .in("module_id", moduleIds)
+                .eq("status", "published")
+                .order("sort_order")
+            : { data: [], error: null };
+          if (lessonError) throw lessonError;
+          catalog = {
+            courses: (courseRows ?? []) as Course[],
+            modules: moduleData,
+            lessons: (lessonRows ?? []) as Lesson[],
+          };
+          writeCatalogCache(window.sessionStorage, cacheKey, catalog);
+        }
+
+        const { data: progressRows, error: progressError } = await progressRequest;
         if (progressError) throw progressError;
         if (!active) return;
-        setCourses((courseRows ?? []) as Course[]);
-        setModules(moduleData);
-        setLessons((lessonRows ?? []) as Lesson[]);
+        setCourses(catalog.courses);
+        setModules(catalog.modules);
+        setLessons(catalog.lessons);
         setProgress((progressRows ?? []) as Progress[]);
       } catch (e) {
         if (active) setError(friendlyError(e, "No fue posible cargar tu formación."));
@@ -310,7 +342,7 @@ export default function FormationPage() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.2em] text-decom-blue-text">
-              Academia DECOM · Formación
+              Escuela de Comunicadores D34 · Formación
             </p>
             <h1 className="mt-2 text-3xl font-bold">Mi aprendizaje</h1>
             <p className="mt-2 text-sm text-muted-fg">

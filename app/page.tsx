@@ -184,7 +184,7 @@ export default function Home() {
             </div>
             <div
               className="flex w-full flex-col items-center justify-center text-center"
-              aria-label="Escuela de Comunicaciones, Distrito 34, IPUC"
+              aria-label="Escuela de Comunicadores, Distrito 34, IPUC"
             >
               <p
                 className={`text-lg font-bold leading-tight tracking-[-0.025em] ${isDark ? "text-white" : "text-foreground"}`}

@@ -4,7 +4,7 @@
 
 ## 1. Objetivo y alcance
 
-Construir el núcleo académico de Academia DECOM para que la formación sea autogestionada, obligatoria y secuencial, con trazabilidad verificable del aprendizaje. El primer despliegue académico corresponde al Distrito 34, pero el modelo debe permitir incorporar otros distritos sin rediseñar las tablas.
+Construir el núcleo académico de la Escuela de Comunicadores D34 para que la formación sea autogestionada, obligatoria y secuencial, con trazabilidad verificable del aprendizaje. El primer despliegue académico corresponde al Distrito 34, pero el modelo debe permitir incorporar otros distritos sin rediseñar las tablas.
 
 El estudiante debe completar las lecciones, entregar todas las actividades prácticas obligatorias y obtener su aprobación, y finalmente aprobar el examen configurado antes de desbloquear el siguiente curso.
 
