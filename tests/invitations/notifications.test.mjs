@@ -20,3 +20,9 @@ test("decision notifications must match the final request state", () => {
 test("unknown notification types are rejected", () => {
   assert.equal(isNotificationStateCompatible("unknown", "pending"), false);
 });
+
+test("el aviso interno a coordinadores es válido en cualquier estado de la solicitud", () => {
+  assert.equal(isNotificationStateCompatible("request_admin_alert", "pending"), true);
+  assert.equal(isNotificationStateCompatible("request_admin_alert", "approved"), true);
+  assert.equal(isNotificationStateCompatible("request_admin_alert", "rejected"), true);
+});
