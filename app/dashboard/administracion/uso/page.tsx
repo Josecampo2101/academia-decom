@@ -62,7 +62,6 @@ export default function UsagePage() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [consent, setConsent] = useState<{
-    required: boolean;
     accepted: number;
     people: number;
   } | null>(null);
@@ -151,7 +150,7 @@ export default function UsagePage() {
     const { data, error } = await supabase.rpc("get_data_consent_summary", {
       p_version: CONSENT_VERSION,
     });
-    if (!error && data) setConsent(data as { required: boolean; accepted: number; people: number });
+    if (!error && data) setConsent(data as { accepted: number; people: number });
   }, [supabase]);
 
   useEffect(() => {
