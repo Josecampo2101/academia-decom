@@ -8,6 +8,7 @@ import {
   verifyCertificate,
 } from "@/lib/certificates/verify";
 import { CERTIFICATE_ISSUER } from "@/lib/certificates/issuer";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 // Página pública: no se indexa y siempre consulta el estado actual (un certificado puede revocarse).
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ async function CertificateResult({ params }: { params: Promise<{ codigo: string 
       className="flex min-h-screen items-center justify-center bg-background px-6 py-12 text-foreground"
     >
       <section className="w-full max-w-md rounded-3xl border border-line bg-surface p-8 text-center shadow-sm">
+        <BrandLogo variant="compacto" className="mx-auto mb-4 w-24" />
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-decom-teal-text">
           Escuela de Comunicadores D34 · Distrito 34
         </p>

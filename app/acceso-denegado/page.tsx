@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 export default function AccesoDenegado() {
   const router = useRouter();
@@ -28,6 +29,7 @@ export default function AccesoDenegado() {
           !
         </div>
 
+        <BrandLogo variant="compacto" className="mx-auto mb-4 w-24" />
         <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-decom-blue-text">
           Escuela de Comunicadores D34
         </p>

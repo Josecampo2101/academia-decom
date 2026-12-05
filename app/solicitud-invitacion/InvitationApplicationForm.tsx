@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 type InvitationType = "guest" | "decom_member";
 type Option = { id: string; name: string };
@@ -203,9 +204,7 @@ export default function InvitationApplicationForm({ token }: { token: string }) 
 
       <div className="mx-auto max-w-3xl">
         <header className="mb-8 flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-decom-blue text-xl font-bold text-white">
-            D
-          </div>
+          <BrandLogo variant="compacto" className="w-16 shrink-0" priority />
           <div>
             <p className="text-sm font-extrabold tracking-[0.14em]">ESCUELA DE COMUNICADORES D34</p>
             <p className="text-xs text-muted-fg">Solicitud de vinculación</p>

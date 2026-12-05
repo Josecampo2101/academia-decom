@@ -6,10 +6,11 @@ import {
   normalizeCertificateCode,
   verifyCertificate,
 } from "@/lib/certificates/verify";
+import { IPUC_LOGO_PNG_BASE64 } from "@/lib/brand/ipuc-logo-pdf";
 
 // PDF público del certificado: solo contiene lo mismo que la página de verificación (nombre abreviado).
 // Un certificado revocado no se descarga. Diseño PROVISIONAL hasta decidir T30.
-// Espacios reservados (T30): dos firmas a la derecha del QR y una zona de logo arriba.
+// Espacio reservado (T30): dos firmas a la derecha del QR. El logo de la IPUC ya está arriba a la izquierda.
 // Cuando haya diseño y firmas finales, basta con reemplazar los bloques marcados «ESPACIO».
 
 export async function GET(request: Request, { params }: { params: Promise<{ codigo: string }> }) {
@@ -39,8 +40,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ codi
   };
 
   page.drawRectangle({ x: 24, y: 24, width: 794, height: 547, borderColor: blue, borderWidth: 3 });
-  // ESPACIO LOGO: reservado arriba a la izquierda para el logo institucional (≈ 90 × 60 pt).
-  // Se deja vacío a propósito; no se dibuja ningún marco para que no se vea un hueco.
+  // Logo de la IPUC arriba a la izquierda (≈ 90 × 62 pt).
+  const logo = await pdf.embedPng(Buffer.from(IPUC_LOGO_PNG_BASE64, "base64"));
+  page.drawImage(logo, { x: 48, y: 595 - 48 - 62, width: 90, height: 62 });
   center("ESCUELA DE COMUNICADORES D34 · IPUC", 510, 14, bold, blue);
   center("Certificado de aprobación", 460, 34, bold);
   center("Se certifica que", 410, 14, regular, gray);
