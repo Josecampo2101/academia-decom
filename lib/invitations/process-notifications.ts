@@ -106,7 +106,10 @@ function buildEmail(notification: ClaimedNotification, request: RequestRecord, a
  * La usan el cron (respaldo/reintentos) y los puntos donde nace una notificacion
  * (solicitud recibida, aprobada, rechazada) para que el correo salga en segundos.
  */
-export async function processPendingNotifications(): Promise<{ status: number; body: Record<string, unknown> }> {
+export async function processPendingNotifications(): Promise<{
+  status: number;
+  body: Record<string, unknown>;
+}> {
   const mailConfig = resolveMailConfig(process.env);
   const appUrl = process.env.APP_URL;
 
@@ -130,7 +133,10 @@ export async function processPendingNotifications(): Promise<{ status: number; b
   });
 
   if (error) {
-    return { status: 503, body: { error: "No fue posible reclamar las notificaciones pendientes." } };
+    return {
+      status: 503,
+      body: { error: "No fue posible reclamar las notificaciones pendientes." },
+    };
   }
 
   const claimed = (data ?? []) as ClaimedNotification[];

@@ -8,10 +8,16 @@ export async function POST() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) {
-    return NextResponse.json({ error: "No autorizado." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      { error: "No autorizado." },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
   }
 
   const result = await processPendingNotifications();
   const body = result.status === 200 ? { ok: true } : { ok: false };
-  return NextResponse.json(body, { status: result.status, headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(body, {
+    status: result.status,
+    headers: { "Cache-Control": "no-store" },
+  });
 }
