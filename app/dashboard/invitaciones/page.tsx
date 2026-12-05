@@ -10,6 +10,7 @@ import {
   buildInvitationLink,
   buildInvitationMessage,
   buildWhatsappShareUrl,
+  invitationTokenFromBytes,
   isTemporaryDeploymentUrl,
   normalizeSiteUrl,
 } from "@/lib/invitations/link.mjs";
@@ -41,9 +42,9 @@ type InvitationRequest = {
   requested_role_name: string | null;
 };
 
+// 16 bytes (128 bits): imposible de adivinar y deja el enlace corto (22 caracteres).
 function randomToken() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return invitationTokenFromBytes(crypto.getRandomValues(new Uint8Array(16)));
 }
 
 async function sha256(value: string) {
