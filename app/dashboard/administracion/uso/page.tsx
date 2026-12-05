@@ -161,7 +161,7 @@ export default function UsagePage() {
 
   async function handleConsentToggle(required: boolean) {
     const question = required
-      ? "Al encender, TODAS las personas deberán aceptar el aviso de datos la próxima vez que entren, y no podrán usar el panel hasta aceptar.\n\n¿El texto ya fue revisado por la parte jurídica de la IPUC?"
+      ? "Al encender, TODAS las personas deberán aceptar el aviso de datos la próxima vez que entren, y no podrán usar el panel hasta aceptar.\n\n¿Encender la exigencia?"
       : "Al apagar, nadie quedará bloqueado por el aviso. Las aceptaciones ya guardadas se conservan.\n\n¿Apagar la exigencia?";
     if (!window.confirm(question)) return;
     setBusy(true);
@@ -307,7 +307,7 @@ export default function UsagePage() {
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-fg">
               Han aceptado la versión actual {consent.accepted} de {consent.people} personas. Si se
               exige, quien no haya aceptado verá el aviso al entrar y no podrá usar el panel hasta
-              aceptar. Enciéndelo cuando la parte jurídica de la IPUC haya revisado el texto.
+              aceptar.
             </p>
             <button
               type="button"

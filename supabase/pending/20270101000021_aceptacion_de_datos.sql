@@ -3,7 +3,7 @@
 -- - Se guarda UNA fila por persona y versión del texto: quién aceptó, cuál versión y cuándo. Es la prueba de la autorización.
 -- - La tabla no tiene permisos ni políticas: solo se toca desde las funciones de abajo.
 -- - INTERRUPTOR: la exigencia nace APAGADA (platform_settings.data_consent_required = false). Mientras esté apagada
---   nadie queda bloqueado. Solo la administración nacional la enciende, cuando el texto esté revisado por la parte jurídica.
+--   nadie queda bloqueado. Solo la administración nacional la enciende.
 -- - Si cambia el texto se sube la versión en la aplicación y todas las personas vuelven a aceptar.
 
 insert into public.platform_settings (key, value_bool) values ('data_consent_required', false)
