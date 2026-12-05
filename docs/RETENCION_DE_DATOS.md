@@ -28,6 +28,10 @@ La primera cuenta de producción se creó el 4 de noviembre de 2026, así que **
 3. ¿Hasta cuándo se conserva `data_consents` como prueba de la autorización?
 4. ¿La cuenta se cuenta desde su creación (lo que dice el aviso) aunque la persona siga activa? Hoy sí; si cambia, hay que cambiar el texto y subir `CONSENT_VERSION`.
 
+## Aviso técnico sobre certificados
+
+La tabla `certificates` tiene un disparador (`private.certificates_guard`, migración 7) que **impide borrar o modificar** un certificado emitido, y existe una página pública de verificación (`/verificar/<código>`). Cuando se construya la función de retención, debe ajustar o saltarse ese disparador de forma controlada para anonimizar `holder_name`, y decidir si la verificación pública sigue mostrando un certificado anonimizado o lo da por no encontrado.
+
 ## Procedimiento propuesto (a construir con esas respuestas)
 
 1. Función SQL de **solo lectura** que liste las cuentas que cumplen 2 años en los próximos 60 días (para avisar a la administración y a la persona).
