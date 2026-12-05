@@ -5,7 +5,8 @@ import { MAIL_CONFIG_ERROR, resolveMailConfig, sendMail } from "@/lib/invitation
 type ClaimedNotification = {
   notification_id: string;
   invitation_request_id: string;
-  notification_type: "request_received" | "request_approved" | "request_rejected";
+  notification_type:
+    "request_received" | "request_approved" | "request_rejected" | "request_admin_alert";
   recipient_email: string;
   attempt_number: number;
 };
@@ -29,6 +30,138 @@ function escapeHtml(value: string) {
     };
     return entities[character];
   });
+}
+
+type AdminClient = ReturnType<typeof createAdminClient>;
+type MailConfig = NonNullable<ReturnType<typeof resolveMailConfig>>;
+
+const MAX_ALERT_RECIPIENTS = 25;
+
+/**
+ * Aviso interno: una solicitud nueva llegó. Va a los coordinadores del distrito de la invitación y a los
+ * administradores nacionales. Solo lleva nombre, congregación y rol pedido; el resto se ve en el panel.
+ * Devuelve un identificador para la cola (el del primer envío, o «sin-destinatarios»).
+ */
+async function sendAdminAlert(
+  supabase: AdminClient,
+  mailConfig: MailConfig,
+  record: RequestRecord,
+  appUrl: string,
+  notificationId: string,
+) {
+  const { data: details } = await supabase
+    .from("invitation_requests")
+    .select("invitation_id, requested_congregation_id, requested_role_id")
+    .eq("id", record.id)
+    .maybeSingle();
+  if (!details) throw new Error("No se encontró la solicitud para el aviso interno.");
+
+  const [{ data: invitation }, { data: congregation }, { data: requestedRole }, { data: roles }] =
+    await Promise.all([
+      supabase
+        .from("invitations")
+        .select("district_id")
+        .eq("id", details.invitation_id)
+        .maybeSingle(),
+      details.requested_congregation_id
+        ? supabase
+            .from("congregations")
+            .select("name")
+            .eq("id", details.requested_congregation_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      details.requested_role_id
+        ? supabase.from("roles").select("name").eq("id", details.requested_role_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      supabase
+        .from("roles")
+        .select("id, role_key")
+        .in("role_key", ["district_coordinator", "national_admin"]),
+    ]);
+
+  const districtId = invitation?.district_id ?? null;
+  const roleKeyById = new Map((roles ?? []).map((role) => [role.id, role.role_key]));
+  const { data: assignments } = roleKeyById.size
+    ? await supabase
+        .from("user_role_assignments")
+        .select("user_id, role_id, district_id")
+        .in("role_id", [...roleKeyById.keys()])
+    : { data: [] };
+
+  const recipientIds = new Set<string>();
+  for (const assignment of assignments ?? []) {
+    const key = roleKeyById.get(assignment.role_id);
+    const national = key === "national_admin" && !assignment.district_id;
+    const district =
+      key === "district_coordinator" &&
+      districtId !== null &&
+      assignment.district_id === districtId;
+    if (national || district) recipientIds.add(assignment.user_id);
+  }
+
+  const emails: string[] = [];
+  for (const userId of [...recipientIds].slice(0, MAX_ALERT_RECIPIENTS)) {
+    const { data: userData } = await supabase.auth.admin.getUserById(userId);
+    const address = userData.user?.email?.trim().toLowerCase();
+    if (address) emails.push(address);
+  }
+  if (emails.length === 0) return "sin-destinatarios";
+
+  const email = buildAdminAlertEmail(
+    record,
+    congregation?.name ?? "No indicada",
+    requestedRole?.name ?? "Integrante",
+    appUrl,
+  );
+
+  let firstId: string | null = null;
+  let failures = 0;
+  for (const to of emails) {
+    try {
+      const id = await sendMail(mailConfig, {
+        to,
+        subject: email.subject,
+        html: email.html,
+        idempotencyKey: `academia-decom/invitation-notification/${notificationId}/${to}`,
+      });
+      firstId = firstId ?? id;
+    } catch {
+      failures += 1;
+    }
+  }
+  // Si nadie recibió el aviso se reintenta; si al menos uno lo recibió, la cola lo da por enviado.
+  if (firstId === null) {
+    throw new Error(`No se pudo enviar el aviso interno a ${failures} destinatario(s).`);
+  }
+  return firstId;
+}
+
+function buildAdminAlertEmail(
+  request: RequestRecord,
+  congregationName: string,
+  roleName: string,
+  appUrl: string,
+) {
+  const name = escapeHtml(request.full_name || "Una persona");
+  const link = escapeHtml(new URL("/dashboard/invitaciones", appUrl).toString());
+  return {
+    subject: `Nueva solicitud de ingreso: ${request.full_name || "persona nueva"}`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#102D4D">
+      <div style="background:#102D4D;padding:24px;border-radius:16px 16px 0 0;color:white">
+        <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ESCUELA DE COMUNICADORES D34</p>
+        <h1 style="margin:12px 0 0;font-size:22px">Nueva solicitud de ingreso</h1>
+      </div>
+      <div style="padding:24px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 16px 16px">
+        <p><strong>${name}</strong> pidió unirse a la escuela.</p>
+        <p style="margin:0">Congregación: <strong>${escapeHtml(congregationName)}</strong></p>
+        <p style="margin:4px 0 0">Rol solicitado: <strong>${escapeHtml(roleName)}</strong></p>
+        <p style="margin:24px 0">
+          <a href="${link}" style="display:inline-block;background:#087DB5;color:white;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:bold">Revisar solicitud</a>
+        </p>
+        <p style="font-size:12px;color:#64748b;word-break:break-all">Si el botón no funciona, copia este enlace: ${link}</p>
+      </div>
+    </div>`,
+  };
 }
 
 function buildEmail(notification: ClaimedNotification, request: RequestRecord, appUrl: string) {
@@ -159,17 +292,28 @@ export async function processPendingNotifications(): Promise<{
         throw new Error("El estado de la solicitud no coincide con la notificación.");
       }
 
-      if (record.email.toLowerCase() !== notification.recipient_email.toLowerCase()) {
-        throw new Error("El destinatario no coincide con el correo de la solicitud.");
-      }
+      let providerMessageId: string;
+      if (notification.notification_type === "request_admin_alert") {
+        providerMessageId = await sendAdminAlert(
+          supabase,
+          mailConfig,
+          record,
+          parsedAppUrl.toString(),
+          notification.notification_id,
+        );
+      } else {
+        if (record.email.toLowerCase() !== notification.recipient_email.toLowerCase()) {
+          throw new Error("El destinatario no coincide con el correo de la solicitud.");
+        }
 
-      const email = buildEmail(notification, record, parsedAppUrl.toString());
-      const providerMessageId = await sendMail(mailConfig, {
-        to: notification.recipient_email,
-        subject: email.subject,
-        html: email.html,
-        idempotencyKey: `academia-decom/invitation-notification/${notification.notification_id}`,
-      });
+        const email = buildEmail(notification, record, parsedAppUrl.toString());
+        providerMessageId = await sendMail(mailConfig, {
+          to: notification.recipient_email,
+          subject: email.subject,
+          html: email.html,
+          idempotencyKey: `academia-decom/invitation-notification/${notification.notification_id}`,
+        });
+      }
 
       const { error: updateError } = await supabase
         .from("invitation_notifications")
