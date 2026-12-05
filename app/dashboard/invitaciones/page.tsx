@@ -316,10 +316,13 @@ export default function InvitationsPage() {
       });
       if (error) throw error;
 
+      // Envío inmediato del correo; si falla, queda en la cola y el cron lo reintenta.
+      fetch("/api/invitations/flush", { method: "POST" }).catch(() => undefined);
+
       setRequestMessage(
         decision === "approved"
-          ? "Solicitud aprobada. Se registró el correo de activación en la cola de notificaciones."
-          : "Solicitud rechazada. Se registró el correo de notificación.",
+          ? "Solicitud aprobada. El correo de activación se está enviando."
+          : "Solicitud rechazada. El correo de notificación se está enviando.",
       );
       setDecisionNotes((current) => {
         const next = { ...current };
