@@ -61,12 +61,15 @@ function escapeHtml(value: string) {
 function buildEmail(notification: ClaimedNotification, request: RequestRecord, appUrl: string) {
   const name = escapeHtml(request.full_name || "integrante");
   const brand = "Escuela de Comunicadores D34";
+  // Logo blanco alojado en la propia plataforma (algunos programas de correo piden permiso para mostrar imágenes).
+  const logoHtml = `<img src="${escapeHtml(appUrl)}/brand/ipuc-blanco-compacto.png" alt="IPUC" width="88" style="display:block;height:auto;margin:0 0 16px">`;
 
   if (notification.notification_type === "request_received") {
     return {
       subject: "Recibimos tu solicitud — Escuela de Comunicadores D34",
       html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#102D4D">
         <div style="background:#102D4D;padding:28px;border-radius:16px 16px 0 0;color:white">
+          ${logoHtml}
           <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ESCUELA DE COMUNICADORES D34</p>
           <h1 style="margin:14px 0 0;font-size:24px">Solicitud recibida</h1>
         </div>
@@ -89,6 +92,7 @@ function buildEmail(notification: ClaimedNotification, request: RequestRecord, a
       subject: "Tu solicitud fue aprobada — Escuela de Comunicadores D34",
       html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#102D4D">
         <div style="background:#102D4D;padding:28px;border-radius:16px 16px 0 0;color:white">
+          ${logoHtml}
           <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ESCUELA DE COMUNICADORES D34</p>
           <h1 style="margin:14px 0 0;font-size:24px">¡Tu solicitud fue aprobada!</h1>
         </div>
@@ -110,6 +114,7 @@ function buildEmail(notification: ClaimedNotification, request: RequestRecord, a
     subject: "Actualización de tu solicitud — Escuela de Comunicadores D34",
     html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#102D4D">
       <div style="background:#102D4D;padding:28px;border-radius:16px 16px 0 0;color:white">
+        ${logoHtml}
         <p style="margin:0;color:#55D1C4;font-size:12px;letter-spacing:2px;font-weight:bold">ESCUELA DE COMUNICADORES D34</p>
         <h1 style="margin:14px 0 0;font-size:24px">Actualización de solicitud</h1>
       </div>

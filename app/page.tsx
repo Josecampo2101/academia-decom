@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LoaderCircle, Monitor, Moon, Sun } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 type Theme = "light" | "dark" | "system";
 
@@ -176,12 +177,7 @@ export default function Home() {
           className={`relative z-10 -mt-0 w-full max-w-[440px] rounded-3xl border border-slate-200/70 px-6 pb-7 pt-8 shadow-[0_24px_70px_rgba(15,23,42,0.16)] sm:px-9 sm:pb-9 ${isDark ? "border border-white/10 bg-[#1f2937] text-white" : "bg-surface text-[#252525]"}`}
         >
           <div className="mb-8 flex flex-col items-center text-center">
-            <div
-              className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0B3970] text-base font-black tracking-wide text-white shadow-lg shadow-[#0B3970]/20"
-              aria-hidden="true"
-            >
-              D34
-            </div>
+            <BrandLogo variant="completo" className="mb-4 w-36" priority />
             <div
               className="flex w-full flex-col items-center justify-center text-center"
               aria-label="Escuela de Comunicadores, Distrito 34, IPUC"
@@ -194,7 +190,7 @@ export default function Home() {
               <p
                 className={`text-2xl font-extrabold leading-tight tracking-[-0.035em] ${isDark ? "text-white" : "text-foreground"}`}
               >
-                Comunicaciones
+                Comunicadores
               </p>
               <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-decom-blue-text">
                 Distrito 34 · IPUC

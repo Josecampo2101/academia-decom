@@ -42,6 +42,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useOnboardingGate } from "@/components/onboarding/useOnboardingGate";
 import { useConsentGate } from "@/components/consent/useConsentGate";
 import { useUsageTracker } from "@/components/usage/useUsageTracker";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 type Theme = "light" | "dark" | "system";
 
@@ -312,9 +313,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       >
         <div className="flex items-center justify-between gap-2 border-b border-line-soft p-4">
           <Link href="/dashboard" onClick={closeMobile} className="flex min-w-0 items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-decom-navy text-sm font-black text-white">
-              D34
-            </span>
+            <BrandLogo
+              variant="compacto"
+              className={`shrink-0 ${collapsed ? "lg:w-12" : "w-14"}`}
+              priority
+            />
             <span className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
               <span className="block text-xs font-bold tracking-wide">
                 ESCUELA DE COMUNICADORES
