@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CourseGradeCard } from "@/components/academic/CourseGradeCard";
+import { LessonBody } from "@/components/lessons/LessonBody";
+import { MaterialMedia } from "@/components/lessons/MaterialMedia";
 import { parseCourseGrade, type CourseGrade } from "@/lib/academic/course-grade.mjs";
 import { catalogKey, readCatalogCache, writeCatalogCache } from "@/lib/dashboard/catalog-cache.mjs";
 
@@ -490,9 +492,7 @@ export default function FormationPage() {
                       </div>
                     )}
                     {bodyText(selectedLesson.content) && (
-                      <pre className="mt-6 whitespace-pre-wrap break-words rounded-xl bg-surface-muted p-4 text-sm leading-7 text-foreground">
-                        {bodyText(selectedLesson.content)}
-                      </pre>
+                      <LessonBody value={bodyText(selectedLesson.content)} />
                     )}
                     <div className="mt-7 border-t border-line-soft pt-5">
                       <h3 className="font-bold">Materiales de la lección</h3>
@@ -522,6 +522,7 @@ export default function FormationPage() {
                                   </button>
                                 )}
                               </div>
+                              <MaterialMedia item={item} supabase={supabase} />
                               {item.content && (
                                 <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground">
                                   {item.content}
