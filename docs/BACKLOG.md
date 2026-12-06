@@ -112,6 +112,12 @@ que se aprenda del piloto y las cuatro cosas de "Por ahora no" del PRD.
 | T55 | Unificar «Mi formación»: hoy hay dos (`/dashboard/formacion`, ruta estática con «contenido se publicará…», y `/dashboard/estudiante/formacion`, la real); lo mismo con dos bibliotecas | Evita que el estudiante caiga en la pantalla vacía |
 | T56 | 🟡 **Decisión tuya:** el botón está rotulado como ejemplo y no se quitó (no se elimina funcionalidad sin tu visto bueno). Quitar o esconder el botón «Ver con datos de ejemplo» en Reconocimientos para estudiantes | Modo demo visible en producción |
 | T57 | Ampliar el recorrido automático: subir archivo, examen real con intentos, biblioteca con recursos, certificado, activación por invitación y recuperar contraseña | Hoy no cubiertos |
+| T58 | 👤 Homologación con Gedeón (IBP/FECP): exportar persona, curso, nota y fecha de quien termine un nivel para que la coordinación lo cargue como homologación. Requiere un acuerdo con la FECP y pedir la cédula, lo que obliga a actualizar el aviso de datos aprobado por jurídico | Da respaldo oficial a la Escuela sin conectar los dos sistemas |
+| T59 | Términos y aviso de datos con versión: si cambia el texto, se pide aceptarlo de nuevo | Gedeón lo hace así; complementa el consentimiento de T35 |
+| T60 | «Sesiones de hoy» en el inicio, para las clases en vivo (por ejemplo, por YouTube) | Idea tomada de Gedeón |
+| T61 | Encuesta de opinión y evaluación del curso | Medir si el piloto funciona |
+| T62 | Funciones que se prenden o apagan por distrito | Forma limpia de abrir la Escuela a otros distritos |
+| T63 | Historial académico con filtros por periodo y estado, y certificado provisional descargable | Idea tomada de Gedeón; se apoya en T31 y T50 |
 
 ---
 
