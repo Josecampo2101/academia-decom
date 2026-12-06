@@ -20,11 +20,17 @@ function InlineText({ parts }: { parts: Inline[] }) {
   );
 }
 
-export function LessonBody({ value }: { value: string }) {
+export function LessonBody({ value, bare = false }: { value: string; bare?: boolean }) {
   const blocks = parseLessonMarkdown(value);
   if (!blocks.length) return null;
   return (
-    <div className="mt-6 space-y-4 rounded-xl bg-surface-muted p-4 text-sm leading-7 text-foreground sm:p-5">
+    <div
+      className={
+        bare
+          ? "space-y-3 text-[15px] leading-7 text-foreground"
+          : "mt-6 space-y-4 rounded-xl bg-surface-muted p-4 text-sm leading-7 text-foreground sm:p-5"
+      }
+    >
       {blocks.map((block, index) => {
         if (block.type === "heading")
           return (

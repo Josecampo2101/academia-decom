@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CourseGradeCard } from "@/components/academic/CourseGradeCard";
 import { LessonBody } from "@/components/lessons/LessonBody";
+import { LessonCards } from "@/components/lessons/LessonCards";
+import { getLessonCards } from "@/lib/lessons/cards.mjs";
 import { MaterialMedia } from "@/components/lessons/MaterialMedia";
 import { LessonCheck } from "@/components/lessons/LessonCheck";
 import { parseCourseGrade, type CourseGrade } from "@/lib/academic/course-grade.mjs";
@@ -86,6 +88,7 @@ export default function FormationPage() {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [step, setStep] = useState(1);
   const [noQuestions, setNoQuestions] = useState(false);
+  const [cardsDoneIds, setCardsDoneIds] = useState<Set<string>>(new Set());
   const [courseGrade, setCourseGrade] = useState<CourseGrade | null>(null);
   const [gradeLoading, setGradeLoading] = useState(false);
   const [gradeError, setGradeError] = useState("");
@@ -296,6 +299,16 @@ export default function FormationPage() {
       ]);
   }, [selectedEnrollmentId, supabase]);
   const markNoQuestions = useCallback(() => setNoQuestions(true), []);
+  const lessonCards = selectedLesson ? getLessonCards(selectedLesson.title) : null;
+  const markCardsDone = useCallback((id: string) => {
+    setCardsDoneIds((current) => (current.has(id) ? current : new Set(current).add(id)));
+  }, []);
+  // Sin tarjetas para la clase, o con la clase ya completada, no se bloquea el paso 1.
+  const cardsReady =
+    !lessonCards ||
+    !selectedLesson ||
+    doneIds.has(selectedLesson.id) ||
+    cardsDoneIds.has(selectedLesson.id);
 
   // La nota final la calcula la base de datos; aquí solo se consulta la de la matrícula elegida.
   useEffect(() => {
@@ -531,7 +544,17 @@ export default function FormationPage() {
                       ))}
                     </ol>
 
-                    {step === 1 && (
+                    {step === 1 && lessonCards && (
+                      <LessonCards
+                        key={selectedLesson.id}
+                        lessonId={selectedLesson.id}
+                        cards={lessonCards}
+                        unlocked={doneIds.has(selectedLesson.id)}
+                        onFinished={markCardsDone}
+                      />
+                    )}
+
+                    {step === 1 && !lessonCards && (
                       <div className="mt-6">
                         {selectedLesson.summary && (
                           <p className="text-sm leading-6 text-muted-fg">
@@ -652,8 +675,9 @@ export default function FormationPage() {
                       </button>
                       {step < 3 && (
                         <button
+                          disabled={step === 1 && !cardsReady}
                           onClick={() => setStep((current) => Math.min(3, current + 1))}
-                          className="rounded-xl bg-decom-blue px-5 py-2 text-sm font-semibold text-white"
+                          className="rounded-xl bg-decom-blue px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
                         >
                           {step === 1 ? "Ya leí, ver infografía →" : "Ir a las preguntas →"}
                         </button>
