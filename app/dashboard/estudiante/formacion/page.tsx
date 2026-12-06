@@ -108,7 +108,8 @@ export default function FormationPage() {
   );
   // La clase en curso es la primera sin completar; las siguientes quedan bloqueadas hasta terminarla.
   const currentLesson =
-    orderedLessons.find((item) => !doneIds.has(item.id)) ?? orderedLessons[orderedLessons.length - 1];
+    orderedLessons.find((item) => !doneIds.has(item.id)) ??
+    orderedLessons[orderedLessons.length - 1];
   const selectedLesson = lessons.find((item) => item.id === selectedLessonId);
   const nextLesson = selectedLesson
     ? orderedLessons[orderedLessons.findIndex((item) => item.id === selectedLesson.id) + 1]
@@ -263,7 +264,9 @@ export default function FormationPage() {
         );
         const done = new Set(
           progress
-            .filter((item) => item.enrollment_id === selectedEnrollmentId && item.status === "completed")
+            .filter(
+              (item) => item.enrollment_id === selectedEnrollmentId && item.status === "completed",
+            )
             .map((item) => item.lesson_id),
         );
         setSelectedLessonId((sorted.find((item) => !done.has(item.id)) ?? sorted[0])?.id ?? "");
@@ -286,7 +289,11 @@ export default function FormationPage() {
       .from("lesson_progress")
       .select("id,enrollment_id,lesson_id,status")
       .eq("enrollment_id", selectedEnrollmentId);
-    if (data) setProgress((current) => [...current.filter((item) => item.enrollment_id !== selectedEnrollmentId), ...(data as Progress[])]);
+    if (data)
+      setProgress((current) => [
+        ...current.filter((item) => item.enrollment_id !== selectedEnrollmentId),
+        ...(data as Progress[]),
+      ]);
   }, [selectedEnrollmentId, supabase]);
   const markNoQuestions = useCallback(() => setNoQuestions(true), []);
 
@@ -479,10 +486,14 @@ export default function FormationPage() {
                       disabled={!unlocked}
                       onClick={() => setSelectedLessonId(lesson.id)}
                       aria-current={active ? "step" : undefined}
-                      title={unlocked ? lesson.title : "Se desbloquea al completar la clase anterior"}
+                      title={
+                        unlocked ? lesson.title : "Se desbloquea al completar la clase anterior"
+                      }
                       className={
                         "rounded-full border px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 " +
-                        (active ? "border-decom-blue bg-sky-50 text-decom-blue-text" : "border-line-soft")
+                        (active
+                          ? "border-decom-blue bg-sky-50 text-decom-blue-text"
+                          : "border-line-soft")
                       }
                     >
                       {done ? "✓ " : unlocked ? "" : "🔒 "}Clase {index + 1}
@@ -494,10 +505,14 @@ export default function FormationPage() {
                 {selectedLesson ? (
                   <>
                     <p className="text-xs font-bold uppercase tracking-wide text-decom-blue-text">
-                      {courseModules.find((item) => item.id === selectedLesson.module_id)?.title ?? "Lección"}
+                      {courseModules.find((item) => item.id === selectedLesson.module_id)?.title ??
+                        "Lección"}
                     </p>
                     <h2 className="mt-2 text-2xl font-bold">{selectedLesson.title}</h2>
-                    <ol className="mt-5 flex gap-2 text-xs font-semibold" aria-label="Pasos de la clase">
+                    <ol
+                      className="mt-5 flex gap-2 text-xs font-semibold"
+                      aria-label="Pasos de la clase"
+                    >
                       {["Lee", "Mira", "Comprueba"].map((label, index) => (
                         <li
                           key={label}
@@ -519,7 +534,9 @@ export default function FormationPage() {
                     {step === 1 && (
                       <div className="mt-6">
                         {selectedLesson.summary && (
-                          <p className="text-sm leading-6 text-muted-fg">{selectedLesson.summary}</p>
+                          <p className="text-sm leading-6 text-muted-fg">
+                            {selectedLesson.summary}
+                          </p>
                         )}
                         {selectedLesson.objectives.length > 0 && (
                           <div className="mt-5 rounded-xl bg-surface-muted p-4">
@@ -543,7 +560,10 @@ export default function FormationPage() {
                         {materials.length ? (
                           <div className="mt-3 space-y-3">
                             {materials.map((item) => (
-                              <article key={item.id} className="rounded-xl border border-line-soft p-4">
+                              <article
+                                key={item.id}
+                                className="rounded-xl border border-line-soft p-4"
+                              >
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                   <div>
                                     <p className="font-semibold">{item.title}</p>
@@ -551,7 +571,9 @@ export default function FormationPage() {
                                       {labels[item.material_type] ?? item.material_type}
                                     </p>
                                     {item.description && (
-                                      <p className="mt-2 text-sm text-muted-fg">{item.description}</p>
+                                      <p className="mt-2 text-sm text-muted-fg">
+                                        {item.description}
+                                      </p>
                                     )}
                                   </div>
                                   {(item.storage_path || item.external_url) && (
@@ -584,7 +606,8 @@ export default function FormationPage() {
                       <div className="mt-6">
                         <h3 className="font-bold">Comprueba lo que leíste</h3>
                         <p className="mt-1 mb-4 text-sm text-muted-fg">
-                          Responde 3 preguntas sobre la clase. Si no las apruebas, repasa y vuelve a intentarlo con otras.
+                          Responde 3 preguntas sobre la clase. Si no las apruebas, repasa y vuelve a
+                          intentarlo con otras.
                         </p>
                         <LessonCheck
                           key={selectedLesson.id}

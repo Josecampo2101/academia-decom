@@ -8,7 +8,13 @@ type CheckQuestion = { id: string; prompt: string; options: string[] };
 type Started =
   | { required: false }
   | { required: true; passed: true }
-  | { required: true; passed: false; attempt_id: string; pass_score: number; questions: CheckQuestion[] };
+  | {
+      required: true;
+      passed: false;
+      attempt_id: string;
+      pass_score: number;
+      questions: CheckQuestion[];
+    };
 type Result = {
   score: number;
   total: number;
@@ -99,7 +105,8 @@ export function LessonCheck({
       </p>
     );
   }
-  if (state === "loading") return <p className="text-sm text-muted-fg">Preparando tus preguntas...</p>;
+  if (state === "loading")
+    return <p className="text-sm text-muted-fg">Preparando tus preguntas...</p>;
   if (state === "none") return null;
   if (state === "error")
     return (
@@ -107,7 +114,10 @@ export function LessonCheck({
         <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
           {message}
         </p>
-        <button onClick={() => void start()} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold">
+        <button
+          onClick={() => void start()}
+          className="rounded-lg border border-line px-4 py-2 text-sm font-semibold"
+        >
           Reintentar
         </button>
       </div>
@@ -146,7 +156,8 @@ export function LessonCheck({
     );
   }
 
-  const allAnswered = questions.length > 0 && questions.every((item) => answers[item.id] !== undefined);
+  const allAnswered =
+    questions.length > 0 && questions.every((item) => answers[item.id] !== undefined);
   return (
     <form
       className="space-y-5"
@@ -176,7 +187,9 @@ export function LessonCheck({
                   type="radio"
                   name={question.id}
                   checked={answers[question.id] === optionIndex}
-                  onChange={() => setAnswers((current) => ({ ...current, [question.id]: optionIndex }))}
+                  onChange={() =>
+                    setAnswers((current) => ({ ...current, [question.id]: optionIndex }))
+                  }
                   className="mt-1"
                 />
                 <span>{option}</span>
