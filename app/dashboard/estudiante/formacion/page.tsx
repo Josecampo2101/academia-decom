@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CourseGradeCard } from "@/components/academic/CourseGradeCard";
 import { LessonBody } from "@/components/lessons/LessonBody";
 import { MaterialMedia } from "@/components/lessons/MaterialMedia";
+import { LessonCheck } from "@/components/lessons/LessonCheck";
 import { parseCourseGrade, type CourseGrade } from "@/lib/academic/course-grade.mjs";
 import { catalogKey, readCatalogCache, writeCatalogCache } from "@/lib/dashboard/catalog-cache.mjs";
 
@@ -83,6 +84,8 @@ export default function FormationPage() {
   const [selectedEnrollmentId, setSelectedEnrollmentId] = useState("");
   const [selectedLessonId, setSelectedLessonId] = useState("");
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [step, setStep] = useState(1);
+  const [noQuestions, setNoQuestions] = useState(false);
   const [courseGrade, setCourseGrade] = useState<CourseGrade | null>(null);
   const [gradeLoading, setGradeLoading] = useState(false);
   const [gradeError, setGradeError] = useState("");
@@ -92,10 +95,25 @@ export default function FormationPage() {
   const courseLessons = lessons.filter((item) =>
     courseModules.some((courseModule) => courseModule.id === item.module_id),
   );
-  const selectedLesson = lessons.find((item) => item.id === selectedLessonId);
-  const selectedProgress = progress.find(
-    (item) => item.enrollment_id === selectedEnrollmentId && item.lesson_id === selectedLessonId,
+  const moduleOrder = new Map(courseModules.map((item) => [item.id, item.sort_order]));
+  const orderedLessons = [...courseLessons].sort(
+    (a, b) =>
+      (moduleOrder.get(a.module_id) ?? 0) - (moduleOrder.get(b.module_id) ?? 0) ||
+      a.sort_order - b.sort_order,
   );
+  const doneIds = new Set(
+    progress
+      .filter((item) => item.enrollment_id === selectedEnrollmentId && item.status === "completed")
+      .map((item) => item.lesson_id),
+  );
+  // La clase en curso es la primera sin completar; las siguientes quedan bloqueadas hasta terminarla.
+  const currentLesson =
+    orderedLessons.find((item) => !doneIds.has(item.id)) ??
+    orderedLessons[orderedLessons.length - 1];
+  const selectedLesson = lessons.find((item) => item.id === selectedLessonId);
+  const nextLesson = selectedLesson
+    ? orderedLessons[orderedLessons.findIndex((item) => item.id === selectedLesson.id) + 1]
+    : undefined;
   const completed = courseLessons.filter((lesson) =>
     progress.some(
       (item) =>
@@ -237,10 +255,47 @@ export default function FormationPage() {
       const availableLessons = lessons.filter((item) =>
         availableModules.some((itemModule) => itemModule.id === item.module_id),
       );
-      if (!availableLessons.some((item) => item.id === selectedLessonId))
-        setSelectedLessonId(availableLessons[0]?.id ?? "");
+      if (!availableLessons.some((item) => item.id === selectedLessonId)) {
+        const order = new Map(availableModules.map((item) => [item.id, item.sort_order]));
+        const sorted = [...availableLessons].sort(
+          (a, b) =>
+            (order.get(a.module_id) ?? 0) - (order.get(b.module_id) ?? 0) ||
+            a.sort_order - b.sort_order,
+        );
+        const done = new Set(
+          progress
+            .filter(
+              (item) => item.enrollment_id === selectedEnrollmentId && item.status === "completed",
+            )
+            .map((item) => item.lesson_id),
+        );
+        setSelectedLessonId((sorted.find((item) => !done.has(item.id)) ?? sorted[0])?.id ?? "");
+      }
     });
-  }, [selectedEnrollmentId, enrollments, modules, lessons, selectedLessonId]);
+  }, [selectedEnrollmentId, enrollments, modules, lessons, selectedLessonId, progress]);
+
+  // Al cambiar de clase se vuelve al primer paso.
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      setStep(1);
+      setNoQuestions(false);
+    });
+  }, [selectedLessonId]);
+
+  // La base de datos completa la clase al aprobar las preguntas: aquí solo se vuelve a leer el avance.
+  const refreshProgress = useCallback(async () => {
+    if (!selectedEnrollmentId) return;
+    const { data } = await supabase
+      .from("lesson_progress")
+      .select("id,enrollment_id,lesson_id,status")
+      .eq("enrollment_id", selectedEnrollmentId);
+    if (data)
+      setProgress((current) => [
+        ...current.filter((item) => item.enrollment_id !== selectedEnrollmentId),
+        ...(data as Progress[]),
+      ]);
+  }, [selectedEnrollmentId, supabase]);
+  const markNoQuestions = useCallback(() => setNoQuestions(true), []);
 
   // La nota final la calcula la base de datos; aquí solo se consulta la de la matrícula elegida.
   useEffect(() => {
@@ -419,141 +474,190 @@ export default function FormationPage() {
               audience="student"
               title="Mi nota del curso"
             />
-            <div className="mt-6 grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
-              <aside className="space-y-4">
-                {courseModules.map((courseModule) => (
-                  <section
-                    key={courseModule.id}
-                    className="rounded-2xl border border-line bg-surface p-4"
-                  >
-                    <h2 className="font-bold">{courseModule.title}</h2>
-                    {courseModule.description && (
-                      <p className="mt-1 text-xs text-muted-fg">{courseModule.description}</p>
-                    )}
-                    <div className="mt-3 space-y-2">
-                      {lessons
-                        .filter((lesson) => lesson.module_id === courseModule.id)
-                        .map((lesson) => {
-                          const done = progress.some(
-                            (item) =>
-                              item.enrollment_id === selectedEnrollmentId &&
-                              item.lesson_id === lesson.id &&
-                              item.status === "completed",
-                          );
-                          return (
-                            <button
-                              key={lesson.id}
-                              onClick={() => setSelectedLessonId(lesson.id)}
-                              className={
-                                "w-full rounded-xl border p-3 text-left text-sm " +
-                                (selectedLessonId === lesson.id
-                                  ? "border-decom-blue bg-sky-50"
-                                  : "border-line-soft hover:border-line")
-                              }
-                            >
-                              <span className="flex items-center justify-between gap-2">
-                                <span className="font-semibold">{lesson.title}</span>
-                                <span className="text-xs text-teal-700">
-                                  {done ? "Completada" : "Pendiente"}
-                                </span>
-                              </span>
-                              {lesson.estimated_minutes && (
-                                <span className="mt-1 block text-xs text-muted-fg">
-                                  {lesson.estimated_minutes} minutos
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                    </div>
-                  </section>
-                ))}
-              </aside>
+            <div className="mt-6 space-y-5">
+              <nav aria-label="Ruta del curso" className="flex flex-wrap gap-2">
+                {orderedLessons.map((lesson, index) => {
+                  const done = doneIds.has(lesson.id);
+                  const unlocked = done || lesson.id === currentLesson?.id;
+                  const active = lesson.id === selectedLessonId;
+                  return (
+                    <button
+                      key={lesson.id}
+                      disabled={!unlocked}
+                      onClick={() => setSelectedLessonId(lesson.id)}
+                      aria-current={active ? "step" : undefined}
+                      title={
+                        unlocked ? lesson.title : "Se desbloquea al completar la clase anterior"
+                      }
+                      className={
+                        "rounded-full border px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 " +
+                        (active
+                          ? "border-decom-blue bg-sky-50 text-decom-blue-text"
+                          : "border-line-soft")
+                      }
+                    >
+                      {done ? "✓ " : unlocked ? "" : "🔒 "}Clase {index + 1}
+                    </button>
+                  );
+                })}
+              </nav>
               <section className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
                 {selectedLesson ? (
                   <>
                     <p className="text-xs font-bold uppercase tracking-wide text-decom-blue-text">
-                      Lección
+                      {courseModules.find((item) => item.id === selectedLesson.module_id)?.title ??
+                        "Lección"}
                     </p>
                     <h2 className="mt-2 text-2xl font-bold">{selectedLesson.title}</h2>
-                    {selectedLesson.summary && (
-                      <p className="mt-3 text-sm leading-6 text-muted-fg">
-                        {selectedLesson.summary}
-                      </p>
-                    )}
-                    {selectedLesson.objectives.length > 0 && (
-                      <div className="mt-5 rounded-xl bg-surface-muted p-4">
-                        <h3 className="font-bold">Objetivos de aprendizaje</h3>
-                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-fg">
-                          {selectedLesson.objectives.map((objective, index) => (
-                            <li key={index}>{objective}</li>
-                          ))}
-                        </ul>
+                    <ol
+                      className="mt-5 flex gap-2 text-xs font-semibold"
+                      aria-label="Pasos de la clase"
+                    >
+                      {["Lee", "Mira", "Comprueba"].map((label, index) => (
+                        <li
+                          key={label}
+                          aria-current={step === index + 1 ? "step" : undefined}
+                          className={
+                            "flex-1 rounded-lg px-3 py-2 text-center " +
+                            (step === index + 1
+                              ? "bg-decom-blue text-white"
+                              : step > index + 1 || doneIds.has(selectedLesson.id)
+                                ? "bg-teal-50 text-teal-800"
+                                : "bg-surface-muted text-muted-fg")
+                          }
+                        >
+                          {index + 1}. {label}
+                        </li>
+                      ))}
+                    </ol>
+
+                    {step === 1 && (
+                      <div className="mt-6">
+                        {selectedLesson.summary && (
+                          <p className="text-sm leading-6 text-muted-fg">
+                            {selectedLesson.summary}
+                          </p>
+                        )}
+                        {selectedLesson.objectives.length > 0 && (
+                          <div className="mt-5 rounded-xl bg-surface-muted p-4">
+                            <h3 className="font-bold">Objetivos de aprendizaje</h3>
+                            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-fg">
+                              {selectedLesson.objectives.map((objective, index) => (
+                                <li key={index}>{objective}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {bodyText(selectedLesson.content) && (
+                          <LessonBody value={bodyText(selectedLesson.content)} />
+                        )}
                       </div>
                     )}
-                    {bodyText(selectedLesson.content) && (
-                      <LessonBody value={bodyText(selectedLesson.content)} />
-                    )}
-                    <div className="mt-7 border-t border-line-soft pt-5">
-                      <h3 className="font-bold">Materiales de la lección</h3>
-                      {materials.length ? (
-                        <div className="mt-3 space-y-3">
-                          {materials.map((item) => (
-                            <article
-                              key={item.id}
-                              className="rounded-xl border border-line-soft p-4"
-                            >
-                              <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div>
-                                  <p className="font-semibold">{item.title}</p>
-                                  <p className="mt-1 text-xs text-muted-fg">
-                                    {labels[item.material_type] ?? item.material_type}
-                                  </p>
-                                  {item.description && (
-                                    <p className="mt-2 text-sm text-muted-fg">{item.description}</p>
+
+                    {step === 2 && (
+                      <div className="mt-6">
+                        <h3 className="font-bold">Infografía y materiales de la clase</h3>
+                        {materials.length ? (
+                          <div className="mt-3 space-y-3">
+                            {materials.map((item) => (
+                              <article
+                                key={item.id}
+                                className="rounded-xl border border-line-soft p-4"
+                              >
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                  <div>
+                                    <p className="font-semibold">{item.title}</p>
+                                    <p className="mt-1 text-xs text-muted-fg">
+                                      {labels[item.material_type] ?? item.material_type}
+                                    </p>
+                                    {item.description && (
+                                      <p className="mt-2 text-sm text-muted-fg">
+                                        {item.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                  {(item.storage_path || item.external_url) && (
+                                    <button
+                                      onClick={() => void openMaterial(item)}
+                                      className="rounded-lg bg-decom-blue px-3 py-2 text-xs font-semibold text-white"
+                                    >
+                                      Abrir recurso
+                                    </button>
                                   )}
                                 </div>
-                                {(item.storage_path || item.external_url) && (
-                                  <button
-                                    onClick={() => void openMaterial(item)}
-                                    className="rounded-lg bg-decom-blue px-3 py-2 text-xs font-semibold text-white"
-                                  >
-                                    Abrir recurso
-                                  </button>
+                                <MaterialMedia item={item} supabase={supabase} />
+                                {item.content && (
+                                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground">
+                                    {item.content}
+                                  </p>
                                 )}
-                              </div>
-                              <MaterialMedia item={item} supabase={supabase} />
-                              {item.content && (
-                                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground">
-                                  {item.content}
-                                </p>
-                              )}
-                            </article>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="mt-3 rounded-xl border border-dashed border-line p-5 text-sm text-muted-fg">
-                          No hay materiales publicados para esta lección.
+                              </article>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-3 rounded-xl border border-dashed border-line p-5 text-sm text-muted-fg">
+                            Esta clase todavía no tiene infografía ni materiales. Puedes continuar.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {step === 3 && (
+                      <div className="mt-6">
+                        <h3 className="font-bold">Comprueba lo que leíste</h3>
+                        <p className="mt-1 mb-4 text-sm text-muted-fg">
+                          Responde 3 preguntas sobre la clase. Si no las apruebas, repasa y vuelve a
+                          intentarlo con otras.
                         </p>
-                      )}
-                    </div>
-                    <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-5">
-                      <span className="text-sm text-muted-fg">
-                        {selectedProgress?.status === "completed"
-                          ? "Lección completada"
-                          : "Al terminar, registra tu avance."}
-                      </span>
+                        <LessonCheck
+                          key={selectedLesson.id}
+                          lessonId={selectedLesson.id}
+                          supabase={supabase}
+                          alreadyDone={doneIds.has(selectedLesson.id)}
+                          onPassed={() => void refreshProgress()}
+                          onNotRequired={markNoQuestions}
+                        />
+                        {noQuestions && !doneIds.has(selectedLesson.id) && (
+                          <button
+                            disabled={busy}
+                            onClick={() => void completeLesson()}
+                            className="rounded-xl bg-decom-teal px-5 py-3 text-sm font-semibold text-decom-navy disabled:opacity-50"
+                          >
+                            {busy ? "Guardando..." : "Marcar como completada"}
+                          </button>
+                        )}
+                        {doneIds.has(selectedLesson.id) && nextLesson && (
+                          <button
+                            onClick={() => setSelectedLessonId(nextLesson.id)}
+                            className="mt-4 rounded-xl bg-decom-blue px-5 py-3 text-sm font-semibold text-white"
+                          >
+                            Continuar con la siguiente clase →
+                          </button>
+                        )}
+                        {doneIds.has(selectedLesson.id) && !nextLesson && (
+                          <p className="mt-4 rounded-xl bg-teal-50 p-4 text-sm font-semibold text-teal-800">
+                            🎉 Terminaste todas las clases de este curso.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="mt-7 flex items-center justify-between gap-3 border-t border-line-soft pt-5">
                       <button
-                        disabled={busy || selectedProgress?.status === "completed"}
-                        onClick={() => void completeLesson()}
-                        className="rounded-xl bg-decom-teal px-5 py-3 text-sm font-semibold text-decom-navy disabled:opacity-50"
+                        disabled={step === 1}
+                        onClick={() => setStep((current) => Math.max(1, current - 1))}
+                        className="rounded-xl border border-line px-4 py-2 text-sm font-semibold disabled:opacity-40"
                       >
-                        {busy
-                          ? "Guardando..."
-                          : selectedProgress?.status === "completed"
-                            ? "Completada"
-                            : "Marcar como completada"}
+                        ← Anterior
                       </button>
+                      {step < 3 && (
+                        <button
+                          onClick={() => setStep((current) => Math.min(3, current + 1))}
+                          className="rounded-xl bg-decom-blue px-5 py-2 text-sm font-semibold text-white"
+                        >
+                          {step === 1 ? "Ya leí, ver infografía →" : "Ir a las preguntas →"}
+                        </button>
+                      )}
                     </div>
                   </>
                 ) : (
