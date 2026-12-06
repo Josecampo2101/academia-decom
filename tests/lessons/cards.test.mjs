@@ -4,10 +4,10 @@ import { LESSON_CARDS, getLessonCards, shuffledOrder } from "../../lib/lessons/c
 
 const decks = Object.entries(LESSON_CARDS);
 
-test("hay tarjetas para las cuatro clases de FDC-101", () => {
-  assert.equal(decks.length, 4);
+test("hay tarjetas para las clases de FDC-101 y FDC-102", () => {
+  assert.ok(decks.length >= 8);
   for (const [title, cards] of decks) {
-    assert.match(title, /^Clase [1-4] · /);
+    assert.match(title, /^Clase \d · /);
     assert.ok(cards.length >= 8, `${title}: muy pocas tarjetas`);
   }
 });
