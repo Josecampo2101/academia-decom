@@ -45,6 +45,7 @@ import { TOUR_SEEN_KEY, TOUR_START_EVENT, shouldAutoStartTour } from "@/lib/onbo
 import { useUsageTracker } from "@/components/usage/useUsageTracker";
 import BrandLogo from "@/components/ui/BrandLogo";
 import AchievementCenter from "@/components/notifications/AchievementCenter";
+import WelcomeDialog from "@/components/welcome/WelcomeDialog";
 
 type Theme = "light" | "dark" | "system";
 
@@ -114,6 +115,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   // Recorrido guiado de primer ingreso: null = aún no se sabe si ya lo vio.
   const [tourSeen, setTourSeen] = useState<boolean | null>(null);
   const [tourRunning, setTourRunning] = useState(false);
+  // T65: el recorrido guiado espera a que la persona cierre la bienvenida del primer ingreso.
+  const [welcomeResolved, setWelcomeResolved] = useState(false);
   const tourUserId = useRef<string | null>(null);
   // Inducción en video: lleva a la bienvenida a quien tenga videos publicados sin ver (nunca bloquea si falla).
   useOnboardingGate(pathname, supabase, router.replace);
@@ -318,12 +321,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   // Primer ingreso: arranca solo cuando ya se cargaron los roles (el menú depende de ellos).
   useEffect(() => {
-    if (tourRunning || tourSeen !== false || !roleName) return;
+    if (tourRunning || tourSeen !== false || !roleName || !welcomeResolved) return;
     if (shouldAutoStartTour({ seen: false, pathname, stepCount: 1 })) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTourRunning(true);
     }
-  }, [tourRunning, tourSeen, roleName, pathname]);
+  }, [tourRunning, tourSeen, roleName, pathname, welcomeResolved]);
 
   function cycleTheme() {
     changeTheme(theme === "light" ? "dark" : theme === "dark" ? "system" : "light");
@@ -509,6 +512,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
+
+      {/* T65: bienvenida del primer ingreso (una sola vez; nunca bloquea si falla). */}
+      <WelcomeDialog supabase={supabase} onResolved={() => setWelcomeResolved(true)} />
 
       {tourRunning ? <GuidedTour onFinish={finishTour} openMenu={setMobileOpen} /> : null}
 

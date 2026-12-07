@@ -21,6 +21,15 @@ import {
   UserRound,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { parseWelcome, type Gender } from "@/lib/welcome/welcome";
+
+// T65: funciones nuevas que aún no están en los tipos generados.
+type LooseRpc = {
+  rpc: (
+    fn: string,
+    args?: Record<string, unknown>,
+  ) => PromiseLike<{ data: unknown; error: unknown }>;
+};
 
 const AVATAR_BUCKET = "decom-profile-avatars";
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
@@ -44,6 +53,9 @@ export default function ProfilePage() {
   const [previewUrl, setPreviewUrl] = useState("");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"error" | "success" | "info">("info");
+  // T65: cómo saludar ("Bienvenido"/"Bienvenida"). null en savedGender = no se pudo consultar (se oculta el campo).
+  const [gender, setGender] = useState<Gender | "">("");
+  const [savedGender, setSavedGender] = useState<Gender | "" | null>(null);
 
   const profileComplete = isProfileComplete({ full_name: fullName, phone });
 
@@ -76,6 +88,20 @@ export default function ProfilePage() {
         setMessageType("error");
         setLoading(false);
         return;
+      }
+
+      // T65: si la base aún no tiene la función, el campo simplemente no aparece.
+      try {
+        const { data: welcome, error: welcomeError } = await (supabase as unknown as LooseRpc).rpc(
+          "get_my_welcome",
+        );
+        const parsed = welcomeError ? null : parseWelcome(welcome);
+        if (active && parsed) {
+          setGender(parsed.gender ?? "");
+          setSavedGender(parsed.gender ?? "");
+        }
+      } catch {
+        // Campo opcional: nunca impide editar el perfil.
       }
 
       const profile = data as ProfileData;
@@ -192,6 +218,16 @@ export default function ProfilePage() {
       if (updateError) throw updateError;
       if (!updatedProfile) {
         throw new Error("No fue posible guardar el perfil. Verifica los permisos de tu cuenta.");
+      }
+
+      // T65: guarda el saludo solo si cambió.
+      if (savedGender !== null && gender && gender !== savedGender) {
+        const { error: genderError } = await (supabase as unknown as LooseRpc).rpc(
+          "set_my_gender",
+          { p_gender: gender },
+        );
+        if (genderError) throw genderError;
+        setSavedGender(gender);
       }
 
       if (uploadedPath && avatarPath && avatarPath !== uploadedPath) {
@@ -346,6 +382,35 @@ export default function ProfilePage() {
                 className="h-12 w-full rounded-xl border border-line bg-surface px-4 text-sm text-foreground outline-none transition placeholder:text-muted-fg focus:border-decom-blue focus:ring-4 focus:ring-decom-blue/10 dark:bg-[#0b1422]"
               />
             </div>
+
+            {savedGender !== null ? (
+              <fieldset>
+                <legend className="mb-2 block text-sm font-semibold">¿Cómo te saludamos?</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      ["male", "Bienvenido"],
+                      ["female", "Bienvenida"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <label
+                      key={value}
+                      className={`flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border text-sm transition ${gender === value ? "border-decom-blue bg-decom-blue/10 font-semibold text-decom-blue-text" : "border-line"}`}
+                    >
+                      <input
+                        type="radio"
+                        name="gender"
+                        value={value}
+                        checked={gender === value}
+                        onChange={() => setGender(value)}
+                        className="accent-[#087DB5]"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
 
             {message && (
               <div

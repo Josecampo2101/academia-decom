@@ -2,7 +2,12 @@ import { createHash } from "node:crypto";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { processPendingNotifications } from "@/lib/invitations/process-notifications";
-import { isValidDateOfBirth, isValidEmail, isValidUuid } from "@/lib/invitations/validation.mjs";
+import {
+  isValidDateOfBirth,
+  isValidEmail,
+  isValidGender,
+  isValidUuid,
+} from "@/lib/invitations/validation.mjs";
 
 type RequestBody = {
   action?: "validate" | "submit";
@@ -12,6 +17,7 @@ type RequestBody = {
   email?: string;
   phone?: string;
   dateOfBirth?: string;
+  gender?: string;
   congregationId?: string;
   requestedRoleId?: string | null;
 };
@@ -289,6 +295,11 @@ export async function POST(request: NextRequest) {
   if (!isValidUuid(congregationId)) {
     return json({ error: "Selecciona una congregación válida." }, 400);
   }
+  // T65: sexo para el saludo de bienvenida ("Bienvenido" / "Bienvenida").
+  if (!isValidGender(body.gender)) {
+    return json({ error: "Indica si eres hombre o mujer." }, 400);
+  }
+  const gender = body.gender;
   if (invitation.invitation_type === "guest" && requestedRoleId) {
     return json({ error: "Los invitados no pueden solicitar un rol institucional." }, 400);
   }
@@ -325,6 +336,24 @@ export async function POST(request: NextRequest) {
       { error: "No fue posible registrar la solicitud. Verifica los datos e inténtalo de nuevo." },
       400,
     );
+  }
+
+  // T65: guarda el sexo en la solicitud (la función de la base no lo recibe; se guarda al lado).
+  // Si falla, la solicitud sigue válida: la persona lo elegirá en la ventana de bienvenida.
+  const requestId = (data as { request_id?: unknown }).request_id;
+  if (typeof requestId === "string") {
+    const loose = supabase as unknown as {
+      from: (table: string) => {
+        update: (values: Record<string, unknown>) => {
+          eq: (column: string, value: string) => PromiseLike<{ error: unknown }>;
+        };
+      };
+    };
+    const { error: genderError } = await loose
+      .from("invitation_requests")
+      .update({ gender })
+      .eq("id", requestId);
+    if (genderError) console.error("No se pudo guardar el sexo de la solicitud:", genderError);
   }
 
   // Enviar el correo de "solicitud recibida" sin esperar al cron (los fallos quedan en la cola para reintento).

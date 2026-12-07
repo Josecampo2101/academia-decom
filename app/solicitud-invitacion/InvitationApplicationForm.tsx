@@ -47,6 +47,8 @@ export default function InvitationApplicationForm({ token }: { token: string }) 
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
+  // T65: para saludar con "Bienvenido" o "Bienvenida" en el primer ingreso.
+  const [gender, setGender] = useState<"" | "male" | "female">("");
   const [congregationId, setCongregationId] = useState("");
   const [requestedRoleId, setRequestedRoleId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -163,6 +165,7 @@ export default function InvitationApplicationForm({ token }: { token: string }) 
         email,
         phone,
         dateOfBirth,
+        gender,
         congregationId,
         requestedRoleId: invitation.invitationType === "decom_member" ? requestedRoleId : null,
       });
@@ -187,6 +190,7 @@ export default function InvitationApplicationForm({ token }: { token: string }) 
       email.trim() &&
       phone.trim() &&
       dateOfBirth &&
+      gender &&
       congregationId &&
       !loading,
     ) &&
@@ -330,6 +334,33 @@ export default function InvitationApplicationForm({ token }: { token: string }) 
                       className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-decom-blue focus:ring-2 focus:ring-decom-blue/10"
                     />
                   </label>
+                  <fieldset className="text-sm font-semibold">
+                    <legend>Sexo</legend>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {(
+                        [
+                          ["male", "Hombre"],
+                          ["female", "Mujer"],
+                        ] as const
+                      ).map(([value, label]) => (
+                        <label
+                          key={value}
+                          className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3 font-normal transition ${gender === value ? "border-decom-blue bg-decom-blue/10 text-decom-blue-text" : "border-line"}`}
+                        >
+                          <input
+                            type="radio"
+                            name="gender"
+                            value={value}
+                            required
+                            checked={gender === value}
+                            onChange={() => setGender(value)}
+                            className="accent-[#087DB5]"
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                   <label className="text-sm font-semibold">
                     Congregación
                     <select
