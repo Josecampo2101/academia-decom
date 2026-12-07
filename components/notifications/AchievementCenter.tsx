@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { BadgeEmblem } from "@/components/recognitions/BadgeEmblem";
 import { badgeIcon } from "@/components/recognitions/icons";
+import { useCourseNames } from "@/components/academic/useCourseNames";
 import {
   ACHIEVEMENTS_EVENT,
   BELL_LIMIT,
@@ -84,6 +85,8 @@ export default function AchievementCenter({
 }) {
   const router = useRouter();
   const client = supabase as unknown as LooseClient;
+  // T66: los avisos de la base traen el código del curso; el estudiante ve el nombre.
+  const humanize = useCourseNames();
 
   const [items, setItems] = useState<StudentNotification[]>([]);
   // null = aún no se sabe; false = la base no tiene avisos (se oculta la campana).
@@ -336,9 +339,13 @@ export default function AchievementCenter({
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold">{item.title}</span>
+                          <span className="block text-sm font-semibold">
+                            {humanize(item.title)}
+                          </span>
                           {item.body ? (
-                            <span className="mt-0.5 block text-sm text-muted-fg">{item.body}</span>
+                            <span className="mt-0.5 block text-sm text-muted-fg">
+                              {humanize(item.body)}
+                            </span>
                           ) : null}
                           <span className="mt-1 block text-xs text-muted-fg">
                             {relativeTime(item.created_at)}
@@ -388,12 +395,12 @@ export default function AchievementCenter({
                 }}
                 className="min-w-0 flex-1 text-left"
               >
-                <span className="block text-sm font-bold">{toast.title}</span>
+                <span className="block text-sm font-bold">{humanize(toast.title)}</span>
                 {toast.body ? (
                   <span
                     className={`mt-0.5 block text-sm ${milestone ? "text-white/90" : "text-muted-fg"}`}
                   >
-                    {toast.body}
+                    {humanize(toast.body)}
                   </span>
                 ) : null}
               </button>

@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/supabase/database.types";
 import { requestAchievementsCheck } from "@/lib/notifications/achievements";
+import { useCourseNames } from "@/components/academic/useCourseNames";
 
 type Question = {
   id: string;
@@ -45,6 +46,8 @@ type Attempt = {
 };
 
 export default function StudentAssessmentAttemptClient({ assessmentId }: { assessmentId: string }) {
+  // T66: sin códigos de curso en pantalla.
+  const humanize = useCourseNames();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [loading, setLoading] = useState(true);
@@ -318,9 +321,9 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
                     ? "Práctica"
                     : "Evaluación de lección"}
               </span>
-              <h1 className="mt-4 text-2xl font-extrabold">{assessment.title}</h1>
+              <h1 className="mt-4 text-2xl font-extrabold">{humanize(assessment.title)}</h1>
               <p className="mt-2 text-sm leading-6 text-white/75">
-                {assessment.instructions ||
+                {(assessment.instructions && humanize(assessment.instructions)) ||
                   "Responde cada pregunta y envía tus respuestas para recibir la calificación."}
               </p>
               <div className="mt-4 flex flex-wrap gap-4 text-xs text-white/70">
@@ -424,7 +427,9 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
                           {question.points} punto(s)
                         </span>
                       </div>
-                      <h2 className="mt-3 text-sm font-bold leading-6">{question.prompt}</h2>
+                      <h2 className="mt-3 text-sm font-bold leading-6">
+                        {humanize(question.prompt)}
+                      </h2>
                       {isShort ? (
                         <textarea
                           value={
@@ -461,7 +466,8 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
                                 }
                                 className="mt-0.5 h-4 w-4 accent-decom-blue"
                               />
-                              {option}
+                              {/* T66: solo cambia lo que se ve; la respuesta enviada conserva el texto original. */}
+                              {humanize(option)}
                             </label>
                           ))}
                         </div>

@@ -6,6 +6,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useCourseNames } from "@/components/academic/useCourseNames";
 
 type Item = {
   id: string;
@@ -25,6 +26,8 @@ type Item = {
 };
 
 export default function StudentAssessmentsPage() {
+  // T66: sin códigos de curso en pantalla.
+  const humanize = useCourseNames();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [access, setAccess] = useState<"checking" | "allowed" | "denied" | "error">("checking");
@@ -195,9 +198,9 @@ export default function StudentAssessmentsPage() {
                 <p className="text-[10px] font-bold uppercase tracking-wider text-decom-teal-text">
                   {item.courseTitle}
                 </p>
-                <h2 className="mt-2 text-base font-bold">{item.title}</h2>
+                <h2 className="mt-2 text-base font-bold">{humanize(item.title)}</h2>
                 <p className="mt-2 text-xs leading-5 text-muted-fg">
-                  {item.instructions ||
+                  {(item.instructions && humanize(item.instructions)) ||
                     "Lee cuidadosamente cada pregunta y revisa tus respuestas antes de enviarlas."}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3 text-[11px] text-muted-fg">

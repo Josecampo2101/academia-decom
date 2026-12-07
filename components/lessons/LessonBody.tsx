@@ -1,5 +1,8 @@
+"use client";
+
 import type { Inline } from "@/lib/lessons/markdown.mjs";
 import { parseLessonMarkdown } from "@/lib/lessons/markdown.mjs";
+import { useCourseNames } from "@/components/academic/useCourseNames";
 
 // Dibuja el texto de una lección con su formato (negrita, listas, tablas) usando elementos de React.
 // Nunca inserta HTML crudo: lo que venga de la base de datos se muestra como texto.
@@ -21,7 +24,9 @@ function InlineText({ parts }: { parts: Inline[] }) {
 }
 
 export function LessonBody({ value, bare = false }: { value: string; bare?: boolean }) {
-  const blocks = parseLessonMarkdown(value);
+  // T66: el estudiante ve el nombre del curso en lugar del código (FDC-101…).
+  const humanize = useCourseNames();
+  const blocks = parseLessonMarkdown(humanize(value));
   if (!blocks.length) return null;
   return (
     <div

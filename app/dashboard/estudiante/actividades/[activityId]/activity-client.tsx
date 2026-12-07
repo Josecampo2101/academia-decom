@@ -15,6 +15,7 @@ import {
 } from "@/lib/drafts/local-draft.mjs";
 import { friendlyError } from "@/lib/errors/friendly-error.mjs";
 import { requestAchievementsCheck } from "@/lib/notifications/achievements";
+import { useCourseNames } from "@/components/academic/useCourseNames";
 // Copia local del texto que el estudiante escribe (se pierde menos si se cae el internet).
 const draftStore = createDraftStore(() =>
   typeof window === "undefined" ? null : window.localStorage,
@@ -75,6 +76,8 @@ export default function StudentActivityClient({
 }: {
   activityId: string;
 }) {
+  // T66: sin códigos de curso en pantalla.
+  const humanize = useCourseNames();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [access, setAccess] = useState<Access>("checking");
@@ -518,7 +521,7 @@ export default function StudentActivityClient({
           <div className="mt-7 rounded-2xl bg-surface-muted p-5">
             <h2 className="text-sm font-bold">Instrucciones</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-fg">
-              {activity.instructions}
+              {humanize(activity.instructions)}
             </p>
           </div>
           {submission.feedback && (
