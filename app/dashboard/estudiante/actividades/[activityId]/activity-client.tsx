@@ -14,6 +14,7 @@ import {
   type StoredDraft,
 } from "@/lib/drafts/local-draft.mjs";
 import { friendlyError } from "@/lib/errors/friendly-error.mjs";
+import { requestAchievementsCheck } from "@/lib/notifications/achievements";
 // Copia local del texto que el estudiante escribe (se pierde menos si se cae el internet).
 const draftStore = createDraftStore(() =>
   typeof window === "undefined" ? null : window.localStorage,
@@ -399,6 +400,8 @@ export default function StudentActivityClient({
         p_submission_id: submission.id,
       });
       if (submitError) throw submitError;
+      // T64: aviso de entrega (y de insignia, si la ganó) al instante.
+      requestAchievementsCheck();
       draftStore.clear(draftKey);
       setNotice("Tu actividad fue enviada al tutor.");
       await load();

@@ -143,7 +143,8 @@ begin
     case when pg_temp.como(u_est, format('select public.reopen_academic_activity_submission(%L)::text', sid)) like 'ERROR:%' then 'bloqueado' else 'PERMITIDO' end, 'bloqueado');
 
   -- T29: insignias guardadas con fecha; el servidor verifica el progreso real (no se confía en el navegador).
-  insert into _t values ('T29 sincronizar otorga la insignia de primera entrega', pg_temp.como(u_est,'select public.sync_my_badges()::text'), '1');
+  -- T64: desde la migración 30 la insignia se otorga sola al entregar; sincronizar ya no encuentra nada nuevo.
+  insert into _t values ('T29/T64 la insignia de primera entrega ya se otorgó al entregar', pg_temp.como(u_est,'select public.sync_my_badges()::text'), '0');
   insert into _t values ('T29 sincronizar de nuevo no duplica', pg_temp.como(u_est,'select public.sync_my_badges()::text'), '0');
   insert into _t values ('T29 el estudiante ve su insignia', pg_temp.como(u_est,'select count(*)::text from public.student_badges'), '1');
   insert into _t values ('T29 otra persona no ve insignias ajenas', pg_temp.como(u_tut,'select count(*)::text from public.student_badges'), '0');
