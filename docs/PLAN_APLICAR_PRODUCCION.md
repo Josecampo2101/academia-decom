@@ -30,6 +30,7 @@ Comprobado contra la base de producción el 4 de diciembre (solo lectura): exist
 | 14  | `20270101000014_claves_de_examen_para_tutores`         | Claves de examen visibles para quien revisa el curso                              | Registrada como `20261203215225`                                           |
 | 15  | `20270101000015_nota_final_ponderada`                  | Nota final ponderada (examen 20 %, actividades 30 %, proyecto 35 %, responsabilidad 15 %) | Registrada como `20261203215246`                                   |
 | 16  | `20270101000016_coordinador_revisa_como_tutor`         | Coordinadores, editores académicos y administrador nacional revisan sin asignación | Registrada como `20261204013825`                                          |
+| 30  | `20270101000030_notificaciones_de_logros`             | Avisos de logros (campana, avisos e insignias que se otorgan solas), T64          | Registrada como `20261207130600` el 7 dic; existen la tabla, 5 disparadores y RLS |
 
 ## Diferencia que conviene conocer
 
