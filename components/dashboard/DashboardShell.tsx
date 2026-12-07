@@ -44,6 +44,7 @@ import GuidedTour from "@/components/onboarding/GuidedTour";
 import { TOUR_SEEN_KEY, TOUR_START_EVENT, shouldAutoStartTour } from "@/lib/onboarding/tour.mjs";
 import { useUsageTracker } from "@/components/usage/useUsageTracker";
 import BrandLogo from "@/components/ui/BrandLogo";
+import AchievementCenter from "@/components/notifications/AchievementCenter";
 
 type Theme = "light" | "dark" | "system";
 
@@ -564,6 +565,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             >
               <CurrentThemeIcon className="h-4 w-4" aria-hidden="true" />
             </button>
+
+            {/* T64: avisos de logros (solo estudiantes: quien tiene el rol de integrante). */}
+            {roleKeys.includes("member") ? (
+              <AchievementCenter supabase={supabase} pathname={pathname} />
+            ) : null}
 
             <button
               type="button"

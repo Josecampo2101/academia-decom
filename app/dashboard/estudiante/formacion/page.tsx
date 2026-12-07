@@ -13,6 +13,7 @@ import { MaterialMedia } from "@/components/lessons/MaterialMedia";
 import { LessonCheck } from "@/components/lessons/LessonCheck";
 import { parseCourseGrade, type CourseGrade } from "@/lib/academic/course-grade.mjs";
 import { catalogKey, readCatalogCache, writeCatalogCache } from "@/lib/dashboard/catalog-cache.mjs";
+import { requestAchievementsCheck } from "@/lib/notifications/achievements";
 
 type Enrollment = { id: string; course_id: string; status: string };
 type Course = { id: string; title: string; description: string | null };
@@ -368,6 +369,8 @@ export default function FormationPage() {
         ),
         data as Progress,
       ]);
+      // T64: la base ya creó el aviso de la lección (y de la insignia, si la ganó): que salga ya.
+      requestAchievementsCheck();
     } catch (e) {
       setError(friendlyError(e, "No se pudo guardar el avance."));
     } finally {

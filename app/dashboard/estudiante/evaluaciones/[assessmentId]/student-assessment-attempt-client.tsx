@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/supabase/database.types";
+import { requestAchievementsCheck } from "@/lib/notifications/achievements";
 
 type Question = {
   id: string;
@@ -231,6 +232,8 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
       setNotice(friendlyError(error, "No fue posible completar la acción."));
       return;
     }
+    // T64: si aprobó, la base ya creó el aviso (y el de la insignia): que salga ya.
+    requestAchievementsCheck();
     const outcome = parseSubmitResult(data);
     if (outcome.kind === "expired") {
       // El tiempo se acabó antes de enviar: la base cerró el intento sin calificarlo.
