@@ -6,6 +6,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { safeExternalUrl } from "@/lib/library/resources.mjs";
 import { isLateSubmission } from "@/lib/academic/deadline.mjs";
 import {
   buildRubricScores,
@@ -552,9 +553,10 @@ export default function TutorAssessmentWorkflowPage() {
                       {selected.response_text}
                     </p>
                   )}
-                  {selected.external_url && (
+                  {/* Solo enlaces http(s): segunda barrera además de la validación de la base. */}
+                  {selected.external_url && safeExternalUrl(selected.external_url) && (
                     <a
-                      href={selected.external_url}
+                      href={safeExternalUrl(selected.external_url)}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-3 block break-all text-sm text-decom-blue-text underline"

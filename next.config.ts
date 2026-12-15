@@ -44,6 +44,13 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(), payment=()",
           },
+          {
+            // CSP básica: impide incrustar el sitio en otra página, cambiar la base de
+            // los enlaces, cargar plugins y enviar formularios a otros dominios.
+            key: "Content-Security-Policy",
+            value:
+              "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests",
+          },
         ],
       },
     ];
