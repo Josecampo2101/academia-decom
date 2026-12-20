@@ -77,3 +77,16 @@ Sin aceptar no se puede continuar. Se guarda: quién aceptó, la fecha y hora, y
 En la pantalla de activación hay una casilla corta («Acepto el aviso de privacidad y autorizo el tratamiento de mis datos personales por la IPUC») y un enlace «Leer aviso» que abre una ventana con el aviso completo y la política de la IPUC. Leerlo es opcional; marcar la casilla es obligatorio: sin ella el botón «Crear cuenta y activar» queda deshabilitado. El formulario envía `data_consent_version` en los metadatos del registro y el disparador `on_auth_user_created_consent` (migración 23) guarda la prueba (quién, versión y fecha) en `data_consents` solo si esa versión viene con formato válido. Un usuario creado de otra forma no genera aceptación.
 
 Ya no existe la pantalla `/dashboard/aviso-de-datos` (redirige a Ayuda) ni el bloqueo del panel; el aviso se consulta desde Ayuda → «Ver aviso de privacidad». El ajuste `platform_settings.data_consent_required` y las funciones `get_my_data_consent`, `accept_my_data_consent` y `set_data_consent_required` se eliminaron (migración 25). Las cuentas anteriores a este cambio no tienen aceptación registrada. Si cambia el texto se sube `CONSENT_VERSION` en `lib/consent/notice.mjs`.
+
+## Cambio del 20 dic 2026 (autorizado por José)
+
+Se quitaron del aviso las menciones a «tutores», porque desde el 3 dic 2026 no hay tutores
+asignados y la coordinación distrital revisa y califica:
+
+- «asignar tutores y generar reportes» → «acompañar tu proceso académico y generar reportes».
+- «obligatorios para asignarte un tutor, acompañar tu proceso» → «obligatorios para acompañar tu proceso académico».
+- «Quién puede ver tus datos»: se eliminó «Tus tutores (solo lo académico de tus cursos)».
+
+El cambio **reduce** quién ve los datos; no amplía usos. No se subió `CONSENT_VERSION`:
+las aceptaciones existentes siguen valiendo y el resumen de aceptaciones no se reinicia.
+Conviene informarlo a la parte jurídica de la IPUC.
