@@ -83,7 +83,7 @@ export default function ProfilePage() {
 
       if (error || !data) {
         setMessage(
-          "No fue posible consultar tu perfil. Intenta nuevamente o contacta al administrador.",
+          "No fue posible consultar tu perfil. Intenta nuevamente o escribe a soporte: rsdistrito34@gmail.com.",
         );
         setMessageType("error");
         setLoading(false);

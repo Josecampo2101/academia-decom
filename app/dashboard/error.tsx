@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { RefreshCw, TriangleAlert } from "lucide-react";
+import { SUPPORT_EMAIL, supportErrorMailto } from "@/lib/help/support.mjs";
 
 type DashboardErrorProps = {
   error: Error & { digest?: string };
@@ -30,13 +31,19 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
         <h1 className="mt-5 text-xl font-semibold">Esta sección no pudo cargarse</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-fg">
           Puedes intentarlo de nuevo o continuar con otra opción del menú. Si el problema sigue,
-          avisa a la coordinación de DECOM indicando el código de referencia.
+          escribe a soporte ({SUPPORT_EMAIL}) indicando el código de referencia.
         </p>
         {error.digest ? (
           <p className="mt-4 text-xs text-muted-fg">
             Código de referencia: <span className="font-mono">{error.digest}</span>
           </p>
         ) : null}
+        <a
+          href={supportErrorMailto(error.digest)}
+          className="mt-4 inline-block text-sm font-semibold text-decom-blue underline underline-offset-2"
+        >
+          Reportar a soporte por correo
+        </a>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <button
             type="button"
