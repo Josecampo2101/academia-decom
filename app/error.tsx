@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { RefreshCw, TriangleAlert } from "lucide-react";
+import { SUPPORT_EMAIL, supportErrorMailto } from "@/lib/help/support.mjs";
 
 type ErrorPageProps = {
   error: Error & { digest?: string };
@@ -32,14 +33,20 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         </span>
         <h1 className="mt-5 text-2xl font-semibold">Algo no salió como esperábamos</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-fg">
-          Ocurrió un error inesperado. Puedes intentarlo de nuevo; si continúa, avisa a la
-          coordinación de DECOM indicando el código de referencia.
+          Ocurrió un error inesperado. Puedes intentarlo de nuevo; si continúa, escribe a soporte (
+          {SUPPORT_EMAIL}) indicando el código de referencia.
         </p>
         {error.digest ? (
           <p className="mt-4 text-xs text-muted-fg">
             Código de referencia: <span className="font-mono">{error.digest}</span>
           </p>
         ) : null}
+        <a
+          href={supportErrorMailto(error.digest)}
+          className="mt-4 inline-block text-sm font-semibold text-decom-blue underline underline-offset-2"
+        >
+          Reportar a soporte por correo
+        </a>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <button
             type="button"

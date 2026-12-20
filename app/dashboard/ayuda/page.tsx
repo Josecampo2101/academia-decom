@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { guidesFor } from "@/lib/help/guides.mjs";
 import ConsentNoticeDialog from "@/components/consent/ConsentNoticeDialog";
 import { TOUR_START_EVENT } from "@/lib/onboarding/tour.mjs";
+import { SUPPORT_EMAIL, SUPPORT_NAME, supportMailto } from "@/lib/help/support.mjs";
+import { Mail } from "lucide-react";
 
 // Ayuda por rol. Solo texto: muestra las guías que corresponden a los roles de la persona.
 export default function HelpPage() {
@@ -61,9 +63,30 @@ export default function HelpPage() {
           </p>
           <h1 className="mt-2 text-2xl font-extrabold md:text-3xl">¿Cómo te podemos ayudar?</h1>
           <p className="mt-2 text-sm text-muted-fg">
-            Respuestas cortas según tu rol. Si no encuentras lo que buscas, escribe a tu
-            coordinación o a tu tutor contándole qué estabas haciendo y qué mensaje apareció.
+            Respuestas cortas según tu rol. Si no encuentras lo que buscas, escríbenos al correo de
+            soporte contando qué estabas haciendo y qué mensaje apareció.
           </p>
+        </section>
+        {/* T38: canal único de soporte (definido en lib/help/support.mjs). */}
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-5">
+          <div className="min-w-0">
+            <h2 className="text-lg font-extrabold">{SUPPORT_NAME}</h2>
+            <p className="mt-1 text-xs text-muted-fg">
+              Todas las dudas se atienden por correo. Escribe desde el correo con el que te
+              registraste e indica tu nombre y tu congregación.
+            </p>
+            <p className="mt-2 break-all text-sm font-semibold">{SUPPORT_EMAIL}</p>
+          </div>
+          <a
+            href={supportMailto(
+              "Escuela D34 · Duda de soporte",
+              "Hola, tengo una duda sobre la Escuela de Comunicadores D34.\n\nMi nombre:\nMi congregación:\nMi duda:\n",
+            )}
+            className="inline-flex items-center gap-2 rounded-xl bg-decom-blue px-5 py-3 text-sm font-bold text-white hover:bg-decom-blue-hover"
+          >
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            Escribir a soporte
+          </a>
         </section>
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-5">
           <div>

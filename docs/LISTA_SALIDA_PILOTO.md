@@ -26,7 +26,7 @@ Cada una dice qué hay **probado**, dónde, y qué falta. Estados: ✅ terminado
 | Tema                                                  | Qué necesito                                                                                      |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | T35 consentimiento de datos                           | ✅ Resuelto: texto aprobado por jurídica, aviso en producción, la aceptación se guarda al crear el usuario (migración 22) y la exigencia está encendida |
-| T38 soporte                                           | Canal real de ayuda (correo, WhatsApp o persona) para escribirlo en la guía                       |
+| T38 soporte | ✅ Resuelto (20 dic): rsdistrito34@gmail.com en Ayuda y pantallas de error |
 | T30 y T53 certificado                                 | Diseño y firmas finales; si la verificación muestra el nombre completo                            |
 | T51 capacidad de la base de datos                     | Seguimos en el plan gratuito: abrir escalonado (20 a 30 personas) y optimizar 2 políticas (prueba 9) |
 | T27 contenido de los cursos                           | Entregar el contenido (vas por asignatura, empezando por el Nivel I, FDC-101)                     |

@@ -1,6 +1,7 @@
 "use client";
 
 import "./globals.css";
+import { SUPPORT_EMAIL } from "@/lib/help/support.mjs";
 
 type GlobalErrorProps = {
   error: Error & { digest?: string };
@@ -18,7 +19,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
         <main id="contenido" role="alert" className="w-full max-w-md text-center">
           <h1 className="text-2xl font-semibold">La plataforma no pudo cargarse</h1>
           <p className="mt-3 text-sm text-muted-fg">
-            Intenta de nuevo. Si el problema continúa, avisa a la coordinación de DECOM.
+            Intenta de nuevo. Si el problema continúa, escribe a soporte: {SUPPORT_EMAIL}
           </p>
           {error.digest ? (
             <p className="mt-3 text-xs text-muted-fg">
