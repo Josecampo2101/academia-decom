@@ -406,7 +406,7 @@ export default function StudentActivityClient({
       // T64: aviso de entrega (y de insignia, si la ganó) al instante.
       requestAchievementsCheck();
       draftStore.clear(draftKey);
-      setNotice("Tu actividad fue enviada al tutor.");
+      setNotice("Tu actividad fue enviada a revisión.");
       await load();
     } catch (cause) {
       setError(
@@ -526,7 +526,9 @@ export default function StudentActivityClient({
           </div>
           {submission.feedback && (
             <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-              <h2 className="text-sm font-bold text-amber-900">Retroalimentación del tutor</h2>
+              <h2 className="text-sm font-bold text-amber-900">
+                Retroalimentación de la coordinación
+              </h2>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-amber-900">
                 {submission.feedback}
               </p>
@@ -587,8 +589,8 @@ export default function StudentActivityClient({
               className="mt-5 rounded-xl bg-red-50 p-4 text-xs leading-5 text-red-700"
             >
               El plazo de esta actividad ya venció. Todavía puedes entregarla: tu entrega quedará
-              marcada como «fuera de plazo» y tu tutor la verá así al revisarla. Lo que escribas
-              queda guardado en este dispositivo.
+              marcada como «fuera de plazo» y la coordinación la verá así al revisarla. Lo que
+              escribas queda guardado en este dispositivo.
             </p>
           )}
           {editable && (
@@ -693,7 +695,7 @@ export default function StudentActivityClient({
                   disabled={busy}
                   className="rounded-xl bg-decom-blue px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
                 >
-                  {busy ? "Procesando..." : "Enviar al tutor"}
+                  {busy ? "Procesando..." : "Enviar a revisión"}
                 </button>
               </div>
             </form>

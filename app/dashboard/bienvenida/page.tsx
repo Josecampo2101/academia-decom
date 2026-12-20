@@ -108,7 +108,7 @@ export default function WelcomePage() {
     return (
       <StatusScreen
         title="No pudimos cargar la bienvenida"
-        message="Recarga la página. Si el problema continúa, avisa a tu tutor o coordinación."
+        message="Recarga la página. Si el problema continúa, escribe a soporte."
         actionLabel="Ir a mi panel"
         onAction={() => router.push("/dashboard")}
       />

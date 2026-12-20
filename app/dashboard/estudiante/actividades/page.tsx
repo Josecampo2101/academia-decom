@@ -194,7 +194,7 @@ export default function StudentActivitiesPage() {
             <h1 className="mt-2 text-2xl font-extrabold md:text-3xl">Actividades y entregas</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-fg">
               Consulta las actividades asignadas, prepara tus respuestas y sigue la
-              retroalimentación del tutor.
+              retroalimentación de la coordinación.
             </p>
           </div>
           <button
@@ -216,7 +216,7 @@ export default function StudentActivitiesPage() {
             {
               label: "En revisión",
               value: counts.submitted,
-              detail: "Entregas recibidas por el tutor",
+              detail: "Entregas recibidas para revisión",
             },
             {
               label: "Requieren ajustes",

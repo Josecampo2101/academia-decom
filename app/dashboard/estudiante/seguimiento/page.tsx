@@ -157,7 +157,7 @@ export default function StudentTrackingPage() {
             className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-800"
           >
             No pudimos cargar tu seguimiento en este momento. Recarga la página; si el problema
-            continúa, avisa a tu tutor.
+            continúa, escribe a soporte.
           </p>
         ) : null}
 

@@ -242,7 +242,7 @@ export default function StudentAssessmentsPage() {
           <section className="rounded-3xl border border-dashed border-line bg-surface p-8 text-center">
             <h2 className="text-base font-bold">No tienes evaluaciones publicadas</h2>
             <p className="mt-2 text-sm text-muted-fg">
-              Cuando el tutor o el editor publique una evaluación para tus cursos, aparecerá aquí.
+              Cuando la coordinación publique una evaluación para tus cursos, aparecerá aquí.
             </p>
           </section>
         )}
