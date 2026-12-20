@@ -63,9 +63,9 @@ test.describe.serial("Flujo estudiante ↔ tutor", () => {
       .first()
       .click();
     await page.locator("#activity-answer").fill("Primera respuesta de la prueba de pantallas.");
-    await page.getByRole("button", { name: "Enviar al tutor" }).click();
+    await page.getByRole("button", { name: "Enviar a revisión" }).click();
     await expect(
-      page.getByText(/fue enviada al tutor|pendiente de revisión/i).first(),
+      page.getByText(/fue enviada a revisión|pendiente de revisión/i).first(),
     ).toBeVisible();
   });
 
@@ -94,9 +94,9 @@ test.describe.serial("Flujo estudiante ↔ tutor", () => {
     await expect(page.getByText(/Falta detalle/).first()).toBeVisible();
     await page.getByRole("button", { name: "Reabrir y corregir entrega" }).click();
     await page.locator("#activity-answer").fill("Respuesta corregida y ampliada con más detalle.");
-    await page.getByRole("button", { name: "Enviar al tutor" }).click();
+    await page.getByRole("button", { name: "Enviar a revisión" }).click();
     await expect(
-      page.getByText(/fue enviada al tutor|pendiente de revisión/i).first(),
+      page.getByText(/fue enviada a revisión|pendiente de revisión/i).first(),
     ).toBeVisible();
   });
 
@@ -204,9 +204,9 @@ test.describe.serial("Archivos y evaluación (estudiante dos)", () => {
     });
     await page.getByRole("button", { name: "Adjuntar" }).click();
     await expect(page.getByText("entrega-prueba.txt").first()).toBeVisible();
-    await page.getByRole("button", { name: "Enviar al tutor" }).click();
+    await page.getByRole("button", { name: "Enviar a revisión" }).click();
     await expect(
-      page.getByText(/fue enviada al tutor|pendiente de revisión/i).first(),
+      page.getByText(/fue enviada a revisión|pendiente de revisión/i).first(),
     ).toBeVisible();
   });
 

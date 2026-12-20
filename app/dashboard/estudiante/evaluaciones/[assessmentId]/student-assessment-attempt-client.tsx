@@ -270,10 +270,10 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
     setAnswers({});
     setNotice(
       outcome.kind === "review_pending"
-        ? "Tu evaluación fue enviada. Las respuestas cortas están pendientes de revisión del tutor."
+        ? "Tu evaluación fue enviada. Las respuestas cortas están pendientes de revisión de la coordinación."
         : outcome.passed
           ? "¡Evaluación aprobada! El sistema ha actualizado tu progreso y, si era el examen final, ha habilitado el siguiente curso publicado."
-          : "Intento calificado. Revisa tu resultado y consulta las indicaciones del tutor antes de volver a intentarlo.",
+          : "Intento calificado. Revisa tu resultado y consulta las indicaciones de la coordinación antes de volver a intentarlo.",
     );
   }
 
@@ -344,7 +344,7 @@ export default function StudentAssessmentAttemptClient({ assessmentId }: { asses
                 </h2>
                 <p className="mt-2 text-sm text-muted-fg">
                   {result.score_percent === null
-                    ? `${result.manual_pending} respuesta(s) esperan revisión del tutor.`
+                    ? `${result.manual_pending} respuesta(s) esperan revisión de la coordinación.`
                     : `Resultado: ${result.score_percent}% · intento ${result.attempt_number}`}
                 </p>
                 {assessment.assessment_type === "final" && result.passed && (

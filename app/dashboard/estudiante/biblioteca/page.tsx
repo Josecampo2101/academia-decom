@@ -179,7 +179,7 @@ export default function StudentLibraryPage() {
       } catch (error) {
         console.error("No fue posible abrir el archivo de la biblioteca:", error);
         tab?.close();
-        setActionError("No pudimos abrir el archivo. Inténtalo de nuevo o avisa a tu tutor.");
+        setActionError("No pudimos abrir el archivo. Inténtalo de nuevo o escribe a soporte.");
       } finally {
         setOpeningId(null);
       }
@@ -237,7 +237,7 @@ export default function StudentLibraryPage() {
             className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-800"
           >
             No pudimos cargar la biblioteca en este momento. Recarga la página; si el problema
-            continúa, avisa a tu tutor.
+            continúa, escribe a soporte.
           </p>
         ) : null}
         {actionError ? (
