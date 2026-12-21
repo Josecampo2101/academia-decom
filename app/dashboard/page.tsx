@@ -11,6 +11,7 @@ import {
 } from "@/lib/dashboard/navigation.mjs";
 import { createClient } from "@/lib/supabase/client";
 import { DashboardModuleCard } from "@/components/dashboard/dashboard-module-card";
+import { StreakWidget } from "@/components/recognitions/StreakCard";
 
 type UserRole = {
   role_key: string;
@@ -571,6 +572,13 @@ export default function DashboardPage() {
           </blockquote>
           <p className="mt-2 text-sm font-bold text-decom-blue-text">{dailyVerse.reference}</p>
         </section>
+
+        {/* T28: racha actual del estudiante */}
+        {roleKeys.includes("member") ? (
+          <div className="mt-6">
+            <StreakWidget />
+          </div>
+        ) : null}
 
         {/* PERFIL (solo roles de gestión) */}
         {showAccountBlocks && (

@@ -127,10 +127,14 @@ test("los logros grandes se distinguen de los avisos de rutina", () => {
 
 test("los nombres de insignias en la migración 30 coinciden con el catálogo", () => {
   // Vive en supabase/pending hasta aplicarse en producción; después pasa a supabase/migrations.
+  // Los nombres de las insignias de T28 están en la migración «insignias_del_programa».
   let sql = "";
   for (const dir of ["supabase/pending", "supabase/migrations"]) {
-    const file = readdirSync(dir).find((name) => name.includes("notificaciones_de_logros"));
-    if (file) sql = readFileSync(`${dir}/${file}`, "utf8");
+    for (const name of readdirSync(dir)) {
+      if (name.includes("notificaciones_de_logros") || name.includes("insignias_del_programa")) {
+        sql += readFileSync(`${dir}/${name}`, "utf8") + "\n";
+      }
+    }
   }
   assert.ok(sql, "falta la migración de avisos de logros");
   const rows = [...sql.matchAll(/\(\s*'([a-z0-9-]+)',\s*'([^']+)'\s*\)/g)].map((m) => ({

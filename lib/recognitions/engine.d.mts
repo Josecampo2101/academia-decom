@@ -6,7 +6,12 @@ export type ProgressMetric =
   | "activitiesGraded"
   | "assessmentsPassed"
   | "longestStreakDays"
-  | "coursesCompleted";
+  | "longestWeekStreak"
+  | "coursesCompleted"
+  | "levelOneCourses"
+  | "levelTwoCourses"
+  | "levelThreeCourses"
+  | "levelFourCourses";
 
 export type StudentProgress = Record<ProgressMetric, number>;
 
@@ -50,6 +55,7 @@ export interface RecognitionSummary {
 export const TIERS: Record<BadgeTier, string>;
 export const CATEGORIES: Record<BadgeCategory, string>;
 export const METRIC_LABELS: Record<ProgressMetric, [string, string]>;
+export const LEVEL_METRIC_BY_FAMILY: Record<string, ProgressMetric>;
 export function metricLabel(metric: ProgressMetric, amount: number): string;
 export const BADGE_CATALOG: BadgeDefinition[];
 export const LEVELS: { name: string; min: number }[];
@@ -57,6 +63,24 @@ export const EMPTY_PROGRESS: StudentProgress;
 export const DEMO_PROGRESS: StudentProgress;
 
 export function longestStreak(dates: Array<string | Date | null | undefined>): number;
+export function longestWeekStreak(dates: Array<string | Date | null | undefined>): number;
+export interface StreakStatus {
+  currentDays: number;
+  currentWeeks: number;
+  activeToday: boolean;
+  activeThisWeek: boolean;
+  dayAtRisk: boolean;
+  weekAtRisk: boolean;
+}
+export function streakStatus(
+  dates: Array<string | Date | null | undefined>,
+  now?: Date,
+): StreakStatus;
+export function activityDates(input?: {
+  lessonCompletedAt?: Array<string | null>;
+  submissions?: Array<{ submitted_at?: string | null }>;
+  attempts?: Array<{ submitted_at?: string | null }>;
+}): Array<string | null | undefined>;
 export function buildProgress(input?: {
   lessonCompletedAt?: Array<string | null>;
   submissions?: Array<{
@@ -73,6 +97,7 @@ export function buildProgress(input?: {
     course_id?: string | null;
     status?: string | null;
     completed_at?: string | null;
+    course_code?: string | null;
   }>;
 }): StudentProgress;
 export function evaluateBadges(
