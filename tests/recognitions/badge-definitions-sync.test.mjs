@@ -5,12 +5,18 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { BADGE_CATALOG } from "../../lib/recognitions/engine.mjs";
 
+// T29 creó las 14 primeras; T28 (migración «insignias_del_programa») agregó las demás.
 function findMigration() {
+  const parts = [];
   for (const dir of ["supabase/pending", "supabase/migrations"]) {
-    const file = readdirSync(dir).find((name) => name.includes("student_badges"));
-    if (file) return readFileSync(`${dir}/${file}`, "utf8");
+    for (const name of readdirSync(dir)) {
+      if (name.includes("student_badges") || name.includes("insignias_del_programa")) {
+        parts.push(readFileSync(`${dir}/${name}`, "utf8"));
+      }
+    }
   }
-  throw new Error("No se encontró la migración de insignias guardadas");
+  if (!parts.length) throw new Error("No se encontró la migración de insignias guardadas");
+  return parts.join("\n");
 }
 
 test("las definiciones de insignias en la base coinciden con el catálogo del motor", () => {

@@ -66,13 +66,15 @@ test("los puntos suman solo las insignias obtenidas y definen el nivel", () => {
 
 test("levelFor calcula avance hacia el siguiente nivel y el tope", () => {
   assert.equal(levelFor(0).name, "Aprendiz");
-  assert.equal(levelFor(59).name, "Aprendiz");
-  assert.equal(levelFor(60).name, "Practicante");
-  const mid = levelFor(130);
+  // T28: niveles repartidos a lo largo del programa (150 / 600 / 1400 / 2400).
+  assert.equal(levelFor(149).name, "Aprendiz");
+  assert.equal(levelFor(150).name, "Practicante");
+  const mid = levelFor(375);
   assert.equal(mid.name, "Practicante");
   assert.equal(mid.nextName, "Comunicador");
-  assert.equal(mid.pointsToNext, 70);
+  assert.equal(mid.pointsToNext, 225);
   assert.equal(mid.percent, 50);
+  assert.equal(levelFor(2400).name, "Mentor");
   const top = levelFor(10_000);
   assert.equal(top.name, LEVELS.at(-1).name);
   assert.equal(top.nextName, null);
@@ -124,7 +126,46 @@ test("buildProgress convierte filas reales sin contar duplicados", () => {
     assessmentsPassed: 1,
     longestStreakDays: 4,
     coursesCompleted: 1,
+    levelOneCourses: 0,
+    levelTwoCourses: 0,
+    levelThreeCourses: 0,
+    levelFourCourses: 0,
   });
+});
+
+test("T28: buildProgress cuenta los cursos aprobados de cada nivel por su código", () => {
+  const progress = buildProgress({
+    enrollments: [
+      { course_id: "c1", status: "completed", course_code: "FDC-101" },
+      { course_id: "c1", status: "completed", course_code: "FDC-101" }, // duplicado
+      { course_id: "c2", completed_at: "2026-12-01T00:00:00Z", course_code: "fdc-102" },
+      { course_id: "c3", status: "completed", course_code: "FTP-201" },
+      { course_id: "c4", status: "completed", course_code: "GLP-405" },
+      { course_id: "c5", status: "active", course_code: "POI-301" }, // no aprobado
+      { course_id: "c6", status: "completed", course_code: null }, // sin código: cuenta en total, no en nivel
+    ],
+  });
+  assert.equal(progress.coursesCompleted, 5);
+  assert.equal(progress.levelOneCourses, 2);
+  assert.equal(progress.levelTwoCourses, 1);
+  assert.equal(progress.levelThreeCourses, 0);
+  assert.equal(progress.levelFourCourses, 1);
+});
+
+test("T28: el catálogo suma 2 720 puntos y Mentor es alcanzable", () => {
+  const total = BADGE_CATALOG.reduce((s, b) => s + b.points, 0);
+  assert.equal(BADGE_CATALOG.length, 23);
+  assert.equal(total, 2720);
+  assert.ok(LEVELS.at(-1).min <= total, "Mentor debe poder alcanzarse");
+});
+
+test("T28: las insignias de nivel piden todos los cursos de ese nivel", () => {
+  const byId = Object.fromEntries(BADGE_CATALOG.map((b) => [b.id, b]));
+  assert.equal(byId["level-1-complete"].target, 6);
+  assert.equal(byId["level-2-complete"].target, 6);
+  assert.equal(byId["level-3-complete"].target, 6);
+  assert.equal(byId["level-4-complete"].target, 5);
+  assert.equal(byId["school-graduate"].target, 23);
 });
 
 test("metricLabel concuerda en singular y plural", () => {

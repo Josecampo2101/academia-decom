@@ -65,7 +65,7 @@ Basado en `PRD.md` (aprobado el 22 de noviembre de 2026). Última actualización
 
 | # | Tarea | Quién | Cómo lo pruebas |
 |---|---|---|---|
-| T28 | 👤 Validar con la coordinación los criterios de insignias y niveles | 👤 Tú | Documento firmado o respuesta escrita de la coordinación |
+| T28 | ✅ **Aprobado por José (20 dic), en nombre de la coordinación.** Se mantienen las 14 insignias y se agregan 9 (4 por nivel terminado, graduación, 60 y 119 clases, 12 y 23 evaluaciones); niveles por puntos 0 / 150 / 600 / 1 400 / 2 400. Migración 33. | 👤 Tú | Respuesta escrita de José |
 | T29 | 🟡 **Listo en Staging, sin aplicar a producción.** Insignias guardadas con fecha: la base verifica el progreso real, nadie las crea ni las edita a mano, y la pantalla de Reconocimientos muestra la fecha de obtención. 8 comprobaciones en el CI. **Criterios provisionales hasta T28.** Insignias guardadas con fecha de obtención (tabla, función, permisos y pruebas) | Yo | Una insignia ya obtenida sigue apareciendo aunque cambie el progreso |
 | T30 | 👤 Definir el certificado: quién lo autoriza, diseño y firmas. _(2 dic: decidido dejar los espacios de firmas y logo reservados en el PDF; el diseño y las firmas finales se suben después.)_ | 👤 Tú (después) | El diseño y las firmas finales |
 | T31 | 🟡 **Listo en Staging, sin aplicar a producción.** Certificados: emite quien gestiona el distrito (curso completado), código único, una sola vez por inscripción, revocación con motivo, registro en T07. 17 comprobaciones en el CI. **Provisional hasta T30.** Falta la pantalla de emisión/descarga (idea T50). Emisión de certificados: rol autorizado, código único y revocación | Yo | Se emite al aprobar un curso y puede revocarse |

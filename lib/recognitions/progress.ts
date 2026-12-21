@@ -21,6 +21,14 @@ export async function loadStudentProgress(
 
   const enrollmentIds = (enrollments ?? []).map((row) => row.id);
 
+  // T28: el código de cada curso aprobado dice a qué nivel pertenece (insignias por nivel).
+  const courseIds = [...new Set((enrollments ?? []).map((row) => row.course_id).filter(Boolean))];
+  const codeById = new Map<string, string>();
+  if (courseIds.length > 0) {
+    const { data: courses } = await supabase.from("courses").select("id,code").in("id", courseIds);
+    for (const course of courses ?? []) if (course.code) codeById.set(course.id, course.code);
+  }
+
   const [lessons, submissions, attempts] = await Promise.all([
     enrollmentIds.length > 0
       ? supabase
@@ -47,7 +55,10 @@ export async function loadStudentProgress(
     lessonCompletedAt: (lessons.data ?? []).map((row) => row.completed_at),
     submissions: submissions.data ?? [],
     attempts: attempts.data ?? [],
-    enrollments: enrollments ?? [],
+    enrollments: (enrollments ?? []).map((row) => ({
+      ...row,
+      course_code: codeById.get(row.course_id) ?? null,
+    })),
   });
 }
 
