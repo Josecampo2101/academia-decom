@@ -22,6 +22,8 @@ import { loadStudentActivity, syncAndLoadEarnedBadges } from "@/lib/recognitions
 import { StreakCard } from "@/components/recognitions/StreakCard";
 import type { StreakStatus } from "@/lib/recognitions/engine.mjs";
 import { createClient } from "@/lib/supabase/client";
+import { CollectionAlbum } from "@/components/collectibles/Collectibles";
+import { loadCollection } from "@/lib/collectibles/load";
 
 type MyCertificate = {
   id: string;
@@ -53,6 +55,8 @@ export default function StudentAchievementsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [earnedAt, setEarnedAt] = useState<Record<string, string>>({});
   const [certificates, setCertificates] = useState<MyCertificate[]>([]);
+  // Tarjetas coleccionables ganadas (una por clase aprobada). null mientras carga o si falla.
+  const [collection, setCollection] = useState<Set<number> | null>(null);
 
   // Certificados propios (la base solo entrega los de esta persona). Si falla, se muestra el aviso vacío.
   useEffect(() => {
@@ -138,6 +142,12 @@ export default function StudentAchievementsPage() {
             setProgressState({ status: "ready", progress });
             setStreak(currentStreak);
           }
+          // Colección de tarjetas: si falla, simplemente no se muestra el álbum.
+          void loadCollection(supabase, user.id)
+            .then((state) => {
+              if (active) setCollection(state.collected);
+            })
+            .catch((error) => console.error("No fue posible cargar tu colección:", error));
           // Guarda las insignias merecidas y trae sus fechas (no bloquea la pantalla si falla).
           const saved = await syncAndLoadEarnedBadges(supabase, user.id);
           if (active) setEarnedAt(saved);
@@ -404,6 +414,8 @@ export default function StudentAchievementsPage() {
             ))}
           </ul>
         </section>
+
+        {!demo && collection ? <CollectionAlbum collected={collection} /> : null}
 
         <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm md:p-7">
           <p className="text-xs font-semibold tracking-wider text-muted-fg uppercase">

@@ -8,6 +8,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CourseGradeCard } from "@/components/academic/CourseGradeCard";
 import { LessonBody } from "@/components/lessons/LessonBody";
 import { LessonCards } from "@/components/lessons/LessonCards";
+import { CardReward, CourseInfographic } from "@/components/collectibles/Collectibles";
+import { cardFor } from "@/lib/collectibles/catalog.mjs";
 import { getLessonCards } from "@/lib/lessons/cards.mjs";
 import { MaterialMedia } from "@/components/lessons/MaterialMedia";
 import { LessonCheck } from "@/components/lessons/LessonCheck";
@@ -16,7 +18,7 @@ import { catalogKey, readCatalogCache, writeCatalogCache } from "@/lib/dashboard
 import { requestAchievementsCheck } from "@/lib/notifications/achievements";
 
 type Enrollment = { id: string; course_id: string; status: string };
-type Course = { id: string; title: string; description: string | null };
+type Course = { id: string; title: string; description: string | null; code: string | null };
 type Module = {
   id: string;
   course_id: string;
@@ -200,7 +202,7 @@ export default function FormationPage() {
         } else {
           const { data: courseRows, error: courseError } = await supabase
             .from("courses")
-            .select("id,title,description")
+            .select("id,title,description,code")
             .in("id", courseIds)
             .eq("status", "published");
           if (courseError) throw courseError;
@@ -301,6 +303,8 @@ export default function FormationPage() {
   }, [selectedEnrollmentId, supabase]);
   const markNoQuestions = useCallback(() => setNoQuestions(true), []);
   const lessonCards = selectedLesson ? getLessonCards(selectedLesson.title) : null;
+  // Tarjeta coleccionable de la clase: se entrega al aprobarla.
+  const lessonCard = selectedLesson ? cardFor(course?.code, selectedLesson.title) : null;
   const markCardsDone = useCallback((id: string) => {
     setCardsDoneIds((current) => (current.has(id) ? current : new Set(current).add(id)));
   }, []);
@@ -482,6 +486,9 @@ export default function FormationPage() {
               {course?.description && (
                 <p className="mt-4 text-sm leading-6 text-muted-fg">{course.description}</p>
               )}
+              {courseLessons.length > 0 && completed === courseLessons.length && (
+                <CourseInfographic courseCode={course?.code} />
+              )}
             </section>
             <CourseGradeCard
               grade={courseGrade}
@@ -582,7 +589,7 @@ export default function FormationPage() {
 
                     {step === 2 && (
                       <div className="mt-6">
-                        <h3 className="font-bold">Infografía y materiales de la clase</h3>
+                        <h3 className="font-bold">Video y materiales de la clase</h3>
                         {materials.length ? (
                           <div className="mt-3 space-y-3">
                             {materials.map((item) => (
@@ -622,7 +629,7 @@ export default function FormationPage() {
                           </div>
                         ) : (
                           <p className="mt-3 rounded-xl border border-dashed border-line p-5 text-sm text-muted-fg">
-                            Esta clase todavía no tiene infografía ni materiales. Puedes continuar.
+                            El video de esta clase estará disponible pronto. Puedes continuar.
                           </p>
                         )}
                       </div>
@@ -651,6 +658,9 @@ export default function FormationPage() {
                           >
                             {busy ? "Guardando..." : "Marcar como completada"}
                           </button>
+                        )}
+                        {doneIds.has(selectedLesson.id) && lessonCard && (
+                          <CardReward card={lessonCard} />
                         )}
                         {doneIds.has(selectedLesson.id) && nextLesson && (
                           <button
@@ -682,7 +692,7 @@ export default function FormationPage() {
                           onClick={() => setStep((current) => Math.min(3, current + 1))}
                           className="rounded-xl bg-decom-blue px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
                         >
-                          {step === 1 ? "Ya leí, ver infografía →" : "Ir a las preguntas →"}
+                          {step === 1 ? "Ya leí, ver el video →" : "Ir a las preguntas →"}
                         </button>
                       )}
                     </div>
