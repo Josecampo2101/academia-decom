@@ -359,13 +359,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       ) : null}
 
       {/* MENÚ LATERAL: persistente en escritorio y cajón en móvil */}
+      {/* En móvil el cajón NO lleva self-start: con align-self el navegador lo ajusta al contenido
+          (más alto que la pantalla) y el menú no se puede deslizar. Solo en escritorio, donde es sticky. */}
       <aside
         ref={asideRef}
         role={mobileOpen ? "dialog" : undefined}
         aria-modal={mobileOpen ? true : undefined}
         aria-label={mobileOpen ? "Menú de navegación" : undefined}
         data-collapsed={collapsed}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col self-start border-r border-line bg-surface transition-[transform,width] duration-200 lg:sticky lg:top-0 lg:z-30 lg:h-dvh lg:max-w-none lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface transition-[transform,width] duration-200 lg:sticky lg:top-0 lg:z-30 lg:h-dvh lg:self-start lg:max-w-none lg:translate-x-0 ${
           mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         } ${collapsed ? "lg:w-20" : "lg:w-72"}`}
       >
