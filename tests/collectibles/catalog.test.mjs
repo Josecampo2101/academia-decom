@@ -99,3 +99,8 @@ test("las clases completadas se convierten en tarjetas ganadas, sin repetir", ()
   assert.equal(levels[0].collected, 1);
   assert.equal(levels[1].collected, 1);
 });
+
+test("las descargas son JPG", () => {
+  assert.match(cardImage(1), /\.jpg$/);
+  assert.match(infographicImage("FDC-101"), /\.jpg$/);
+});
