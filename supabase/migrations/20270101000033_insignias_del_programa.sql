@@ -1,12 +1,15 @@
 -- 20270101000033 · T28: insignias a lo largo de todo el programa
 --
 -- Aprobado por José el 20 dic 2026 (valida en nombre de la coordinación).
--- Se mantienen las 14 insignias de T29 y se agregan 9:
+-- Se mantienen las 14 insignias de T29 y se agregan 13:
 --   · por nivel terminado (4): Fundamentos completos, Técnico en producción, Especialista en medios,
 --     Líder en comunicaciones;
 --   · graduación (1): Comunicador de la Escuela D34 (23 cursos);
 --   · más clases (2): Medio camino (60) y Todas las clases (119);
---   · más evaluaciones (2): Evaluador experto (12) y Todas las evaluaciones (23).
+--   · más evaluaciones (2): Evaluador experto (12) y Todas las evaluaciones (23);
+--   · rachas semanales (4): Un mes constante (4), Dos meses constante (8), Fiel en lo poco (16),
+--     Medio año constante (26). Una semana (lunes a domingo, hora de Colombia) cuenta si hubo al menos
+--     una clase terminada, una entrega o una evaluación.
 -- Los niveles por puntos viven en el código (lib/recognitions/engine.mjs), no en la base.
 --
 -- Solo agrega: no cambia ni borra insignias ya obtenidas.
@@ -20,6 +23,7 @@ alter table public.badge_definitions add constraint badge_definitions_metric_che
     'activitiesGraded',
     'assessmentsPassed',
     'longestStreakDays',
+    'longestWeekStreak',
     'coursesCompleted',
     'levelOneCourses',
     'levelTwoCourses',
@@ -38,7 +42,11 @@ insert into public.badge_definitions (badge_id, metric, target, points) values
   ('level-2-complete', 'levelTwoCourses', 6, 150),
   ('level-3-complete', 'levelThreeCourses', 6, 150),
   ('level-4-complete', 'levelFourCourses', 5, 150),
-  ('school-graduate', 'coursesCompleted', 23, 500)
+  ('school-graduate', 'coursesCompleted', 23, 500),
+  ('week-streak-4', 'longestWeekStreak', 4, 30),
+  ('week-streak-8', 'longestWeekStreak', 8, 60),
+  ('week-streak-16', 'longestWeekStreak', 16, 120),
+  ('week-streak-26', 'longestWeekStreak', 26, 200)
 on conflict (badge_id) do nothing;
 
 -- 3) Nombres (se usan en los avisos de logros).
@@ -53,11 +61,15 @@ from (values
   ('level-2-complete', 'Técnico en producción'),
   ('level-3-complete', 'Especialista en medios'),
   ('level-4-complete', 'Líder en comunicaciones'),
-  ('school-graduate', 'Comunicador de la Escuela D34')
+  ('school-graduate', 'Comunicador de la Escuela D34'),
+  ('week-streak-4', 'Un mes constante'),
+  ('week-streak-8', 'Dos meses constante'),
+  ('week-streak-16', 'Fiel en lo poco'),
+  ('week-streak-26', 'Medio año constante')
 ) as v(badge_id, title)
 where d.badge_id = v.badge_id;
 
--- 4) La base calcula también los cursos aprobados por nivel (misma función de T29 + 4 métricas).
+-- 4) La base calcula también los cursos aprobados por nivel y la racha de semanas (función de T29 + 5 métricas).
 create or replace function private.badge_metrics(p_user_id uuid)
 returns table (metric text, value integer)
 language sql
@@ -81,6 +93,13 @@ as $function$
   ),
   islands as (
     select d, d - (row_number() over (order by d))::integer as grp from activity_days
+  ),
+  -- T28: semanas (lunes a domingo) con actividad y sus rachas.
+  weeks as (
+    select distinct date_trunc('week', d::timestamp)::date as w from activity_days
+  ),
+  week_islands as (
+    select w, w - (7 * row_number() over (order by w))::integer as grp from weeks
   )
   select 'lessonsCompleted', (
     select count(*)::integer
@@ -109,6 +128,8 @@ as $function$
   )
   union all
   select 'longestStreakDays', coalesce((select max(c)::integer from (select count(*) c from islands group by grp) x), 0)
+  union all
+  select 'longestWeekStreak', coalesce((select max(c)::integer from (select count(*) c from week_islands group by grp) x), 0)
   union all
   select 'coursesCompleted', (
     select count(distinct e.course_id)::integer

@@ -9,7 +9,9 @@ import {
   evaluateBadges,
   levelFor,
   longestStreak,
+  longestWeekStreak,
   metricLabel,
+  streakStatus,
   summarizeRecognitions,
 } from "../../lib/recognitions/engine.mjs";
 
@@ -125,6 +127,7 @@ test("buildProgress convierte filas reales sin contar duplicados", () => {
     activitiesGraded: 1,
     assessmentsPassed: 1,
     longestStreakDays: 4,
+    longestWeekStreak: 1,
     coursesCompleted: 1,
     levelOneCourses: 0,
     levelTwoCourses: 0,
@@ -152,10 +155,10 @@ test("T28: buildProgress cuenta los cursos aprobados de cada nivel por su códig
   assert.equal(progress.levelFourCourses, 1);
 });
 
-test("T28: el catálogo suma 2 720 puntos y Mentor es alcanzable", () => {
+test("T28: el catálogo suma 3 130 puntos y Mentor es alcanzable", () => {
   const total = BADGE_CATALOG.reduce((s, b) => s + b.points, 0);
-  assert.equal(BADGE_CATALOG.length, 23);
-  assert.equal(total, 2720);
+  assert.equal(BADGE_CATALOG.length, 27);
+  assert.equal(total, 3130);
   assert.ok(LEVELS.at(-1).min <= total, "Mentor debe poder alcanzarse");
 });
 
@@ -177,4 +180,51 @@ test("metricLabel concuerda en singular y plural", () => {
 
 test("buildProgress sin datos devuelve ceros", () => {
   assert.deepEqual(buildProgress(), EMPTY_PROGRESS);
+});
+
+test("T28: longestWeekStreak cuenta semanas seguidas (lunes a domingo, hora de Colombia)", () => {
+  assert.equal(longestWeekStreak([]), 0);
+  // Lunes 7, miércoles 16 y domingo 22 de diciembre de 2026 (semanas seguidas: 7–13, 14–20, 21–27).
+  assert.equal(
+    longestWeekStreak(["2026-12-07T15:00:00Z", "2026-12-16T15:00:00Z", "2026-12-22T15:00:00Z"]),
+    3,
+  );
+  // Dos actividades en la misma semana cuentan como una.
+  assert.equal(longestWeekStreak(["2026-12-14T15:00:00Z", "2026-12-18T15:00:00Z"]), 1);
+  // Semana vacía en medio: la racha más larga es 2.
+  assert.equal(
+    longestWeekStreak(["2026-11-30T15:00:00Z", "2026-12-07T15:00:00Z", "2026-12-21T15:00:00Z"]),
+    2,
+  );
+  // Domingo 13 a las 11 p. m. de Colombia (lunes 14 en UTC) sigue siendo la semana del 7.
+  assert.equal(longestWeekStreak(["2026-12-07T15:00:00Z", "2026-12-14T04:00:00Z"]), 1);
+});
+
+test("T28: streakStatus muestra la racha actual y avisa cuando está en riesgo", () => {
+  const now = new Date("2026-12-23T20:00:00Z"); // miércoles 23 dic, 3 p. m. en Colombia
+  const active = streakStatus(
+    [
+      "2026-12-21T15:00:00Z",
+      "2026-12-22T15:00:00Z",
+      "2026-12-23T15:00:00Z",
+      "2026-12-15T15:00:00Z",
+    ],
+    now,
+  );
+  assert.equal(active.currentDays, 3);
+  assert.equal(active.currentWeeks, 2);
+  assert.equal(active.activeToday, true);
+  assert.equal(active.weekAtRisk, false);
+
+  // Sin actividad esta semana, pero sí la anterior: la racha de semanas sigue viva y está en riesgo.
+  const risk = streakStatus(["2026-12-08T15:00:00Z", "2026-12-15T15:00:00Z"], now);
+  assert.equal(risk.currentWeeks, 2);
+  assert.equal(risk.weekAtRisk, true);
+  assert.equal(risk.currentDays, 0);
+
+  // Nada reciente: todo en cero.
+  const none = streakStatus(["2026-10-01T15:00:00Z"], now);
+  assert.equal(none.currentDays, 0);
+  assert.equal(none.currentWeeks, 0);
+  assert.equal(none.weekAtRisk, false);
 });

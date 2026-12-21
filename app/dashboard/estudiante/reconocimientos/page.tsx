@@ -18,7 +18,9 @@ import {
 } from "@/lib/recognitions/engine.mjs";
 import type { BadgeCategory, EvaluatedBadge, StudentProgress } from "@/lib/recognitions/engine.mjs";
 import { CERTIFICATE_ISSUER } from "@/lib/certificates/issuer";
-import { loadStudentProgress, syncAndLoadEarnedBadges } from "@/lib/recognitions/progress";
+import { loadStudentActivity, syncAndLoadEarnedBadges } from "@/lib/recognitions/progress";
+import { StreakCard } from "@/components/recognitions/StreakCard";
+import type { StreakStatus } from "@/lib/recognitions/engine.mjs";
 import { createClient } from "@/lib/supabase/client";
 
 type MyCertificate = {
@@ -43,6 +45,7 @@ export default function StudentAchievementsPage() {
   const supabase = useMemo(() => createClient(), []);
   const [access, setAccess] = useState<AccessState>("checking");
   const [progressState, setProgressState] = useState<ProgressState>({ status: "loading" });
+  const [streak, setStreak] = useState<StreakStatus | null>(null);
   const [demo, setDemo] = useState(false);
   // T56: los datos de ejemplo solo los puede abrir la administración nacional (demostraciones); el estudiante ve solo su progreso real.
   const [canDemo, setCanDemo] = useState(false);
@@ -130,8 +133,11 @@ export default function StudentAchievementsPage() {
 
         // El progreso se lee aparte: si falla, el acceso sigue siendo válido y se avisa en pantalla.
         try {
-          const progress = await loadStudentProgress(supabase, user.id);
-          if (active) setProgressState({ status: "ready", progress });
+          const { progress, streak: currentStreak } = await loadStudentActivity(supabase, user.id);
+          if (active) {
+            setProgressState({ status: "ready", progress });
+            setStreak(currentStreak);
+          }
           // Guarda las insignias merecidas y trae sus fechas (no bloquea la pantalla si falla).
           const saved = await syncAndLoadEarnedBadges(supabase, user.id);
           if (active) setEarnedAt(saved);
@@ -245,6 +251,9 @@ export default function StudentAchievementsPage() {
             continúa, escribe a soporte.
           </p>
         ) : null}
+
+        {/* T28: racha actual (no se muestra en la vista de ejemplo). */}
+        {!demo && streak ? <StreakCard streak={streak} /> : null}
 
         <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
           <article className="rounded-3xl border border-line bg-surface p-6 shadow-sm md:p-7">

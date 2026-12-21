@@ -1,6 +1,6 @@
 import type { createClient } from "@/lib/supabase/client";
-import { buildProgress } from "@/lib/recognitions/engine.mjs";
-import type { StudentProgress } from "@/lib/recognitions/engine.mjs";
+import { activityDates, buildProgress, streakStatus } from "@/lib/recognitions/engine.mjs";
+import type { StreakStatus, StudentProgress } from "@/lib/recognitions/engine.mjs";
 
 type Supabase = ReturnType<typeof createClient>;
 
@@ -13,6 +13,18 @@ export async function loadStudentProgress(
   supabase: Supabase,
   userId: string,
 ): Promise<StudentProgress> {
+  return (await loadStudentActivity(supabase, userId)).progress;
+}
+
+/**
+ * Progreso + racha actual (T28) con una sola ronda de consultas.
+ * La racha se muestra en Inicio y en Reconocimientos.
+ */
+export async function loadStudentActivity(
+  supabase: Supabase,
+  userId: string,
+  now: Date = new Date(),
+): Promise<{ progress: StudentProgress; streak: StreakStatus }> {
   const { data: enrollments, error: enrollmentsError } = await supabase
     .from("course_enrollments")
     .select("id,course_id,status,completed_at")
@@ -51,8 +63,17 @@ export async function loadStudentProgress(
   if (submissions.error) throw submissions.error;
   if (attempts.error) throw attempts.error;
 
-  return buildProgress({
-    lessonCompletedAt: (lessons.data ?? []).map((row) => row.completed_at),
+  const lessonCompletedAt = (lessons.data ?? []).map((row) => row.completed_at);
+  const streak = streakStatus(
+    activityDates({
+      lessonCompletedAt,
+      submissions: submissions.data ?? [],
+      attempts: attempts.data ?? [],
+    }),
+    now,
+  );
+  const progress = buildProgress({
+    lessonCompletedAt,
     submissions: submissions.data ?? [],
     attempts: attempts.data ?? [],
     enrollments: (enrollments ?? []).map((row) => ({
@@ -60,6 +81,7 @@ export async function loadStudentProgress(
       course_code: codeById.get(row.course_id) ?? null,
     })),
   });
+  return { progress, streak };
 }
 
 /**

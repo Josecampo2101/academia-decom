@@ -6,6 +6,7 @@ export type ProgressMetric =
   | "activitiesGraded"
   | "assessmentsPassed"
   | "longestStreakDays"
+  | "longestWeekStreak"
   | "coursesCompleted"
   | "levelOneCourses"
   | "levelTwoCourses"
@@ -62,6 +63,24 @@ export const EMPTY_PROGRESS: StudentProgress;
 export const DEMO_PROGRESS: StudentProgress;
 
 export function longestStreak(dates: Array<string | Date | null | undefined>): number;
+export function longestWeekStreak(dates: Array<string | Date | null | undefined>): number;
+export interface StreakStatus {
+  currentDays: number;
+  currentWeeks: number;
+  activeToday: boolean;
+  activeThisWeek: boolean;
+  dayAtRisk: boolean;
+  weekAtRisk: boolean;
+}
+export function streakStatus(
+  dates: Array<string | Date | null | undefined>,
+  now?: Date,
+): StreakStatus;
+export function activityDates(input?: {
+  lessonCompletedAt?: Array<string | null>;
+  submissions?: Array<{ submitted_at?: string | null }>;
+  attempts?: Array<{ submitted_at?: string | null }>;
+}): Array<string | null | undefined>;
 export function buildProgress(input?: {
   lessonCompletedAt?: Array<string | null>;
   submissions?: Array<{
