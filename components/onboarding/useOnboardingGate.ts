@@ -3,11 +3,17 @@
 import { useEffect, useRef } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mustWatchOnboarding } from "@/lib/onboarding/series.mjs";
-import { WELCOME_PATH, shouldRedirectToWelcome } from "@/lib/onboarding/gate.mjs";
+import {
+  WELCOME_PATH,
+  shouldCheckOnboarding,
+  shouldRedirectToWelcome,
+} from "@/lib/onboarding/gate.mjs";
 
 /**
  * Puerta de la inducción: si la persona tiene videos publicados sin ver, la lleva a la bienvenida.
- * - Una sola consulta al entrar; solo vuelve a consultar mientras siga pendiente (al terminar, ya no).
+ * - Consulta al entrar y, mientras siga pendiente, en cada cambio de pantalla.
+ * - Si no tenía pendientes, vuelve a consultar al cambiar de pantalla cada 5 minutos como mucho:
+ *   así los videos que se publiquen después aparecen sin recargar la página.
  * - Respaldo: si no hay videos, si la base aún no tiene la función o si algo falla, NO bloquea a nadie.
  */
 export function useOnboardingGate(
@@ -17,10 +23,13 @@ export function useOnboardingGate(
 ) {
   // null = aún no se sabe; true = tiene inducción pendiente; false = no aplica o ya terminó.
   const pendingRef = useRef<boolean | null>(null);
+  const lastCheckedRef = useRef<number>(0);
 
   useEffect(() => {
-    if (pendingRef.current === false) return;
-    if (pendingRef.current === true && !shouldRedirectToWelcome(pathname)) return;
+    if (!shouldCheckOnboarding(pendingRef.current, lastCheckedRef.current, Date.now(), pathname)) {
+      return;
+    }
+    lastCheckedRef.current = Date.now();
     let active = true;
 
     async function check() {
