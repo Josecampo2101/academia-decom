@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { InfographicsLibrary } from "@/components/collectibles/Collectibles";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
@@ -230,6 +231,8 @@ export default function StudentLibraryPage() {
             apoyar tu formación.
           </p>
         </section>
+
+        {access === "allowed" ? <InfographicsLibrary /> : null}
 
         {libraryState.status === "error" ? (
           <p
