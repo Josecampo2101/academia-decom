@@ -28,3 +28,16 @@ export function weeklyActivity(
   weeks?: number,
 ): Array<{ week: string; people: number }>;
 export function congregationReportCsv(report: CongregationReport): string;
+export const REPORT_PAGE_SIZE: number;
+export type CongregationPage = {
+  items: CongregationRow[];
+  page: number;
+  pages: number;
+  total: number;
+  from: number;
+  to: number;
+};
+export function congregationPage(
+  rows: CongregationRow[],
+  options?: { query?: string; page?: number; size?: number },
+): CongregationPage;

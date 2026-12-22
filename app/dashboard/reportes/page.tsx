@@ -3,11 +3,13 @@ import { StatusScreen } from "@/components/ui/StatusScreen";
 import { Spinner } from "@/components/ui/Spinner";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { permissionsFor } from "@/lib/dashboard/navigation.mjs";
 import {
   buildCongregationReport,
+  congregationPage,
   congregationReportCsv,
   weeklyActivity,
 } from "@/lib/academic/reports.mjs";
@@ -34,6 +36,8 @@ export default function ReportsPage() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [truncated, setTruncated] = useState(false);
   const [now, setNow] = useState("");
+  const [query, setQuery] = useState("");
+  const [pageNumber, setPageNumber] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -137,6 +141,10 @@ export default function ReportsPage() {
     () => buildCongregationReport(congregations, memberships, enrollments, submissions),
     [congregations, memberships, enrollments, submissions],
   );
+  const view = useMemo(
+    () => congregationPage(report.rows, { query, page: pageNumber }),
+    [report, query, pageNumber],
+  );
   const weeks = useMemo(
     () =>
       now
@@ -233,6 +241,23 @@ export default function ReportsPage() {
               Descargar (Excel/CSV)
             </button>
           </div>
+          <label className="relative mt-4 block max-w-sm">
+            <span className="sr-only">Buscar congregación</span>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-fg"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPageNumber(1);
+              }}
+              placeholder="Buscar congregación…"
+              className="w-full rounded-xl border border-line bg-background py-2.5 pl-9 pr-3 text-sm"
+            />
+          </label>
           {/* Región desplazable alcanzable con teclado (accesibilidad): sin esto, quien no usa ratón no puede ver las columnas ocultas. */}
           <div
             className="mt-4 overflow-x-auto"
@@ -274,7 +299,7 @@ export default function ReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                {report.rows.map((r) => (
+                {view.items.map((r) => (
                   <tr key={r.id} className="border-t border-line-soft">
                     <th scope="row" className="py-2.5 pr-3 font-semibold">
                       {r.name}
@@ -293,6 +318,38 @@ export default function ReportsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p role="status" className="text-xs text-muted-fg">
+              {view.total
+                ? `${view.from}–${view.to} de ${view.total} congregaciones`
+                : "Ninguna congregación coincide con la búsqueda."}
+            </p>
+            {view.pages > 1 ? (
+              <nav aria-label="Páginas de congregaciones" className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPageNumber(view.page - 1)}
+                  disabled={view.page <= 1}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line px-3 text-xs font-semibold disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  Anterior
+                </button>
+                <span className="text-xs text-muted-fg">
+                  {view.page} de {view.pages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPageNumber(view.page + 1)}
+                  disabled={view.page >= view.pages}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line px-3 text-xs font-semibold disabled:opacity-40"
+                >
+                  Siguiente
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </nav>
+            ) : null}
           </div>
           {(report.unassigned.enrollments > 0 || report.unassigned.submissions > 0) && (
             <p className="mt-3 text-xs text-muted-fg">
