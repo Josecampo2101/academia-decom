@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { LessonVideo } from "@/components/lessons/LessonVideo";
 import { youtubeEmbedUrl } from "@/lib/library/resources.mjs";
 import { materialDisplayKind } from "@/lib/lessons/material-kind.mjs";
 
@@ -44,20 +45,21 @@ export function MaterialMedia({ item, supabase }: { item: Item; supabase: Supaba
   if (kind === "other" || failed) return null;
 
   if (kind === "youtube") {
-    const src = youtubeEmbedUrl(item.external_url);
-    if (!src) return null;
+    if (!youtubeEmbedUrl(item.external_url)) return null;
+    // Registro informativo: si falla (sin conexión, registro apagado), la clase sigue igual.
+    const record = (finished: boolean) =>
+      void supabase
+        .rpc("record_my_lesson_video", { p_material_id: item.id, p_finished: finished })
+        .then(({ error }) => {
+          if (error) console.error("No se pudo registrar el video de la clase:", error);
+        });
     return (
-      <div className="mt-3 aspect-video w-full overflow-hidden rounded-xl bg-black">
-        <iframe
-          src={src}
-          title={item.title}
-          className="h-full w-full"
-          loading="lazy"
-          allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-        />
-      </div>
+      <LessonVideo
+        url={item.external_url}
+        title={item.title}
+        onStarted={() => record(false)}
+        onFinished={() => record(true)}
+      />
     );
   }
 
