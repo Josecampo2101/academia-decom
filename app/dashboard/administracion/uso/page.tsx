@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { StatusScreen } from "@/components/ui/StatusScreen";
+import { LessonVideoPeople } from "@/components/usage/LessonVideoPeople";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
 import { friendlyError } from "@/lib/errors/friendly-error.mjs";
@@ -257,7 +258,7 @@ export default function UsagePage() {
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-fg">
             {enabled
-              ? "Se registra, por cada pantalla visitada: la persona, la ruta (sin identificadores ni parámetros), los segundos de tiempo activo y la hora. Se cuenta solo con la pestaña visible y con actividad en los últimos 5 minutos."
+              ? "Se registra, por cada pantalla visitada: la persona, la ruta (sin identificadores ni parámetros), los segundos de tiempo activo y la hora. Se cuenta solo con la pestaña visible y con actividad en los últimos 5 minutos. También se registra qué videos de las clases empieza y termina cada estudiante."
               : "Mientras esté apagado, nadie registra nada y las cifras de abajo solo muestran lo registrado antes. Debe encenderlo la administración nacional, cuando el aviso y el consentimiento de datos estén listos."}
           </p>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-fg">
@@ -519,6 +520,8 @@ export default function UsagePage() {
             </section>
           </>
         ) : null}
+
+        <LessonVideoPeople />
       </div>
     </main>
   );

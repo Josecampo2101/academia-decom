@@ -2568,6 +2568,18 @@ export type Database = {
           transfer_id: string
         }[]
       }
+      get_lesson_video_people: {
+        Args: never
+        Returns: {
+          full_name: string
+          last_activity: string
+          person_id: string
+          videos: Json
+          videos_available: number
+          videos_finished: number
+          videos_started: number
+        }[]
+      }
       get_my_onboarding: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2598,6 +2610,10 @@ export type Database = {
           top_page: string | null
           visits: number
         }[]
+      }
+      record_my_lesson_video: {
+        Args: { p_finished?: boolean; p_material_id: string }
+        Returns: undefined
       }
       record_page_visit: {
         Args: { p_path: string; p_seconds: number; p_session: string }
