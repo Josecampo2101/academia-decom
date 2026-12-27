@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { shuffledOrder } from "@/lib/lessons/cards.mjs";
 import type { ChoiceCard, LessonCard, OrderCard } from "@/lib/lessons/cards.mjs";
+import { LessonFigure } from "@/components/lessons/figures";
 import { LessonBody } from "@/components/lessons/LessonBody";
 
-type Saved = { index: number; passed: string[] };
+// cardId permite volver a la misma tarjeta aunque después se agreguen otras a la clase.
+type Saved = { index: number; passed: string[]; cardId?: string };
 
 // Lee y guarda el avance en este navegador; si el almacenamiento no está disponible, se sigue sin guardar.
 function loadSaved(key: string): Saved | null {
@@ -57,23 +59,25 @@ export function LessonCards({
     void Promise.resolve().then(() => {
       const saved = loadSaved(storageKey);
       if (saved) {
-        setIndex(Math.min(Math.max(0, saved.index), total));
+        const same = cards.findIndex((item) => item.id === saved.cardId);
+        setIndex(same >= 0 ? same : Math.min(Math.max(0, saved.index), total));
         setPassed(new Set(saved.passed));
       }
       setReady(true);
     });
-  }, [storageKey, total]);
+  }, [storageKey, total, cards]);
 
   useEffect(() => {
-    if (ready) save(storageKey, { index, passed: [...passed] });
-  }, [ready, storageKey, index, passed]);
+    if (ready) save(storageKey, { index, passed: [...passed], cardId: cards[index]?.id });
+  }, [ready, storageKey, index, passed, cards]);
 
   useEffect(() => {
     if (atEnd) onFinished(lessonId);
   }, [atEnd, onFinished, lessonId]);
 
   const card = atEnd ? null : cards[index];
-  const canAdvance = unlocked || !card || card.type === "read" || passed.has(card.id);
+  const canAdvance =
+    unlocked || !card || card.type === "read" || card.type === "visual" || passed.has(card.id);
 
   function go(next: number) {
     setIndex(Math.min(Math.max(0, next), total));
@@ -133,6 +137,15 @@ export function LessonCards({
             <LessonBody value={card.body} bare />
           </div>
         )}
+        {card?.type === "visual" && (
+          <figure>
+            <h3 className="mb-4 text-lg font-bold">{card.title}</h3>
+            <LessonFigure name={card.figure} alt={card.alt} />
+            <figcaption className="mt-4 rounded-xl bg-surface-muted p-3 text-[15px] leading-7">
+              {card.caption}
+            </figcaption>
+          </figure>
+        )}
         {card?.type === "choice" && (
           <ChoiceView
             key={card.id}
@@ -173,7 +186,7 @@ export function LessonCards({
             onClick={() => go(index + 1)}
             className="rounded-xl bg-decom-blue px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
           >
-            {card?.type === "read"
+            {card?.type === "read" || card?.type === "visual"
               ? index === total - 1
                 ? "Terminar tarjetas →"
                 : "Entendido, sigo →"

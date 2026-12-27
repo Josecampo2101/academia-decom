@@ -38,6 +38,9 @@
   --tier-silver-soft: rgb(102 120 138 / 15%);
   --tier-gold: #b07a00;
   --tier-gold-soft: rgb(176 122 0 / 14%);
+  --fig-on-gold: #ffffff;
+  --fig-alert: #b8452f;
+  --fig-alert-soft: rgb(184 69 47 / 16%);
 }
 
 :root.dark,
@@ -73,6 +76,9 @@
   --tier-silver-soft: rgb(170 182 195 / 16%);
   --tier-gold: #f2c14e;
   --tier-gold-soft: rgb(242 193 78 / 16%);
+  --fig-on-gold: #102d4d;
+  --fig-alert: #d2604a;
+  --fig-alert-soft: rgb(210 96 74 / 24%);
 }
 
 @theme inline {

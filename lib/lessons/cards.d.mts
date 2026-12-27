@@ -1,4 +1,14 @@
+import type { FigureName } from "./figures.mjs";
+
 export type ReadCard = { id: string; type: "read"; title: string; body: string };
+export type VisualCard = {
+  id: string;
+  type: "visual";
+  title: string;
+  figure: FigureName;
+  caption: string;
+  alt: string;
+};
 export type ChoiceCard = {
   id: string;
   type: "choice";
@@ -18,7 +28,7 @@ export type OrderCard = {
   why: string;
   review: string;
 };
-export type LessonCard = ReadCard | ChoiceCard | OrderCard;
+export type LessonCard = ReadCard | VisualCard | ChoiceCard | OrderCard;
 export const LESSON_CARDS: Record<string, LessonCard[]>;
 export function getLessonCards(title: unknown): LessonCard[] | null;
 export function shuffledOrder(card: OrderCard): number[];

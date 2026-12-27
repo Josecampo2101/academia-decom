@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { FIGURES } from "../../lib/lessons/figures.mjs";
 import { LESSON_CARDS, getLessonCards, shuffledOrder } from "../../lib/lessons/cards.mjs";
 
 const decks = Object.entries(LESSON_CARDS);
@@ -24,7 +25,7 @@ test("los ids son únicos y cada comprobación remite a una lectura anterior", (
     const ids = cards.map((card) => card.id);
     assert.equal(new Set(ids).size, ids.length, `${title}: ids repetidos`);
     cards.forEach((card, index) => {
-      if (card.type === "read") return;
+      if (card.type === "read" || card.type === "visual") return;
       const target = cards.findIndex((item) => item.id === card.review);
       assert.ok(target >= 0 && target < index, `${title}/${card.id}: review inválido`);
       assert.equal(cards[target].type, "read", `${title}/${card.id}: review no es lectura`);
@@ -36,10 +37,10 @@ test("los ids son únicos y cada comprobación remite a una lectura anterior", (
 test("antes de cada comprobación hay al menos una lectura reciente", () => {
   for (const [title, cards] of decks) {
     cards.forEach((card, index) => {
-      if (card.type === "read") return;
+      if (card.type === "read" || card.type === "visual") return;
       const before = cards.slice(Math.max(0, index - 3), index);
       assert.ok(
-        before.some((item) => item.type === "read"),
+        before.some((item) => item.type === "read" || item.type === "visual"),
         `${title}/${card.id}: sin lectura previa cercana`,
       );
     });
@@ -94,4 +95,20 @@ test("getLessonCards devuelve null para clases sin tarjetas", () => {
   assert.equal(getLessonCards("Clase 9 · Inventada"), null);
   assert.equal(getLessonCards(undefined), null);
   assert.ok(getLessonCards(decks[0][0]).length > 0);
+});
+
+test("cada tarjeta visual usa una figura registrada, con idea y descripción, después de una lectura", () => {
+  const used = new Set();
+  for (const [title, cards] of decks) {
+    cards.forEach((card, index) => {
+      if (card.type !== "visual") return;
+      const where = `${title}/${card.id}`;
+      assert.ok(FIGURES.includes(card.figure), `${where}: figura desconocida ${card.figure}`);
+      assert.ok(card.title && card.caption, where);
+      assert.ok(card.alt.length >= 60, `${where}: descripción muy corta`);
+      assert.ok(index > 0, where);
+      used.add(card.figure);
+    });
+  }
+  assert.deepEqual([...used].sort(), [...FIGURES].sort(), "hay figuras sin usar");
 });
