@@ -20,7 +20,7 @@ const GOLD = "#ffbd00";
 const n1 = (n: number) => Math.round(n * 10) / 10;
 
 /** Personita de frente, centrada en (x, y). */
-function Per({ x, y, c, r = 11 }: { x: number; y: number; c: string; r?: number }) {
+export function Per({ x, y, c, r = 11 }: { x: number; y: number; c: string; r?: number }) {
   return (
     <>
       <circle cx={x} cy={n1(y - r * 0.8)} r={n1(r * 0.68)} fill={c} />
