@@ -322,6 +322,68 @@ const REGISTRY: Record<FigureName, ComponentType> = {
   }),
   "plan-enteraron": dynamic(() => import("./estrategia").then((m) => m.ComoSeEntero), { loading }),
   "plan-informe": dynamic(() => import("./estrategia").then((m) => m.InformePagina), { loading }),
+  "lider-lugar": dynamic(() => import("./liderazgo").then((m) => m.LugarLider), { loading }),
+  "lider-limites": dynamic(() => import("./liderazgo").then((m) => m.HastaDonde), { loading }),
+  "lider-repartir": dynamic(() => import("./liderazgo").then((m) => m.RepartirCarga), { loading }),
+  "lider-invitar": dynamic(() => import("./liderazgo").then((m) => m.AQuienInvito), { loading }),
+  "lider-etapas": dynamic(() => import("./liderazgo").then((m) => m.EscalonesEquipo), { loading }),
+  "lider-bienvenida": dynamic(() => import("./liderazgo").then((m) => m.PrimerDia), { loading }),
+  "lider-organigrama": dynamic(() => import("./liderazgo").then((m) => m.OrganigramaEquipo), {
+    loading,
+  }),
+  "lider-tres": dynamic(() => import("./liderazgo").then((m) => m.TresPersonas), { loading }),
+  "lider-turnos": dynamic(() => import("./liderazgo").then((m) => m.TurnosMes), { loading }),
+  "lider-delegar": dynamic(() => import("./liderazgo").then((m) => m.CuatroPasosDelegar), {
+    loading,
+  }),
+  "lider-corregir": dynamic(() => import("./liderazgo").then((m) => m.CorregirBien), { loading }),
+  "lider-menores": dynamic(() => import("./liderazgo").then((m) => m.MentoriaMenores), { loading }),
+  "lider-conflicto": dynamic(() => import("./liderazgo").then((m) => m.TresPasosConflicto), {
+    loading,
+  }),
+  "lider-desgaste": dynamic(() => import("./liderazgo").then((m) => m.SenalesDesgaste), {
+    loading,
+  }),
+  "lider-semaforo": dynamic(() => import("./liderazgo").then((m) => m.SemaforoLider), { loading }),
+  "lider-matriz": dynamic(() => import("./liderazgo").then((m) => m.MatrizHabilidades), {
+    loading,
+  }),
+  "lider-ano": dynamic(() => import("./liderazgo").then((m) => m.AnoFormacion), { loading }),
+  "lider-relevo": dynamic(() => import("./liderazgo").then((m) => m.RelevoRoles), { loading }),
+  "admin-mision": dynamic(() => import("./administracion").then((m) => m.MisionVision), {
+    loading,
+  }),
+  "admin-alineado": dynamic(() => import("./administracion").then((m) => m.PlanDentroPlan), {
+    loading,
+  }),
+  "admin-prioridad": dynamic(() => import("./administracion").then((m) => m.ImpactoEsfuerzo), {
+    loading,
+  }),
+  "admin-fila": dynamic(() => import("./administracion").then((m) => m.FilaPlan), { loading }),
+  "admin-cargas": dynamic(() => import("./administracion").then((m) => m.AnoCargas), { loading }),
+  "admin-trimestres": dynamic(() => import("./administracion").then((m) => m.MetasTrimestre), {
+    loading,
+  }),
+  "admin-gastos": dynamic(() => import("./administracion").then((m) => m.TresGastos), { loading }),
+  "admin-cotizar": dynamic(() => import("./administracion").then((m) => m.TresCotizaciones), {
+    loading,
+  }),
+  "admin-compra": dynamic(() => import("./administracion").then((m) => m.RutaCompra), { loading }),
+  "admin-prestamo": dynamic(() => import("./administracion").then((m) => m.HojaPrestamo), {
+    loading,
+  }),
+  "admin-correo": dynamic(() => import("./administracion").then((m) => m.CorreoInstitucional), {
+    loading,
+  }),
+  "admin-tablero": dynamic(() => import("./administracion").then((m) => m.TableroGestion), {
+    loading,
+  }),
+  "admin-informes": dynamic(() => import("./administracion").then((m) => m.MensualAnual), {
+    loading,
+  }),
+  "admin-distrito": dynamic(() => import("./administracion").then((m) => m.IdaVueltaDistrito), {
+    loading,
+  }),
 };
 
 /** Figura de una tarjeta visual, con su descripción para quien usa lector de pantalla. */
