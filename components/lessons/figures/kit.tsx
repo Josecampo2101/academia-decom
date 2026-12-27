@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Check, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 // Piezas comunes de las figuras. Todas miden 360 de ancho para que el texto se lea en el celular,
@@ -18,6 +19,8 @@ export const K = {
   gold: "var(--tier-gold)",
   goldSoft: "var(--tier-gold-soft)",
   onGold: "var(--fig-on-gold)",
+  alert: "var(--fig-alert)",
+  alertSoft: "var(--fig-alert-soft)",
 };
 
 export function Fig({ h, children }: { h: number; children: ReactNode }) {
@@ -125,5 +128,127 @@ export function Node({
         {label}
       </T>
     </>
+  );
+}
+
+/** Marca redonda de correcto o incorrecto, centrada en el punto dado. */
+export function Mark({ x, y, ok, r = 11 }: { x: number; y: number; ok: boolean; r?: number }) {
+  const Icon = ok ? Check : X;
+  const size = r * 1.35;
+  return (
+    <>
+      <circle cx={x} cy={y} r={r} fill={ok ? K.teal : K.alert} />
+      <Icon
+        x={x - size / 2}
+        y={y - size / 2}
+        width={size}
+        height={size}
+        color="#fff"
+        strokeWidth={3}
+      />
+    </>
+  );
+}
+
+/** Recuadro simple. */
+export function Box({
+  x,
+  y,
+  w,
+  h,
+  fill = K.soft,
+  stroke,
+  rx = 12,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fill?: string;
+  stroke?: string;
+  rx?: number;
+}) {
+  return (
+    <rect
+      x={x}
+      y={y}
+      width={w}
+      height={h}
+      rx={rx}
+      fill={fill}
+      stroke={stroke}
+      strokeWidth={stroke ? 1.5 : undefined}
+    />
+  );
+}
+
+/** Fila con ícono a la izquierda, título y una o dos líneas de texto. */
+export function Row({
+  y,
+  icon: Icon,
+  title,
+  text,
+  h = 54,
+  color = K.blue,
+  x = 4,
+  w = 352,
+}: {
+  y: number;
+  icon: LucideIcon;
+  title: string;
+  text: string | string[];
+  h?: number;
+  color?: string;
+  x?: number;
+  w?: number;
+}) {
+  return (
+    <>
+      <Box x={x} y={y} w={w} h={h} />
+      <circle cx={x + 28} cy={y + h / 2} r={18} fill={color} />
+      <Icon
+        x={x + 18}
+        y={y + h / 2 - 10}
+        width={20}
+        height={20}
+        color={color === K.gold ? K.onGold : "#fff"}
+      />
+      <T x={x + 58} y={y + 22} size={14} bold>
+        {title}
+      </T>
+      <T x={x + 58} y={y + 40} size={12.5} fill={K.muted}>
+        {text}
+      </T>
+    </>
+  );
+}
+
+/** Rostro sencillo, sin rasgos de una persona real. */
+export function Face({
+  x,
+  y,
+  r = 26,
+  mood,
+}: {
+  x: number;
+  y: number;
+  r?: number;
+  mood: "feliz" | "aburrido";
+}) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${r / 26})`}>
+      <circle r={26} fill="#f2c691" />
+      {mood === "feliz" ? (
+        <g fill="none" stroke="#33231c" strokeWidth={3} strokeLinecap="round">
+          <path d="M-13,-5 q4,-6 8,0 M5,-5 q4,-6 8,0" />
+          <path d="M-12,6 q12,14 24,0" />
+        </g>
+      ) : (
+        <g fill="none" stroke="#33231c" strokeWidth={3} strokeLinecap="round">
+          <path d="M-13,-5 h8 M5,-5 h8" />
+          <path d="M-10,11 h20" />
+        </g>
+      )}
+    </g>
   );
 }
