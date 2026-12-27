@@ -162,6 +162,49 @@ const REGISTRY: Record<FigureName, ComponentType> = {
   "video-flujo": dynamic(() => import("./video").then((m) => m.FlujoEdicion), { loading }),
   "video-linea-tiempo": dynamic(() => import("./video").then((m) => m.LineaTiempo), { loading }),
   "video-subtitulos": dynamic(() => import("./video").then((m) => m.Subtitulos), { loading }),
+  "redes-casa": dynamic(() => import("./redes").then((m) => m.CasaPropia), { loading }),
+  "redes-algoritmo": dynamic(() => import("./redes").then((m) => m.Algoritmo), { loading }),
+  "redes-comunidad": dynamic(() => import("./redes").then((m) => m.AudienciaComunidad), {
+    loading,
+  }),
+  "redes-dos-bien": dynamic(() => import("./redes").then((m) => m.DosBien), { loading }),
+  "redes-cual": dynamic(() => import("./redes").then((m) => m.CualRed), { loading }),
+  "redes-pilares": dynamic(() => import("./redes").then((m) => m.Pilares), { loading }),
+  "redes-copy": dynamic(() => import("./redes").then((m) => m.CopyRedes), { loading }),
+  "redes-calendario": dynamic(() => import("./redes").then((m) => m.CalendarioEditorial), {
+    loading,
+  }),
+  "redes-responder": dynamic(() => import("./redes").then((m) => m.ResponderHoy), { loading }),
+  "redes-moderar": dynamic(() => import("./redes").then((m) => m.Moderar), { loading }),
+  "redes-a-quien": dynamic(() => import("./redes").then((m) => m.AQuienPasa), { loading }),
+  "redes-alcance": dynamic(() => import("./redes").then((m) => m.AlcanceImpresiones), { loading }),
+  "redes-tasa": dynamic(() => import("./redes").then((m) => m.TasaInteraccion), { loading }),
+  "redes-retencion": dynamic(() => import("./redes").then((m) => m.Retencion), { loading }),
+  "redes-objetivo": dynamic(() => import("./redes").then((m) => m.MedirObjetivo), { loading }),
+  "equipo-tipos": dynamic(() => import("./equipos").then((m) => m.TiposEquipo), { loading }),
+  "equipo-compatibilidad": dynamic(() => import("./equipos").then((m) => m.Compatibilidad), {
+    loading,
+  }),
+  "equipo-inventario": dynamic(() => import("./equipos").then((m) => m.FichaInventario), {
+    loading,
+  }),
+  "equipo-conectores": dynamic(() => import("./equipos").then((m) => m.ConectoresVideo), {
+    loading,
+  }),
+  "equipo-distancia": dynamic(() => import("./equipos").then((m) => m.DistanciaCable), { loading }),
+  "equipo-adaptador": dynamic(() => import("./equipos").then((m) => m.AdaptadorConversor), {
+    loading,
+  }),
+  "equipo-computador": dynamic(() => import("./equipos").then((m) => m.PartesComputador), {
+    loading,
+  }),
+  "equipo-ssd": dynamic(() => import("./equipos").then((m) => m.SsdHdd), { loading }),
+  "obs-ventana": dynamic(() => import("./equipos").then((m) => m.VentanaObs), { loading }),
+  "obs-capas": dynamic(() => import("./equipos").then((m) => m.CapasObs), { loading }),
+  "obs-mkv": dynamic(() => import("./equipos").then((m) => m.GrabarMkv), { loading }),
+  "equipo-encendido": dynamic(() => import("./equipos").then((m) => m.OrdenEncendido), { loading }),
+  "equipo-cable": dynamic(() => import("./equipos").then((m) => m.EnrollarCable), { loading }),
+  "equipo-despues": dynamic(() => import("./equipos").then((m) => m.DespuesCulto), { loading }),
 };
 
 /** Figura de una tarjeta visual, con su descripción para quien usa lector de pantalla. */
