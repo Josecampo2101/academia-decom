@@ -3,7 +3,7 @@ import { CloudSun, Lightbulb, Sun } from "lucide-react";
 import { Arrow, Fig, K, T } from "./kit";
 
 // «Fotos» dibujadas: los colores son fijos porque representan una foto, no la interfaz.
-function Photo({
+export function Photo({
   x,
   y,
   id,
@@ -40,7 +40,7 @@ function Photo({
   );
 }
 
-function Landscape() {
+export function Landscape() {
   return (
     <>
       <rect width={140} height={96} fill="#a9d3e8" />
@@ -57,7 +57,7 @@ function Landscape() {
   );
 }
 
-function Person() {
+export function Person() {
   return (
     <>
       <path d="M42,96 q2,-30 28,-30 t28,30 Z" fill="#0b4f86" />
