@@ -1,15 +1,4 @@
-import {
-  BookOpen,
-  Coffee,
-  Mic,
-  Moon,
-  Music,
-  Phone,
-  Smartphone,
-  Sun,
-  Sunrise,
-  Users,
-} from "lucide-react";
+import { BookOpen, Coffee, Mic, Moon, Phone, Smartphone, Sun, Sunrise, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { Bust } from "./camara";
 import { Arrow, Badge, Box, Fig, K, Mark, T } from "./kit";
