@@ -16,7 +16,7 @@ import { Landscape, Photo } from "./fotografia";
 import { Arrow, Badge, Box, Fig, K, Mark, T } from "./kit";
 
 // Persona sencilla de frente: hombros en y+46, cabeza en y.
-function Bust({
+export function Bust({
   x,
   y,
   s = 1,
@@ -171,7 +171,7 @@ export function CaminoLuz() {
   );
 }
 
-function Plaza() {
+export function Plaza() {
   // Templo visto de lejos, 300 x 200, con el campanario al centro.
   return (
     <>
