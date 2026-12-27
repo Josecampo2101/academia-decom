@@ -384,6 +384,71 @@ const REGISTRY: Record<FigureName, ComponentType> = {
   "admin-distrito": dynamic(() => import("./administracion").then((m) => m.IdaVueltaDistrito), {
     loading,
   }),
+  "riesgo-roles": dynamic(() => import("./proteccion").then((m) => m.RolesMinimos), { loading }),
+  "riesgo-falso": dynamic(() => import("./proteccion").then((m) => m.PerfilFalso), { loading }),
+  "riesgo-robada": dynamic(() => import("./proteccion").then((m) => m.CuentaRobada), { loading }),
+  "riesgo-tapar": dynamic(() => import("./proteccion").then((m) => m.TaparDatos), { loading }),
+  "riesgo-formato": dynamic(() => import("./proteccion").then((m) => m.FormatoAutorizacion), {
+    loading,
+  }),
+  "riesgo-licencias": dynamic(() => import("./proteccion").then((m) => m.LicenciasSemaforo), {
+    loading,
+  }),
+  "riesgo-letras": dynamic(() => import("./proteccion").then((m) => m.LetrasCC), { loading }),
+  "riesgo-registro": dynamic(() => import("./proteccion").then((m) => m.RegistroRecursos), {
+    loading,
+  }),
+  "riesgo-ninos": dynamic(() => import("./proteccion").then((m) => m.FotoNinos), { loading }),
+  "riesgo-chat": dynamic(() => import("./proteccion").then((m) => m.HablarMenores), { loading }),
+  "riesgo-ruta": dynamic(() => import("./proteccion").then((m) => m.RiesgoMenor), { loading }),
+  "riesgo-niveles": dynamic(() => import("./proteccion").then((m) => m.NivelesIncidente), {
+    loading,
+  }),
+  "riesgo-voz": dynamic(() => import("./proteccion").then((m) => m.QuienDaVoz), { loading }),
+  "riesgo-respuestas": dynamic(() => import("./proteccion").then((m) => m.DosRespuestas), {
+    loading,
+  }),
+  "riesgo-matriz": dynamic(() => import("./proteccion").then((m) => m.MatrizRiesgo), { loading }),
+  "riesgo-controles": dynamic(() => import("./proteccion").then((m) => m.AntesDurante), {
+    loading,
+  }),
+  "riesgo-simulacro": dynamic(() => import("./proteccion").then((m) => m.SimulacroCuenta), {
+    loading,
+  }),
+  "medir-indicador": dynamic(() => import("./medicion").then((m) => m.DatoIndicador), { loading }),
+  "medir-vanidad": dynamic(() => import("./medicion").then((m) => m.VanidadReal), { loading }),
+  "medir-base": dynamic(() => import("./medicion").then((m) => m.LineaBase), { loading }),
+  "medir-tasas": dynamic(() => import("./medicion").then((m) => m.TasaTotal), { loading }),
+  "medir-curva": dynamic(() => import("./medicion").then((m) => m.CurvaCulto), { loading }),
+  "medir-tabla": dynamic(() => import("./medicion").then((m) => m.BaseOrdenada), { loading }),
+  "medir-sin-nombres": dynamic(() => import("./medicion").then((m) => m.SinNombres), { loading }),
+  "medir-revisar": dynamic(() => import("./medicion").then((m) => m.RevisarTabla), { loading }),
+  "medir-mediana": dynamic(() => import("./medicion").then((m) => m.MedianaViral), { loading }),
+  "medir-mismo-mes": dynamic(() => import("./medicion").then((m) => m.MismoMes), { loading }),
+  "medir-pico": dynamic(() => import("./medicion").then((m) => m.PicoTendencia), { loading }),
+  "medir-tablero": dynamic(() => import("./medicion").then((m) => m.HojaTablero), { loading }),
+  "medir-grafico": dynamic(() => import("./medicion").then((m) => m.GraficoCorrecto), { loading }),
+  "medir-escala": dynamic(() => import("./medicion").then((m) => m.EscalaHonesta), { loading }),
+  "medir-ciclo": dynamic(() => import("./medicion").then((m) => m.CicloMejora), { loading }),
+  "medir-variable": dynamic(() => import("./medicion").then((m) => m.UnaVariable), { loading }),
+  "medir-memoria": dynamic(() => import("./medicion").then((m) => m.MemoriaPruebas), { loading }),
+  "final-fuentes": dynamic(() => import("./integrador").then((m) => m.CuatroFuentes), { loading }),
+  "final-problema": dynamic(() => import("./integrador").then((m) => m.EmbudoProblema), {
+    loading,
+  }),
+  "final-alcance": dynamic(() => import("./integrador").then((m) => m.AlcanceDentro), { loading }),
+  "final-semanas": dynamic(() => import("./integrador").then((m) => m.DiezSemanas), { loading }),
+  "final-hilo": dynamic(() => import("./integrador").then((m) => m.HiloObjetivos), { loading }),
+  "final-sellos": dynamic(() => import("./integrador").then((m) => m.CuatroSellos), { loading }),
+  "final-bitacora": dynamic(() => import("./integrador").then((m) => m.HojaBitacora), { loading }),
+  "final-quince": dynamic(() => import("./integrador").then((m) => m.QuincePresentar), { loading }),
+  "final-jurado": dynamic(() => import("./integrador").then((m) => m.ResponderJurado), { loading }),
+  "final-dimensiones": dynamic(() => import("./integrador").then((m) => m.CuatroMiradas), {
+    loading,
+  }),
+  "final-atras": dynamic(() => import("./integrador").then((m) => m.MirarAtras), { loading }),
+  "final-queda": dynamic(() => import("./integrador").then((m) => m.QueQueda), { loading }),
+  "final-entrega": dynamic(() => import("./integrador").then((m) => m.CajaEntrega), { loading }),
 };
 
 /** Figura de una tarjeta visual, con su descripción para quien usa lector de pantalla. */
