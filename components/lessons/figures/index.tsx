@@ -236,6 +236,53 @@ const REGISTRY: Record<FigureName, ComponentType> = {
   "radio-parrilla": dynamic(() => import("./radio").then((m) => m.ParrillaRadio), { loading }),
   "radio-piloto": dynamic(() => import("./radio").then((m) => m.RutaPiloto), { loading }),
   "radio-distraccion": dynamic(() => import("./radio").then((m) => m.DondeSeDistrajo), { loading }),
+  "nota-hecho-opinion": dynamic(() => import("./periodismo").then((m) => m.HechoOpinion), {
+    loading,
+  }),
+  "nota-generos": dynamic(() => import("./periodismo").then((m) => m.CuatroGeneros), { loading }),
+  "nota-seis": dynamic(() => import("./periodismo").then((m) => m.SeisPreguntas), { loading }),
+  "nota-cadena": dynamic(() => import("./periodismo").then((m) => m.CadenaCifra), { loading }),
+  "nota-inversa": dynamic(() => import("./periodismo").then((m) => m.BusquedaInversa), { loading }),
+  "nota-partes": dynamic(() => import("./periodismo").then((m) => m.PartesNoticia), { loading }),
+  "nota-piramide": dynamic(() => import("./periodismo").then((m) => m.PiramideInvertida), {
+    loading,
+  }),
+  "nota-citas": dynamic(() => import("./periodismo").then((m) => m.CitarBien), { loading }),
+  "nota-comunicado": dynamic(() => import("./periodismo").then((m) => m.ComunicadoPartes), {
+    loading,
+  }),
+  "nota-cual": dynamic(() => import("./periodismo").then((m) => m.QueTexto), { loading }),
+  "nota-tono": dynamic(() => import("./periodismo").then((m) => m.TonoFormal), { loading }),
+  "nota-boletin": dynamic(() => import("./periodismo").then((m) => m.BoletinPaginas), { loading }),
+  "nota-editor": dynamic(() => import("./periodismo").then((m) => m.EditorTrabajo), { loading }),
+  "nota-verificar": dynamic(() => import("./periodismo").then((m) => m.VerificacionFinal), {
+    loading,
+  }),
+  "sistema-partes": dynamic(() => import("./sistemas").then((m) => m.PartesSistema), { loading }),
+  "sistema-zona": dynamic(() => import("./sistemas").then((m) => m.ZonaSegura), { loading }),
+  "sistema-local": dynamic(() => import("./sistemas").then((m) => m.FijoLocal), { loading }),
+  "narrativa-secuencia": dynamic(() => import("./sistemas").then((m) => m.SecuenciaGrafica), {
+    loading,
+  }),
+  "narrativa-forma": dynamic(() => import("./sistemas").then((m) => m.FormaInfografia), {
+    loading,
+  }),
+  "narrativa-cifra": dynamic(() => import("./sistemas").then((m) => m.ParrafoCifra), { loading }),
+  "digital-modulos": dynamic(() => import("./sistemas").then((m) => m.DisenoModular), { loading }),
+  "digital-carrusel": dynamic(() => import("./sistemas").then((m) => m.CarruselPartes), {
+    loading,
+  }),
+  "digital-estirar": dynamic(() => import("./sistemas").then((m) => m.NoEstirar), { loading }),
+  "archivos-campana": dynamic(() => import("./sistemas").then((m) => m.CarpetaCampana), {
+    loading,
+  }),
+  "archivos-vector": dynamic(() => import("./sistemas").then((m) => m.VectorPixel), { loading }),
+  "archivos-plantilla": dynamic(() => import("./sistemas").then((m) => m.PlantillaBloqueada), {
+    loading,
+  }),
+  "campana-idea": dynamic(() => import("./sistemas").then((m) => m.UnaIdeaGrafica), { loading }),
+  "campana-fases": dynamic(() => import("./sistemas").then((m) => m.FasesCampana), { loading }),
+  "campana-tipos": dynamic(() => import("./sistemas").then((m) => m.TiposCampana), { loading }),
 };
 
 /** Figura de una tarjeta visual, con su descripción para quien usa lector de pantalla. */
