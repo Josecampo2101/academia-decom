@@ -1,4 +1,4 @@
-export type Inline = { t: "text" | "strong" | "em"; v: string };
+export type Inline = { t: "text" | "strong" | "em" | "link"; v: string };
 export type LessonBlock =
   | { type: "heading"; level: number; inline: Inline[] }
   | { type: "paragraph"; inline: Inline[] }

@@ -1,4 +1,6 @@
 "use client";
+import { InlineText } from "@/components/lessons/LessonBody";
+import { parseInline } from "@/lib/lessons/markdown.mjs";
 import { StatusScreen } from "@/components/ui/StatusScreen";
 import { Spinner } from "@/components/ui/Spinner";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
@@ -521,7 +523,7 @@ export default function StudentActivityClient({
           <div className="mt-7 rounded-2xl bg-surface-muted p-5">
             <h2 className="text-sm font-bold">Instrucciones</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-fg">
-              {humanize(activity.instructions)}
+              <InlineText parts={parseInline(humanize(activity.instructions))} />
             </p>
           </div>
           {submission.feedback && (
