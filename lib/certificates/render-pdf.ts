@@ -121,8 +121,10 @@ export async function renderCertificatePdf(data: CertificatePdfData): Promise<Ui
 
   // Firmas (T30): nombre y cargo vienen de CERTIFICATE_SIGNERS.
   const sigW = 190;
-  const xs = [W / 2 - 25 - sigW, W / 2 + 25];
-  CERTIFICATE_SIGNERS.slice(0, 2).forEach((signer, i) => {
+  const signers = CERTIFICATE_SIGNERS.slice(0, 2);
+  // Una sola firma va centrada; dos, a los lados del centro.
+  const xs = signers.length === 1 ? [(W - sigW) / 2] : [W / 2 - 25 - sigW, W / 2 + 25];
+  signers.forEach((signer, i) => {
     const x = xs[i];
     page.drawLine({
       start: { x, y: 128 },

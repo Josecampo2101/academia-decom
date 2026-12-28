@@ -3,10 +3,9 @@ export const CERTIFICATE_ISSUER = "DECOM · Distrito 34";
 export const CERTIFICATE_ISSUER_LONG = "DECOM · Distrito 34 · IPUC";
 
 /**
- * Firmas del certificado (T30). Mientras no se definan quiénes firman, el PDF muestra la línea con
- * «Nombre de quien firma» y el cargo. Para poner las firmas reales, cambia name y role aquí.
+ * Quiénes firman el certificado (T30). Con una sola firma, el PDF la centra; con dos, las pone
+ * lado a lado. Para cambiar o agregar una firma, edita name y role aquí (máximo dos).
  */
 export const CERTIFICATE_SIGNERS: ReadonlyArray<{ name: string; role: string }> = [
-  { name: "Nombre de quien firma", role: "Coordinación general DECOM · Distrito 34" },
-  { name: "Nombre de quien firma", role: "Supervisión · Distrito 34" },
+  { name: "Pastor Javier Torres", role: "Coordinador general DECOM · Distrito 34" },
 ];
