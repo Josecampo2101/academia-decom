@@ -7,7 +7,7 @@ import { useCourseNames } from "@/components/academic/useCourseNames";
 // Dibuja el texto de una lección con su formato (negrita, listas, tablas) usando elementos de React.
 // Nunca inserta HTML crudo: lo que venga de la base de datos se muestra como texto.
 
-function InlineText({ parts }: { parts: Inline[] }) {
+export function InlineText({ parts }: { parts: Inline[] }) {
   return (
     <>
       {parts.map((part, index) =>
@@ -15,6 +15,16 @@ function InlineText({ parts }: { parts: Inline[] }) {
           <strong key={index}>{part.v}</strong>
         ) : part.t === "em" ? (
           <em key={index}>{part.v}</em>
+        ) : part.t === "link" ? (
+          <a
+            key={index}
+            href={part.v}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="break-words font-semibold text-decom-blue-text underline underline-offset-2"
+          >
+            {part.v.replace(/^https:\/\//, "")}
+          </a>
         ) : (
           <span key={index}>{part.v}</span>
         ),

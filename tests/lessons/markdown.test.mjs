@@ -49,3 +49,20 @@ test("texto vacío o nulo no rompe", () => {
   assert.deepEqual(parseLessonMarkdown(""), []);
   assert.deepEqual(parseLessonMarkdown(null), []);
 });
+
+test("reconoce enlaces https y deja fuera el punto final", () => {
+  const parts = parseInline("Léelos en https://ipuc.org.co/en-que-creemos. Luego **sigue**.");
+  assert.deepEqual(parts.map((p) => [p.t, p.v]).slice(0, 3), [
+    ["text", "Léelos en "],
+    ["link", "https://ipuc.org.co/en-que-creemos"],
+    ["text", ". Luego "],
+  ]);
+});
+
+test("no convierte en enlace otros esquemas", () => {
+  for (const raro of ["javascript:alert(1)", "http://sitio.co", "data:text/html,x"])
+    assert.equal(
+      parseInline(raro).some((p) => p.t === "link"),
+      false,
+    );
+});

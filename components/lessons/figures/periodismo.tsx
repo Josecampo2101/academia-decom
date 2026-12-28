@@ -478,7 +478,7 @@ export function ComunicadoPartes() {
         LOGO
       </T>
       <T x={302} y={26} size={11} fill={INK} anchor="end">
-        {["Supervisión del Distrito 34", "Santa Marta, 10 de marzo"]}
+        {["Supervisor del Distrito 34", "Santa Marta, 10 de marzo"]}
       </T>
       <rect x={58} y={54} width={244} height={24} rx={4} fill="#dff0f8" />
       <T x={66} y={70} size={12} bold fill={INK}>
